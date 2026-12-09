@@ -1,6 +1,6 @@
 /* Ópalo Agenda: guarda la app para abrir rápido y sin internet. Los datos de la agenda nunca se guardan aquí. */
-var V = 'opalo-v1';
-var FILES = ['./', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
+var V = 'opalo-v2';
+var FILES = ['./', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'logo-96.png'];
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(V).then(function (c) { return c.addAll(FILES); }).then(function () { return self.skipWaiting(); }));
 });
