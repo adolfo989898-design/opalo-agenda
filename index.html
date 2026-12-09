@@ -398,7 +398,7 @@ function viewHoy(){var list=APPS.filter(function(a){return a.d===S.date&&mine(a)
 function svOpts(){var o='';if(F.med)o+='<option value=""'+(F.service===''?' selected':'')+'>(sin servicio)</option>';return o+SERV.map(function(s){return '<option'+(s.n===F.service?' selected':'')+'>'+esc(s.n)+'</option>'}).join('')}
 function acc(k,title,body){return '<div class="acc'+(F.acc[k]?' open':'')+'" id="acc-'+k+'"><button type="button" class="acch" data-act="acc" data-v="'+k+'" aria-expanded="'+(!!F.acc[k])+'"><span>'+title+'</span><small id="accb-'+k+'"></small><i></i></button><div class="accb">'+body+'</div></div>'}
 function viewNueva(){var nd=F.service===ND;
- var h='<div class="field"><label for="fs">Servicio</label><select class="inp" id="fs"><option'+(nd?' selected':'')+'>'+ND+'</option>'+svOpts()+'</select>';
+ var h='<div class="field"><label for="fs">Servicio</label><input class="inp" id="svq" type="search" placeholder="Buscar servicio (ej. piernas)" autocomplete="off" enterkeyhint="search" style="margin-bottom:6px"><div id="svres" class="svres"></div><select class="inp" id="fs"><option'+(nd?' selected':'')+'>'+ND+'</option>'+svOpts()+'</select>';
  if(isAdmin())h+=(F.mksv?'<div class="msg warn" style="margin-top:6px"><b>Nuevo servicio</b><input class="inp" id="svn" placeholder="Nombre del servicio" value="'+esc(F.svn)+'" style="margin-top:6px"><label class="note" for="svd" style="display:block;margin-top:6px">Duración general</label><select class="inp" id="svd">'+DURS.map(function(m){return '<option value="'+m+'"'+(F.svd===m?' selected':'')+'>'+dtl(m)+'</option>'}).join('')+'</select><div class="row2" style="margin-top:8px"><button class="btn sm" data-act="mksv">Crear servicio</button><button class="btn sm ghost" data-act="cancelsv">Cancelar</button></div></div>':'<button class="btn sm ghost" data-act="mksvopen" style="justify-self:start;margin-top:4px">+ Crear servicio</button>');
  h+='</div><label class="chk medrow" id="medwrap" style="margin-bottom:12px"><input type="checkbox" id="fmed"'+(F.med?' checked':'')+'> Medio agendar (reserva sin asegurar)</label>';
  h+='<div class="field" id="cwrap"><label for="fc" id="clbl">Cliente</label><input class="inp" id="fc" autocomplete="off" placeholder="Escribe el nombre" value="'+esc(F.client)+'"><div id="sug"></div><div id="cstat"></div></div>';
@@ -796,6 +796,13 @@ function osEstado(){var ios=/iphone|ipad/i.test(navigator.userAgent),inst=window
  return {ok:true,t:'Avisos activos en este celular'+(ext?' para «'+ext+'»':'')+'. Te llegan aunque la app esté cerrada.'}}
 function pintarDiag(){var d=document.getElementById('osdiag');if(!d)return;var e=osEstado();d.innerHTML=(e.ok?'✅ ':'⚠️ ')+esc(e.t)}
 setInterval(pintarDiag,1500);
+/* buscador de servicios */
+function nrm(x){return String(x||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'')}
+function svBuscar(q){var r=document.getElementById('svres');if(!r)return;var w=nrm(q).split(/\s+/).filter(Boolean);if(!w.length){r.innerHTML='';return}
+ var l=[];SERV.forEach(function(s,i){var n=nrm(s.n);if(w.every(function(x){return n.indexOf(x)>=0}))l.push(i)});
+ r.innerHTML=l.length?l.slice(0,10).map(function(i){var s=SERV[i];return '<button type="button" class="svopt" data-act="svpick" data-v="'+i+'"><b>'+esc(s.n)+'</b>'+(s.pr&&!/\$|mil/i.test(s.n)?'<small>'+money(s.pr)+'</small>':'')+'</button>'}).join('')+(l.length>10?'<p class="note" style="margin:2px 0">'+(l.length-10)+' más… escribe otra palabra</p>':''):'<p class="note" style="margin:2px 0">Ningún servicio con «'+esc(q)+'».</p>'}
+document.addEventListener('input',function(e){if(e.target&&e.target.id==='svq')svBuscar(e.target.value)});
+document.addEventListener('click',function(e){var b=e.target.closest('[data-act="svpick"]');if(!b)return;var s=SERV[+b.getAttribute('data-v')];if(!s)return;F.service=s.n;F.time=null;F.times=[];F.outOk=null;F.pastOk=null;render(true);var q=document.getElementById('svq');if(q)q.value='';toast(s.n)},true);
 /* sesión */
 function salir(msg){try{if(window.OS_OK)OneSignal.logout()}catch(e){}TOK=null;ME=null;S.user=null;S.sel=null;ls('opalo_tok',null);clearInterval(POLL);Q.length=0;APPS=[];BASE={};SIDMAP={};HASH='';CFGH='';FIRST=true;LOADED=false;$('#app').innerHTML='';loginView();if(msg)setTimeout(function(){var e=$('#lerr');if(e)e.innerHTML='<div class="msg bad">'+esc(msg)+'</div>'},0)}
 function osLogin(u){var f=function(){try{OneSignal.login(u);OneSignal.User.addTag('rol',ME&&ME.rol||'')}catch(e){}};if(window.OS_OK)f();else window.OS_PENDING=f}
@@ -856,5 +863,11 @@ html,body{height:100%}
 .netb{position:fixed;left:50%;top:max(8px,env(safe-area-inset-top));transform:translate(-50%,-140%);background:#7a2e28;color:#fff;font-size:12.5px;padding:8px 14px;border-radius:999px;z-index:99;transition:transform .25s;max-width:92vw;text-align:center}
 .netb.show{transform:translate(-50%,0)}
 .logo{background:#1a0c11 url(logo-96.png) center/cover no-repeat!important;border-color:#3a1520!important}
+html,body{overflow-x:hidden;max-width:100%;-webkit-text-size-adjust:100%;text-size-adjust:100%;overscroll-behavior-x:none}
+.phone,.app,#main{max-width:100vw;overflow-x:hidden}
+@media (max-width:899px){input,select,textarea,.inp{font-size:16px!important}}
+.svres{display:grid;gap:4px;margin-bottom:6px}.svres:empty{display:none}
+.svopt{display:flex;justify-content:space-between;gap:8px;text-align:left;width:100%;padding:10px 12px;border-radius:10px;border:1px solid rgba(127,127,127,.25);background:rgba(127,127,127,.08);color:inherit;font:inherit;cursor:pointer}
+.svopt b{font-weight:600}.svopt small{opacity:.7;white-space:nowrap}
 </style>
 </body></html>
