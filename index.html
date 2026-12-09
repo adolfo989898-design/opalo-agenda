@@ -13,7 +13,11 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <script>window.OPALO_API='https://script.google.com/macros/s/AKfycbwPQyq_0iS7q14cJD8IBCUpf6Pk7ovr_7VohZNIOncRnV1KCNqiFD6ar9x9obmwbJivdQ/exec';
-if('serviceWorker' in navigator)window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})});</script>
+if('serviceWorker' in navigator)window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js',{scope:'./'}).catch(function(){})});
+window.OneSignalDeferred=window.OneSignalDeferred||[];
+OneSignalDeferred.push(async function(OneSignal){try{await OneSignal.init({appId:'60a0d1e8-ac2c-4cb7-8006-911e761093da',serviceWorkerPath:'opalo-agenda/sw.js',serviceWorkerParam:{scope:'/opalo-agenda/'},notifyButton:{enable:false},promptOptions:{slidedown:{prompts:[]}}});window.OS_OK=true;if(window.OS_PENDING)window.OS_PENDING()}catch(e){console.log('onesignal',e)}});
+</script>
+<script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
@@ -491,7 +495,7 @@ function viewSched(n,adm){var h='';if(adm)h+='<button class="btn sm ghost" data-
  h+='<h4>Duración de cada servicio</h4><p class="note" style="margin:0 0 8px">Con esto la agenda calcula cuándo termina cada cita y cuándo queda libre la siguiente.</p>';
  SERV.forEach(function(s,i){h+='<div class="sch" style="grid-template-columns:1fr 120px"><span style="font-size:14px">'+esc(s.n)+'</span><select class="inp dsel" data-w="'+esc(n)+'" data-s="'+i+'" aria-label="Duración de '+esc(s.n)+'">'+DURS.map(function(m){return '<option value="'+m+'"'+(DUR[n][s.n]===m?' selected':'')+'>'+dtl(m)+'</option>'}).join('')+'</select></div>'});
  return h+'<p class="note">Los cambios aplican de inmediato. Fuera de horario o en un descanso se puede agendar igual, pero la app pregunta antes.</p>'}
-function viewAvisos(){var h='<div class="info"><b>Cómo llegan los avisos</b><br>Mientras la app está abierta revisa la agenda cada 15 segundos. Avisa de las citas nuevas para hoy y los próximos 2 días; las de hoy llegan con un aviso más grande. Toca un aviso para verlo más grande y marcarlo como leído. '+(isAdmin()?'El informe llega todos los días a las 9 pm.':'Solo te avisa de tus citas y de tu informe.')+'</div>'+(('Notification' in window)&&Notification.permission!=='granted'?'<button class="btn full" data-act="avisos-on" style="margin-bottom:10px">Activar avisos en este celular</button>':'')+'<button class="btn full ghost" data-act="resync" style="margin-bottom:14px">Actualizar ahora</button>';
+function viewAvisos(){var h='<div class="info"><b>Cómo llegan los avisos</b><br>Mientras la app está abierta revisa la agenda cada 15 segundos. Avisa de las citas nuevas para hoy y los próximos 2 días; las de hoy llegan con un aviso más grande. Toca un aviso para verlo más grande y marcarlo como leído. '+(isAdmin()?'El informe llega todos los días a las 9 pm.':'Solo te avisa de tus citas y de tu informe.')+'</div>'+(!(window.OS_OK&&OneSignal.Notifications.permission)?'<button class="btn full" data-act="avisos-on" style="margin-bottom:10px">Activar avisos en este celular</button>':'')+'<button class="btn full ghost" data-act="resync" style="margin-bottom:14px">Actualizar ahora</button>';
  if(!visNotis().length)h+='<div class="empty">No tienes avisos.</div>';
  visNotis().forEach(function(n){var un=!n.rd[S.user],op=S.openN===n.id;h+='<div class="noti'+(n.hot?' hot':'')+(un?' unread':'')+(op?' open':'')+'" role="button" tabindex="0" data-act="noti" data-v="'+n.id+'"><div class="ic">'+n.i+'</div><div><b>'+(n.hot?'<span class="hotl">HOY</span> ':'')+esc(n.t)+'</b><p>'+esc(n.b)+'</p><time>'+n.h+(un?' · sin leer':'')+'</time></div></div>'});
  return h}
@@ -754,7 +758,6 @@ function sync(forzar){if(!TOK||!API)return Promise.resolve();
   if(FIRST){FIRST=false;LOADED=true;seed();render();return}
   if(cambio&&!enEdicion())render(true);
   nv.forEach(function(a){notifyApp(a,a.st==='Medio agendado'?'Medio agendado':'Nueva cita',null)});
-  if(nv.length)avisoSistema(nv)
  }).catch(function(e){if(String(e&&e.message)!=='SESION')netBanner(true)})}
 function avisoSistema(nv){try{if(document.hidden&&'Notification' in window&&Notification.permission==='granted'&&navigator.serviceWorker)navigator.serviceWorker.ready.then(function(reg){nv.slice(0,3).forEach(function(a){reg.showNotification('Nueva cita · '+a.w,{body:dlabel(a.d)+' '+tr(a.t,a.t+a.dur)+(a.cl?' · '+a.cl:''),tag:a.sid,icon:'icon-192.png'})})})}catch(e){}}
 /* enviar cambios locales */
@@ -780,8 +783,9 @@ function correr(){if(BUSY||!Q.length||!TOK)return;BUSY=true;var op=Q[0],p;
  .catch(function(e){BUSY=false;if(String(e&&e.message)==='SESION')return;netBanner(true);setTimeout(correr,8000)})}
 function codigoModal(n,u,cod,nuevo){modal('<h3>'+(nuevo?'Usuario creado':'Código nuevo')+'</h3><p class="note" style="margin:0">Pásale estos datos a '+esc(n)+'. La primera vez que entre a la app escribe su usuario y este código, y ahí crea su propio PIN.</p><div><div class="row"><span>Usuario</span><b>'+esc(u)+'</b></div><div class="row"><span>Código</span><b style="font-size:22px;letter-spacing:3px">'+esc(cod)+'</b></div></div>'+(nuevo?'<p class="note" style="margin:0">Ya sale en la agenda de todos. Su horario empieza con el horario normal; ajústalo en Equipo.</p>':'<p class="note" style="margin:0">Su PIN anterior ya no sirve.</p>')+'<button class="btn full" data-act="close">Listo</button>')}
 /* sesión */
-function salir(msg){TOK=null;ME=null;S.user=null;S.sel=null;ls('opalo_tok',null);clearInterval(POLL);Q.length=0;APPS=[];BASE={};SIDMAP={};HASH='';CFGH='';FIRST=true;LOADED=false;$('#app').innerHTML='';loginView();if(msg)setTimeout(function(){var e=$('#lerr');if(e)e.innerHTML='<div class="msg bad">'+esc(msg)+'</div>'},0)}
-function entrar(r){TOK=r.token;ME=r.usuario;ls('opalo_tok',TOK);ls('opalo_me',JSON.stringify(ME));
+function salir(msg){try{if(window.OS_OK)OneSignal.logout()}catch(e){}TOK=null;ME=null;S.user=null;S.sel=null;ls('opalo_tok',null);clearInterval(POLL);Q.length=0;APPS=[];BASE={};SIDMAP={};HASH='';CFGH='';FIRST=true;LOADED=false;$('#app').innerHTML='';loginView();if(msg)setTimeout(function(){var e=$('#lerr');if(e)e.innerHTML='<div class="msg bad">'+esc(msg)+'</div>'},0)}
+function osLogin(u){var f=function(){try{OneSignal.login(u);OneSignal.User.addTag('rol',ME&&ME.rol||'')}catch(e){}};if(window.OS_OK)f();else window.OS_PENDING=f}
+function entrar(r){TOK=r.token;ME=r.usuario;osLogin(ME.usuario);ls('opalo_tok',TOK);ls('opalo_me',JSON.stringify(ME));
  try{SEEN=JSON.parse(ls('opalo_seen_'+ME.usuario)||'{}');if(Array.isArray(SEEN)){var o={};SEEN.forEach(function(k){o[k]=1});SEEN=o}}catch(e){SEEN={}}
  S.user=ME.rol==='admin'?ADM:ME.trabajador;S.tab='hoy';S.date=TODAY_ISO;S.win=iso(addDays(TODAY,-3));S.worker='Todas';S.teamW=null;S.creating=false;F.time=null;F.times=[];enterHoy();
  var cache=null;try{cache=JSON.parse(ls('opalo_cache_'+ME.usuario)||'null')}catch(e){}
@@ -813,7 +817,10 @@ document.addEventListener('click',function(e){var b=e.target.closest('[data-act]
  if(a==='retry'){LST=null;loginView();return}
  if(a==='out'&&TOK){salir();return}
  if(a==='resetpin'){var n=b.getAttribute('data-v');apiT({accion:'reiniciarUsuario',trabajador:n}).then(function(r){if(r.ok)codigoModal(n,r.usuario,r.codigo,false);else toast(r.error)}).catch(function(){toast('Sin conexión')});return}
- if(a==='avisos-on'){try{Notification.requestPermission().then(function(p){toast(p==='granted'?'Avisos activados':'No se activaron los avisos');render(true)})}catch(x){toast('Este celular no permite avisos aquí')}return}
+ if(a==='avisos-on'){var ios=/iphone|ipad/i.test(navigator.userAgent),inst=window.matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+  if(ios&&!inst){modal('<h3>Primero instala la app</h3><p class="note" style="margin:0">En iPhone los avisos solo funcionan con la app instalada. En Safari toca Compartir › «Agregar a pantalla de inicio», abre Ópalo desde el ícono y vuelve aquí.</p><button class="btn full" data-act="close">Entendido</button>');return}
+  if(!window.OS_OK){toast('Un momento, intenta de nuevo');return}
+  OneSignal.Notifications.requestPermission().then(function(){var ok=OneSignal.Notifications.permission;if(ok){osLogin(ME.usuario);toast('Avisos activados en este celular')}else toast('No se activaron. Revisa los permisos del navegador');render(true)}).catch(function(){toast('No se pudieron activar')});return}
  if(a==='resync'){sync(true).then(function(){toast('Agenda actualizada')});return}
  if(TOK&&LOADED)setTimeout(encolar,0)});
 document.addEventListener('change',function(){if(TOK&&LOADED)setTimeout(encolar,0)});
