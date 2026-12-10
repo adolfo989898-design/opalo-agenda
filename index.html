@@ -511,7 +511,7 @@ function render(keep){if(!S.user){loginView();return}
  if(!$('#main'))shell();
  $('#sub').textContent=subText();$('#who').textContent=S.user;tabsHtml();
  var m=$('#main'),sc=m.scrollTop;
- m.innerHTML=S.tab==='nueva'?'<div class="npanel"><div class="nhead"><button data-act="nback" aria-label="Volver">‹</button><span>Volver a '+({hoy:isAdmin()?'Hoy':'Mi agenda',agenda:'Agenda'}[S.back]||'Hoy')+'</span></div>'+viewNueva()+'</div>':({hoy:viewHoy,agenda:viewAgenda,informe:viewInforme,avisos:viewAvisos,equipo:viewTeam,horario:function(){return viewSched(S.user,false)}})[S.tab]();
+ m.innerHTML=S.tab==='nueva'?'<div class="npanel"><div class="nhead"><button data-act="nback" aria-label="Volver">‹</button><span>Volver a '+({hoy:'Hoy',agenda:'Agenda'}[S.back]||'Hoy')+'</span></div>'+viewNueva()+'</div>':({hoy:viewHoy,agenda:viewAgenda,informe:viewInforme,avisos:viewAvisos,equipo:viewTeam,horario:function(){return viewSched(S.user,false)}})[S.tab]();
  if(S.tab==='nueva')updForm();
  if(S.tab==='hoy'||S.tab==='agenda'){updSearch();try{clrSync($('#sq'))}catch(x){}}
  if(typeof fabUpd==='function')fabUpd();
@@ -968,8 +968,8 @@ window.addEventListener('online',function(){netBanner(false);correr();sync(false
 window.OPALO_DEBUG={st:function(){return {Q:Q.length,BUSY:BUSY,apps:APPS.length,base:Object.keys(BASE).length,user:S.user,W:W.map(function(w){return w.n})}},sync:function(){return sync(true)}};
 /* ===== Diseño nuevo (dic 2026): menú plegable, Hoy con línea de horas, Agenda tipo Excel, botón + flotante ===== */
 ICON.agenda='<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18M3 14h18M9 4v16"/></svg>';
-function tabList(){return isAdmin()?[['hoy','Hoy'],['agenda','Agenda'],['informe','Informe'],['equipo','Equipo'],['avisos','Avisos']]:[['hoy','Mi agenda'],['agenda','Agenda'],['informe','Mi informe'],['horario','Mi horario'],['avisos','Avisos']]}
-function subText(){var d=dlong(S.date);return ({hoy:(isAdmin()?'Hoy · ':'Tu agenda · ')+d,agenda:'Agenda de citas · '+d,nueva:'Nueva cita',informe:(isAdmin()?'Informe de ':'Tu informe de ')+d,avisos:'Avisos',equipo:'Equipo',horario:'Tu horario de trabajo'})[S.tab]}
+function tabList(){return isAdmin()?[['hoy','Hoy'],['agenda','Agenda'],['informe','Informe'],['equipo','Equipo'],['avisos','Avisos']]:[['hoy','Hoy'],['agenda','Agenda'],['informe','Mi informe'],['horario','Mi horario'],['avisos','Avisos']]}
+function subText(){var d=dlong(S.date);return ({hoy:'Hoy · '+d,agenda:'Agenda de citas · '+d,nueva:'Nueva cita',informe:(isAdmin()?'Informe de ':'Tu informe de ')+d,avisos:'Avisos',equipo:'Equipo',horario:'Tu horario de trabajo'})[S.tab]}
 function shell(){$('#app').innerHTML='<header class="head"><div class="logo" aria-hidden="true"></div><div class="htx"><h2>Ópalo</h2><small id="sub"></small></div><div class="who"><span id="who"></span><button data-act="out">Salir</button></div></header><main class="main" id="main"></main><nav class="tabs" id="tabs" aria-label="Secciones"></nav><button class="fab hide" id="fab" data-act="nuevacita" aria-label="Nueva cita"><span class="pl">+</span><span class="tx">Nueva cita</span></button><div class="push" id="push" role="status"></div><div id="over"></div>';
  var sd=document.querySelector('.tabs');if(sd){sd.addEventListener('mouseenter',function(){if(S.desk&&!S.pin)$('#app').classList.add('sidehov')});sd.addEventListener('mouseleave',function(){$('#app').classList.remove('sidehov')})}
  $('#app').classList.toggle('sidecol',!S.pin)}
