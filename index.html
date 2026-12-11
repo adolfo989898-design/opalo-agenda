@@ -1597,6 +1597,15 @@ window.addEventListener('resize',function(){try{tchAjustar()}catch(x){}});
 document.addEventListener('scroll',function(e){if(e.target&&e.target.classList&&e.target.classList.contains('tlw'))tchSync()},true);
 var _render10=render;render=function(){var r=_render10.apply(this,arguments);tchAjustar();return r};
 
+/* ===== 10 dic 10:12 pm: la lista de horas muestra solo las libres; al escribir, todas ===== */
+gHoraLista=function(){var i=$('#gt'),bx=$('#gtl');if(!i||!bx)return;var q=i.value.trim(),l=horasLista(q).slice(0,200);
+ function inf(t){return G.st==='No disponible'?{k:'ok'}:slotInfo(G.w,G.d,t,G.dur)}
+ var items=l.map(function(t){return {t:t,i:inf(t)}}),solo=!q;
+ if(solo)items=items.filter(function(x){return x.i.k==='ok'});
+ var nota=solo?(items.length?'<p class="note gtn">Horas libres de '+esc(G.w)+'. Escribe otra hora si la necesitas.</p>':'<p class="note gtn">No quedan horas libres este día. Escribe la hora si igual quieres agendar.</p>'):'';
+ bx.innerHTML=nota+items.map(function(x){var k=x.i.k,c=k==='ok'?'':(k==='past'?' pas':' ocu');return '<button type="button" class="'+c.trim()+(G.t===x.t?' on':'')+'" data-gtv="'+x.t+'"><span>'+tl(x.t)+'</span><small>'+(k==='ok'?'libre':k==='past'?'ya pasó':k==='brk'?'descanso':k==='out'?'fuera de horario':'ocupada')+'</small></button>'}).join('')+(!solo&&!items.length?'<p class="note gtn">Escribe la hora, por ejemplo 240</p>':'');
+ bx.hidden=false;if(solo){var on=bx.querySelector('.on');if(on)bx.scrollTop=on.offsetTop-bx.clientHeight/2+20;else bx.scrollTop=0}};
+
 /* inicio */
 tick();festivos(TODAY.getFullYear());festivos(TODAY.getFullYear()+1);
 if(window.innerWidth>=900)setView(true);
@@ -2238,5 +2247,6 @@ span.cfs{padding:5px 12px!important}
 .whd,.desk .whd{position:relative!important;top:auto!important}
 .tlw.multi .tchs{position:relative!important;top:auto!important;z-index:7;will-change:transform}.tlw.multi .tchs.flota{box-shadow:0 8px 14px -10px rgba(0,0,0,.55)}
 .tchw{overflow:hidden;margin:2px -12px -10px;padding:0 2px;border-top:1px solid var(--line)}.tchw .tlin{min-width:calc(56px + var(--cols) * 150px)}.desk .tchw .tlin{min-width:calc(56px + var(--cols) * 190px)}.desk .tchw{margin:4px -22px -12px;padding:0 2px}.tchw .tchs{position:relative!important;transform:none!important;box-shadow:none!important}
+.gtl .gtn{margin:6px 8px 4px;font-size:12.5px}
 </style>
 </body></html>
