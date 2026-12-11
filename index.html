@@ -1404,6 +1404,11 @@ gGuardar=function(forzar){var a=G&&G.edit?find(G.edit):null;if(!a||!document.que
  if(adm&&mov&&!isPast(a.d,a.t)&&completa(a))setTimeout(function(){notifyApp(a,'Cita movida',S.user)},900);
  vigilarCambio();if(TOK)setTimeout(encolar,0)};
 
+/* ===== 10 dic 8:30 pm: al tocar + se abre la hora con teclado de números ===== */
+var _abrirNueva5=abrirNueva;abrirNueva=function(o){o=o||{};_abrirNueva5(o);var i=$('#gt');if(!i)return;
+ i.setAttribute('inputmode','numeric');i.setAttribute('pattern','[0-9]*');i.setAttribute('enterkeyhint','done');i.placeholder='Escribe la hora en números, ej. 240';
+ if(o.t==null){try{i.focus({preventScroll:true})}catch(x){i.focus()}}};
+
 /* inicio */
 tick();festivos(TODAY.getFullYear());festivos(TODAY.getFullYear()+1);
 if(window.innerWidth>=900)setView(true);
@@ -1904,5 +1909,6 @@ span.cfs{padding:5px 12px!important}
 .sheet.fic{overflow-x:hidden}
 .sheet.fic .field .inl2{grid-template-columns:minmax(0,1fr) auto;display:grid;align-items:center}
 .sheet.fic .gtb{min-width:0}
+#over .sheet{overflow-x:hidden}#over .sheet .field .inl2{grid-template-columns:minmax(0,1fr) auto;align-items:center}#over .sheet .datebtn{white-space:nowrap;width:auto;font-size:15px}#over .sheet .gtb{min-width:0}
 </style>
 </body></html>
