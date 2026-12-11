@@ -1585,6 +1585,18 @@ function tchsFijar(){var t=document.querySelector('.tlw.multi .tchs');if(!t)retu
 document.addEventListener('scroll',function(){requestAnimationFrame(tchsFijar)},true);
 var _render9=render;render=function(){var r=_render9.apply(this,arguments);tchsFijar();return r};
 
+/* ===== 10 dic 10:10 pm: nombres de las columnas dentro de la barra fija (sin movimiento) ===== */
+tchsFijar=function(){};
+var _viewHoy10=viewHoy;viewHoy=function(){var h=_viewHoy10.apply(this,arguments),m=/<div class="tchs">([\s\S]*?)<\/div><div class="tlg"/.exec(h);if(!m||h.indexOf('<div class="dtop">')<0)return h;
+ var cols=(/<div class="tlin" style="--cols:(\d+)">/.exec(h)||[])[1]||1;h=h.replace(m[0],'<div class="tlg"');
+ var i=h.indexOf('<div class="mini">',h.indexOf('<div class="dtop">')),j=h.indexOf('</div>',i)+6;
+ return h.slice(0,j)+'<div class="tchw"><div class="tlin tlhd" style="--cols:'+cols+'"><div class="tchs">'+m[1]+'</div></div></div>'+h.slice(j)};
+function tchAjustar(){var w=document.querySelector('.tlw.multi'),c=document.querySelector('.tchw');if(!w||!c)return;c.style.margin='2px 0 -10px';c.style.padding='0';var a=w.getBoundingClientRect(),b=c.getBoundingClientRect();c.style.marginLeft=(a.left-b.left)+'px';c.style.width=a.width+'px';var t1=w.querySelector('.tlin'),t2=c.querySelector('.tlin');if(t1&&t2){t2.style.minWidth='0';t2.style.width=t1.offsetWidth+'px'}tchSync()}
+function tchSync(){var w=document.querySelector('.tlw.multi'),c=document.querySelector('.tchw');if(w&&c)c.scrollLeft=w.scrollLeft}
+window.addEventListener('resize',function(){try{tchAjustar()}catch(x){}});
+document.addEventListener('scroll',function(e){if(e.target&&e.target.classList&&e.target.classList.contains('tlw'))tchSync()},true);
+var _render10=render;render=function(){var r=_render10.apply(this,arguments);tchAjustar();return r};
+
 /* inicio */
 tick();festivos(TODAY.getFullYear());festivos(TODAY.getFullYear()+1);
 if(window.innerWidth>=900)setView(true);
@@ -2225,5 +2237,6 @@ span.cfs{padding:5px 12px!important}
 @media (max-width:420px){.vmas{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .whd,.desk .whd{position:relative!important;top:auto!important}
 .tlw.multi .tchs{position:relative!important;top:auto!important;z-index:7;will-change:transform}.tlw.multi .tchs.flota{box-shadow:0 8px 14px -10px rgba(0,0,0,.55)}
+.tchw{overflow:hidden;margin:2px -12px -10px;padding:0 2px;border-top:1px solid var(--line)}.tchw .tlin{min-width:calc(56px + var(--cols) * 150px)}.desk .tchw .tlin{min-width:calc(56px + var(--cols) * 190px)}.desk .tchw{margin:4px -22px -12px;padding:0 2px}.tchw .tchs{position:relative!important;transform:none!important;box-shadow:none!important}
 </style>
 </body></html>
