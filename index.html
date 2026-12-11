@@ -1578,6 +1578,13 @@ sheet=verCita;
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-act="editcita"]');if(!b)return;e.stopPropagation();EDITAR(+b.getAttribute('data-v'))},true);
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.vista [data-act="rem"]');if(b)setTimeout(function(){var a=find(+b.getAttribute('data-v'));if(a&&$('#over .sheet.vista'))verCita(a.id)},200)});
 
+/* ===== 10 dic 10 pm: Hoy, nombres de cada columna fijos al bajar (vista de todos) ===== */
+function tchsFijar(){var t=document.querySelector('.tlw.multi .tchs');if(!t)return;var w=t.closest('.tlw'),d=document.querySelector('.dtop'),m=$('#main');if(!w||!m)return;
+ var lim=(d?d.getBoundingClientRect().bottom:m.getBoundingClientRect().top),r=w.getBoundingClientRect(),dy=Math.max(0,Math.min(lim-r.top,r.height-t.offsetHeight-60));
+ t.style.transform=dy?'translateY('+dy+'px)':'';t.classList.toggle('flota',dy>0)}
+document.addEventListener('scroll',function(){requestAnimationFrame(tchsFijar)},true);
+var _render9=render;render=function(){var r=_render9.apply(this,arguments);tchsFijar();return r};
+
 /* inicio */
 tick();festivos(TODAY.getFullYear());festivos(TODAY.getFullYear()+1);
 if(window.innerWidth>=900)setView(true);
@@ -2217,5 +2224,6 @@ span.cfs{padding:5px 12px!important}
 :root[data-theme="light"] .vrem{--rg:#a87a2c}
 @media (max-width:420px){.vmas{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .whd,.desk .whd{position:relative!important;top:auto!important}
+.tlw.multi .tchs{position:relative!important;top:auto!important;z-index:7;will-change:transform}.tlw.multi .tchs.flota{box-shadow:0 8px 14px -10px rgba(0,0,0,.55)}
 </style>
 </body></html>
