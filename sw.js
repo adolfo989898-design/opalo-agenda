@@ -1,6 +1,6 @@
 importScripts("https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.sw.js");
 /* Ópalo Agenda: guarda la app para abrir rápido y sin internet. Los datos de la agenda nunca se guardan aquí. */
-var V = 'opalo-v40';
+var V = 'opalo-v41';
 var FILES = ['./', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'logo-96.png'];
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(V).then(function (c) { return c.addAll(FILES); }).then(function () { return self.skipWaiting(); }));
@@ -13,7 +13,9 @@ self.addEventListener('activate', function (e) {
 self.addEventListener('fetch', function (e) {
   var u = new URL(e.request.url);
   if (e.request.method !== 'GET' || u.origin !== self.location.origin) return;
-  e.respondWith(fetch(e.request).then(function (r) {
+  var fresco = e.request.mode === 'navigate' || /\/$|\.(html|json|js)$/.test(u.pathname);
+  var pide = fresco ? fetch(e.request.url, { cache: 'no-cache', credentials: 'same-origin' }) : fetch(e.request);
+  e.respondWith(pide.then(function (r) {
     var cp = r.clone(); caches.open(V).then(function (c) { c.put(e.request, cp); }); return r;
   }).catch(function () { return caches.match(e.request).then(function (r) { return r || caches.match('index.html'); }); }));
 });

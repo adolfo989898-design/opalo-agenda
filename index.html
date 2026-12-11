@@ -13,7 +13,9 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <script>window.OPALO_API='https://script.google.com/macros/s/AKfycbwPQyq_0iS7q14cJD8IBCUpf6Pk7ovr_7VohZNIOncRnV1KCNqiFD6ar9x9obmwbJivdQ/exec';
-if('serviceWorker' in navigator)window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js',{scope:'./'}).catch(function(){})});
+if('serviceWorker' in navigator)window.addEventListener('load',function(){var tenia=!!navigator.serviceWorker.controller,rec=false;
+ navigator.serviceWorker.register('sw.js',{scope:'./',updateViaCache:'none'}).then(function(reg){reg.update();setInterval(function(){reg.update()},180000);document.addEventListener('visibilitychange',function(){if(!document.hidden)reg.update()})}).catch(function(){});
+ navigator.serviceWorker.addEventListener('controllerchange',function(){if(!tenia||rec)return;rec=true;(function ir(){var ae=document.activeElement;if(document.querySelector('#over .sheet')||(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName))){setTimeout(ir,2500);return}location.reload()})()})});
 window.OneSignalDeferred=window.OneSignalDeferred||[];
 OneSignalDeferred.push(async function(OneSignal){try{await OneSignal.init({appId:'60a0d1e8-ac2c-4cb7-8006-911e761093da',serviceWorkerPath:'opalo-agenda/sw.js',serviceWorkerParam:{scope:'/opalo-agenda/'},notifyButton:{enable:false},promptOptions:{slidedown:{prompts:[]}}});window.OS_OK=true;if(window.OS_PENDING)window.OS_PENDING()}catch(e){console.log('onesignal',e)}});
 </script>
@@ -1848,6 +1850,7 @@ document.addEventListener('click',function(e){var t=e.target;if(!t.closest)retur
  if($('#vstp')&&!t.closest('#vstp')){vstCerrar();e.stopPropagation()}},true);
 var _closeOver17=closeOver;closeOver=function(){vstCerrar();return _closeOver17.apply(this,arguments)};
 
+var APPV='41';var _viewAvisos41=viewAvisos;viewAvisos=function(){return _viewAvisos41.apply(this,arguments)+'<p class="note" style="text-align:center;margin:18px 0 0;opacity:.6">Versión de la app: '+APPV+'</p>'};
 /* inicio */
 tick();festivos(TODAY.getFullYear());festivos(TODAY.getFullYear()+1);
 if(window.innerWidth>=900)setView(true);
