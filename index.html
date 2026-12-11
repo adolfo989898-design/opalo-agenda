@@ -1500,9 +1500,9 @@ var MESL=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','sep
 function fechaLarga(s){var d=parse(s),x=DIASL[d.getDay()];return x.charAt(0).toUpperCase()+x.slice(1)+', '+d.getDate()+' de '+MESL[d.getMonth()]+' de '+d.getFullYear()}
 
 /* ---------- mensajes: solo los íconos permitidos, 1 o 2 por mensaje ---------- */
-var EMOK=['🌸','🌼','🌹','❤️','🩵','💌','💎','💞','💕'];
+var EMOK=['♡','★'];
 function soloEmojis(l,sem){var re=/\s?(?:\p{Extended_Pictographic}️?(?:‍\p{Extended_Pictographic}️?)*)/gu;
- return l.map(function(m,i){var j=0,max=(i%3===0)?1:2;var out=m.replace(re,function(t){j++;if(j>max)return '';var e=EMOK[(i*7+j*4+sem)%EMOK.length];return (/^\s/.test(t)?' ':'')+e});
+ return l.map(function(m,i){var j=0,max=(i%3===0)?1:2;var out=m.replace(re,function(t){j++;if(j>max)return '';var e=EMOK[(i*7+j+sem)%EMOK.length];return (/^\s/.test(t)?' ':'')+e});
   if(!j)out=out.replace(/\s*$/,'')+' '+EMOK[(i+sem)%EMOK.length];return out.replace(/ {2,}/g,' ').replace(/ +\n/g,'\n')})}
 try{MSG24=soloEmojis(MSG24,1);MSG1=soloEmojis(MSG1,3);MSGI=soloEmojis(MSGI,5);MSGNL=soloEmojis(MSGNL,2)}catch(x){}
 
@@ -1850,7 +1850,7 @@ document.addEventListener('click',function(e){var t=e.target;if(!t.closest)retur
  if($('#vstp')&&!t.closest('#vstp')){vstCerrar();e.stopPropagation()}},true);
 var _closeOver17=closeOver;closeOver=function(){vstCerrar();return _closeOver17.apply(this,arguments)};
 
-var APPV='42';var _viewAvisos41=viewAvisos;viewAvisos=function(){return _viewAvisos41.apply(this,arguments)+'<p class="note" style="text-align:center;margin:18px 0 0;opacity:.6">Versión de la app: '+APPV+'</p>'};
+var APPV='43';var _viewAvisos41=viewAvisos;viewAvisos=function(){return _viewAvisos41.apply(this,arguments)+'<p class="note" style="text-align:center;margin:18px 0 0;opacity:.6">Versión de la app: '+APPV+'</p>'};
 /* inicio */
 tick();festivos(TODAY.getFullYear());festivos(TODAY.getFullYear()+1);
 if(window.innerWidth>=900)setView(true);
