@@ -1691,7 +1691,7 @@ function catAdivina(n){var s=nrm(n);
 function svCat(n){var c=SVCAT.map&&SVCAT.map[n];return c&&catLista().indexOf(c)>-1?c:catAdivina(n)}
 function svOrden(){var l=catLista();SERV.sort(function(a,b){return l.indexOf(svCat(a.n))-l.indexOf(svCat(b.n))})}
 function catGuardar(){SVCAT_T=Date.now();svOrden();if(TOK)apiT({accion:'guardarCategorias',datos:SVCAT}).then(function(r){if(!r.ok)toast('No se pudieron guardar las categorías: '+(r.error||''))}).catch(function(){toast('Sin conexión: las categorías no llegaron al Excel')})}
-var _aplicarCfg13=aplicarCfg;aplicarCfg=function(cfg){var r=_aplicarCfg13.apply(this,arguments);if(cfg&&cfg.svcat&&Date.now()-SVCAT_T>20000){SVCAT={cats:cfg.svcat.cats||CATBASE.slice(),map:cfg.svcat.map||{}}}svOrden();return r};
+var _aplicarCfg13=aplicarCfg;aplicarCfg=function(cfg){var r=_aplicarCfg13.apply(this,arguments);if(cfg&&cfg.svcat&&Date.now()-SVCAT_T>20000){SVCAT={cats:cfg.svcat.cats||CATBASE.slice(),map:cfg.svcat.map||{},del:cfg.svcat.del||[]}}svOrden();return r};
 
 /* formulario de servicio: campo de categoría con opción de crear una nueva */
 function catSelect(pre,sel){return '<label class="note" for="'+pre+'c">Categoría</label><select class="inp svfc" id="'+pre+'c">'+catLista().map(function(c){return '<option'+(c===sel?' selected':'')+'>'+esc(c)+'</option>'}).join('')+'<option value="__nueva">+ Crear categoría…</option></select><input class="inp svfc2" id="'+pre+'c2" placeholder="Nombre de la nueva categoría" hidden autocomplete="off">'}
@@ -1726,6 +1726,53 @@ document.addEventListener('click',function(e){var b=e.target.closest&&e.target.c
  var n=String(($('#catn')||{}).value||'').trim().replace(/\s+/g,' ');if(n.length<2){toast('Escribe el nombre de la categoría');return}
  if(catLista().some(function(c){return nrm(c)===nrm(n)})){toast('Esa categoría ya existe');return}
  SVCAT.cats=(SVCAT.cats||[]).filter(function(c){return c!=='Otro'}).concat([n]);catGuardar();closeOver();render(true);toast('Categoría «'+n+'» creada ✓. Asígnala al crear o editar un servicio.')},true);
+
+/* ===== 10 dic 11:10 pm: eliminar servicio o categoría dejando presionado (con confirmación) ===== */
+catLista=function(){var del=SVCAT.del||[],l=(SVCAT.cats||[]).filter(function(c){return c&&c!=='Otro'&&del.indexOf(c)<0});CATBASE.forEach(function(c){if(l.indexOf(c)<0&&del.indexOf(c)<0)l.push(c)});return l.concat(['Otro'])};
+svCat=function(n){var l=catLista(),c=SVCAT.map&&SVCAT.map[n];if(c&&l.indexOf(c)>-1)return c;var g=catAdivina(n);return l.indexOf(g)>-1?g:'Otro'};
+
+/* dejar presionado */
+var LPS=null,LPX=0;
+function lpIni(e){var t=e.target.closest&&e.target.closest('[data-lpsv],[data-lpcat]');if(!t||!isAdmin())return;var p=e.touches?e.touches[0]:e;
+ LPS={t:t,x:p.clientX,y:p.clientY,tm:setTimeout(function(){if(!LPS)return;LPX=Date.now();t.classList.add('lpon');try{navigator.vibrate&&navigator.vibrate(15)}catch(x){}
+  var sv=t.getAttribute('data-lpsv');setTimeout(function(){t.classList.remove('lpon')},300);if(sv!=null)svBorrarPreguntar(+sv);else catBorrarPreguntar(t.getAttribute('data-lpcat'));LPS=null},550)}}
+function lpMov(e){if(!LPS)return;var p=e.touches?e.touches[0]:e;if(Math.abs(p.clientX-LPS.x)>9||Math.abs(p.clientY-LPS.y)>9){clearTimeout(LPS.tm);LPS=null}}
+function lpFin(){if(LPS){clearTimeout(LPS.tm);LPS=null}}
+document.addEventListener('touchstart',lpIni,{passive:true});document.addEventListener('mousedown',function(e){if(e.button===0)lpIni(e)});
+document.addEventListener('touchmove',lpMov,{passive:true});document.addEventListener('mousemove',lpMov);
+document.addEventListener('touchend',lpFin);document.addEventListener('mouseup',lpFin);document.addEventListener('touchcancel',lpFin);
+document.addEventListener('click',function(e){if(Date.now()-LPX<700){e.stopPropagation();e.preventDefault()}},true);
+document.addEventListener('contextmenu',function(e){if(e.target.closest&&e.target.closest('[data-lpsv],[data-lpcat]'))e.preventDefault()});
+
+/* marcar en Equipo qué se puede dejar presionado */
+var _viewSched14=viewSched;viewSched=function(n,adm){var h=_viewSched14.apply(this,arguments);if(!adm)return h;
+ h=h.replace(/<button type="button" class="svname" data-act="svedit" data-s="(\d+)"/g,'<button type="button" class="svname" data-act="svedit" data-s="$1" data-lpsv="$1"');
+ h=h.replace(/<div class="svcath" data-c="([^"]*)">/g,'<div class="svcath" data-c="$1" data-lpcat="$1">');
+ return h.replace('La duración sirve para saber cuándo termina cada cita.</p>','La duración sirve para saber cuándo termina cada cita. Deja presionado un servicio o el título de una categoría para eliminarlo.</p>')};
+
+/* eliminar servicio */
+function svBorrarPreguntar(i){var s=SERV[i];if(!s)return;var n=APPS.filter(function(a){return a.sv===s.n&&a.d>=TODAY_ISO&&!frees(a)}).length;
+ modal('<div id="svmod"><b class="svft" style="font-family:var(--display);font-size:24px">¿Eliminar servicio?</b><p style="margin:8px 0 4px;line-height:1.45">Vas a eliminar <b>'+esc(s.n)+'</b> de la lista de servicios. Ya no aparecerá para agendar.</p><p class="note" style="margin:0 0 12px">'+(n?'Hay '+n+' cita'+(n===1?'':'s')+' de hoy en adelante con este servicio: se quedan como están.':'Las citas que ya lo tienen se quedan como están.')+'</p><div class="row2"><button class="btn ghost" data-act="close">Cancelar</button><button class="btn txtbad2" data-act="svdelok" data-v="'+esc(s.n)+'">Sí, eliminar</button></div></div>')}
+function svQuitar(nom){var i=-1;SERV.forEach(function(s,k){if(s.n===nom)i=k});if(i<0)return false;SERV.splice(i,1);delete SVKNOWN[nom];
+ Object.keys(DUR).forEach(function(w){delete DUR[w][nom]});Object.keys(SVOFF).forEach(function(w){var k=SVOFF[w].indexOf(nom);if(k>-1)SVOFF[w].splice(k,1)});if(SVCAT.map)delete SVCAT.map[nom];
+ if(TOK)apiT({accion:'eliminarServicio',nombre:nom}).then(function(r){if(!r.ok)toast('No se pudo eliminar en el Excel: '+(r.error||''))}).catch(function(){toast('Sin conexión: no se eliminó en el Excel')});return true}
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-act="svdelok"]');if(!b)return;e.stopPropagation();var nom=b.getAttribute('data-v');
+ if(svQuitar(nom)){catGuardar();if(TOK)setTimeout(encolar,0);closeOver();render(true);toast('Servicio eliminado')}},true);
+
+/* eliminar categoría */
+function catServicios(c){return SERV.filter(function(s){return svCat(s.n)===c})}
+function catBorrarPreguntar(c){if(c==='Otro'){toast('«Otro» no se puede eliminar: ahí quedan los servicios sin categoría');return}var l=catServicios(c);
+ modal('<div id="svmod"><b class="svft" style="font-family:var(--display);font-size:24px">¿Eliminar la categoría «'+esc(c)+'»?</b>'+
+  (l.length?'<p style="margin:8px 0 4px;line-height:1.45">Tiene '+l.length+' servicio'+(l.length===1?'':'s')+': '+l.map(function(s){return esc(svNombre(s.n))}).join(', ')+'.</p><p class="note" style="margin:0 0 12px">¿Qué hago con ellos?</p>'+
+   '<div class="catopts"><button class="btn ghost" data-act="catdel" data-c="'+esc(c)+'" data-m="dejar">Eliminar solo la categoría<small>Los servicios quedan en «Otro», sin categoría</small></button><button class="btn txtbad2" data-act="catdel" data-c="'+esc(c)+'" data-m="todo">Eliminar la categoría y sus servicios<small>Los servicios se borran de la lista</small></button><button class="btn ghost" data-act="close">Cancelar</button></div>'
+  :'<p style="margin:8px 0 12px">No tiene servicios.</p><div class="row2"><button class="btn ghost" data-act="close">Cancelar</button><button class="btn txtbad2" data-act="catdel" data-c="'+esc(c)+'" data-m="dejar">Sí, eliminar</button></div>')+'</div>')}
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-act="catdel"]');if(!b)return;e.stopPropagation();var c=b.getAttribute('data-c'),m=b.getAttribute('data-m'),l=catServicios(c);
+ SVCAT.map=SVCAT.map||{};l.forEach(function(s){if(m==='todo')svQuitar(s.n);else SVCAT.map[s.n]='Otro'});
+ SVCAT.cats=(SVCAT.cats||[]).filter(function(x){return x!==c});if(CATBASE.indexOf(c)>-1){SVCAT.del=(SVCAT.del||[]);if(SVCAT.del.indexOf(c)<0)SVCAT.del.push(c)}
+ Object.keys(SVCAT.map).forEach(function(k){if(SVCAT.map[k]===c)SVCAT.map[k]='Otro'});
+ catGuardar();if(TOK)setTimeout(encolar,0);closeOver();render(true);toast(m==='todo'?'Categoría y servicios eliminados':'Categoría eliminada; sus servicios quedaron en «Otro»')},true);
+/* si se crea de nuevo una categoría base que se había eliminado, que vuelva */
+var _catGuardar14=catGuardar;catGuardar=function(){if(SVCAT.del)SVCAT.del=SVCAT.del.filter(function(c){return (SVCAT.cats||[]).indexOf(c)<0});_catGuardar14()};
 
 /* inicio */
 tick();festivos(TODAY.getFullYear());festivos(TODAY.getFullYear()+1);
@@ -2386,5 +2433,8 @@ span.cfs{padding:5px 12px!important}
 .svbtns{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 .svhd{flex-wrap:wrap}
 .svrow[hidden],.svcath[hidden]{display:none!important}
+.catopts{display:grid;gap:8px}.catopts .btn{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:56px}.catopts small{font-weight:500;font-size:12px;opacity:.75}
+.svname,.svcath{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.lpon{background:color-mix(in srgb,#d9564a 22%,transparent)!important;transform:scale(.97);transition:transform .2s,background .2s}
 </style>
 </body></html>
