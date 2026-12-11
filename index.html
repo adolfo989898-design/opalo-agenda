@@ -1774,6 +1774,34 @@ document.addEventListener('click',function(e){var b=e.target.closest&&e.target.c
 /* si se crea de nuevo una categoría base que se había eliminado, que vuelva */
 var _catGuardar14=catGuardar;catGuardar=function(){if(SVCAT.del)SVCAT.del=SVCAT.del.filter(function(c){return (SVCAT.cats||[]).indexOf(c)<0});_catGuardar14()};
 
+/* ===== 10 dic 11:25 pm: deshacer / rehacer: primero te lleva al lugar, luego muestra el cambio con brillo ===== */
+var UDIR='',UOCUP=false;S.umark=null;
+var _deshacer15=deshacer;deshacer=function(){if(UOCUP)return;UDIR='Deshecho';_deshacer15()};
+var _rehacer15=rehacer;rehacer=function(){if(UOCUP)return;UDIR='Rehecho';_rehacer15()};
+function uIr(a){closeOver();if(S.tab!=='hoy'&&S.tab!=='agenda')S.tab='hoy';S.date=a.d;S.win=iso(addDays(parse(a.d),-3));if(isAdmin()&&S.worker!=='Todas'&&S.worker!==a.w)S.worker=a.w;
+ if(S.tab==='hoy'){S.exp[a.d]=S.exp[a.d]||{};S.exp[a.d][Math.floor(a.t/60)*60]=true}}
+function uMarca(id,cls,txt,ms){S.umark={id:id,cls:cls,txt:txt,until:Date.now()+(ms||2600)};S.glowId=null}
+restaurar=function(snap){var antes={};APPS.forEach(function(a){antes[a.id]=a});
+ var nuevo=snap.map(function(p){var c=antes[p.id],o={};for(var k in p)o[k]=p[k];if(c){o.sid=c.sid;o.v=c.v}else{delete o.sid;delete o.v}return o});
+ nuevo.forEach(function(o){if(o.sid&&Object.keys(BASE).indexOf(o.sid)<0){delete o.sid;delete o.v}});
+ var dest=null,ids={};nuevo.forEach(function(o){ids[o.id]=1;var b=antes[o.id];if(!dest&&(!b||JSON.stringify(ser(b))!==JSON.stringify(ser(o))))dest={a:o,b:b||null}});
+ if(!dest)APPS.forEach(function(b){if(!dest&&!ids[b.id])dest={a:null,b:b}});
+ var txt=(UDIR==='Rehecho'?'↷ Rehecho':'↶ Deshecho');
+ function aplicar(){APPS=nuevo;SNAPA=copiaApps();RESTAURANDO=true;undoUpd();RESTAURANDO=false;if(TOK)setTimeout(encolar,0)}
+ var ref=dest&&(dest.b||dest.a);
+ if(!ref||!mine(ref)){aplicar();render(true);return}
+ /* 1) llevarte a donde está la cita, como estaba antes del cambio */
+ uIr(ref);
+ if(dest.b){uMarca(dest.b.id,'uantes',dest.a?'Así estaba…':'Se va a quitar…',1400);S.glowScroll=true;render(true);UOCUP=true;
+  setTimeout(function(){/* 2) mostrar el cambio con brillo */aplicar();if(dest.a){uIr(dest.a);uMarca(dest.a.id,'ucambio',txt)}else S.umark=null;render(true);UOCUP=false;
+   if(!dest.a)toast(txt+': la cita se quitó');setTimeout(function(){render(true)},2700)},900)}
+ else{aplicar();uIr(dest.a);uMarca(dest.a.id,'ucambio',txt);S.glowScroll=true;render(true);setTimeout(function(){render(true)},2700)}};
+function uClase(id){var m=S.umark;return m&&m.id===id&&Date.now()<m.until?m:null}
+var _evCard15=evCard;evCard=function(a,top,ht,k,n,multi){var h=_evCard15.apply(this,arguments),m=uClase(a.id);if(!m)return h;
+ return h.replace('class="card ev','class="card ev '+m.cls+' glow').replace(/<\/div>$/,'<span class="ubadge">'+esc(m.txt)+'</span></div>')};
+var _filaCita15=filaCita;filaCita=function(a,mm){var h=_filaCita15.apply(this,arguments),m=uClase(a.id);if(!m)return h;
+ return h.replace('<tr class="ag','<tr class="ag '+m.cls+' glow').replace('<td class="hr">','<td class="hr"><span class="ubadge ut">'+esc(m.txt)+'</span>')};
+
 /* inicio */
 tick();festivos(TODAY.getFullYear());festivos(TODAY.getFullYear()+1);
 if(window.innerWidth>=900)setView(true);
@@ -2436,5 +2464,14 @@ span.cfs{padding:5px 12px!important}
 .catopts{display:grid;gap:8px}.catopts .btn{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:56px}.catopts small{font-weight:500;font-size:12px;opacity:.75}
 .svname,.svcath{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .lpon{background:color-mix(in srgb,#d9564a 22%,transparent)!important;transform:scale(.97);transition:transform .2s,background .2s}
+.card.ev.ucambio,.card.ev.uantes{overflow:visible!important;z-index:6!important}
+.card.ev.glow.ucambio{animation:uglow .9s ease-in-out 3!important}
+@keyframes uglow{0%,100%{box-shadow:0 6px 16px rgba(0,0,0,.25),0 0 0 0 transparent;transform:scale(1)}45%{box-shadow:0 6px 16px rgba(0,0,0,.25),0 0 0 3px var(--brand),0 0 26px 6px color-mix(in srgb,var(--brand) 60%,transparent);transform:scale(1.02)}}
+.card.ev.uantes{animation:none!important;outline:2px dashed color-mix(in srgb,var(--brand) 75%,transparent);outline-offset:2px;opacity:.9}
+.ubadge{position:absolute;top:-11px;right:10px;z-index:3;background:var(--brand);color:var(--brand-ink);font-size:11px;font-weight:700;padding:2px 9px;border-radius:99px;box-shadow:0 4px 12px rgba(0,0,0,.3);white-space:nowrap;animation:upop .35s cubic-bezier(.2,1.4,.4,1)}
+@keyframes upop{from{transform:scale(.4);opacity:0}to{transform:scale(1);opacity:1}}
+.agt tr.glow.ucambio td{animation:glowr .9s ease-in-out 3!important}
+.agt tr.uantes td{background:color-mix(in srgb,var(--brand) 10%,var(--surface))!important}
+.ubadge.ut{position:static;display:inline-block;margin:0 6px 4px 0;font-size:10.5px}
 </style>
 </body></html>
