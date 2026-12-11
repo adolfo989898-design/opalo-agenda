@@ -1226,7 +1226,7 @@ function viewHoy(){var ws=verW(),all=[];ws.forEach(function(w){all=all.concat(ci
  var from=1440,to=0;ws.forEach(function(w){var sc=effSched(w,S.date);if(sc.on){from=Math.min(from,sc.from);to=Math.max(to,sc.to)}});
  all.forEach(function(a){from=Math.min(from,a.t);to=Math.max(to,a.t+a.dur)});if(from>=to){from=480;to=1140}
  from=Math.floor(from/60)*60;to=Math.ceil(to/60)*60;
- var K=1.6,HC=34,ex=S.exp[S.date]||{},seg=[],y=0;
+ var K=2.2,HC=34,ex=S.exp[S.date]||{},seg=[],y=0;
  for(var hh=from;hh<to;hh+=60){var ocu=all.some(function(a){return a.t<hh+60&&a.t+a.dur>hh})||(S.date===TODAY_ISO&&NOW>=hh&&NOW<hh+60),abre=ocu||ex[hh];seg.push({h:hh,y:y,ab:abre,ocu:ocu,hgt:abre?60*K:HC});y+=abre?60*K:HC}
  var H=y;function Y(m){if(m<=from)return 0;if(m>=to)return H;var s=seg[Math.floor((m-from)/60)];return s.ab?s.y+(m-s.h)*K:s.y+(m-s.h)/60*HC}
  S.tlmap={from:from,to:to,seg:seg,K:K,HC:HC};
@@ -1245,7 +1245,7 @@ function viewHoy(){var ws=verW(),all=[];ws.forEach(function(w){all=all.concat(ci
    (BRK[w]||[]).forEach(function(b){if(b.to>from&&b.from<to){var y0=Y(Math.max(b.from,from)),y1=Y(Math.min(b.to,to));h+='<div class="band" style="top:'+(y0+2)+'px;height:'+Math.max(10,y1-y0-4)+'px">'+(y1-y0>34?esc(b.label||'Descanso'):'')+'</div>'}})}
   var lanes=[],cl=[],end=-1,out=[];function fin(){var n=lanes.length;cl.forEach(function(o){o.n=n;out.push(o)});cl=[];lanes=[];end=-1}
   l.forEach(function(a){if(a.t>=end&&cl.length)fin();var k=0;while(lanes[k]!=null&&lanes[k]>a.t)k++;lanes[k]=a.t+a.dur;cl.push({a:a,k:k});end=Math.max(end,a.t+a.dur)});fin();
-  out.forEach(function(o){var y0=Y(o.a.t),y1=Y(o.a.t+o.a.dur);h+=evCard(o.a,y0+2,Math.max(y1-y0-4,46),o.k,o.n,multi)});
+  out.forEach(function(o){var y0=Y(o.a.t),y1=Y(o.a.t+o.a.dur);h+=evCard(o.a,y0+2,Math.max(y1-y0-4,58),o.k,o.n,multi)});
   h+='<div class="tghost"><span></span><b>+ Agendar</b></div></div>'});
  return h+'</div></div></div></div></div></div><div id="resv" style="display:none"></div>'}
 function yAmin(y){var m=S.tlmap;if(!m)return null;for(var i=0;i<m.seg.length;i++){var s=m.seg[i];if(y<s.y+s.hgt||i===m.seg.length-1){if(!s.ab)return {h:s.h,cerrada:true};var mm=s.h+Math.round(Math.max(0,y-s.y)/m.K/10)*10;return {m:Math.min(mm,s.h+50),y:s.y+(Math.min(mm,s.h+50)-s.h)*m.K}}}return null}
@@ -1306,6 +1306,103 @@ document.addEventListener('click',function(e){var b=e.target.closest&&e.target.c
  b.classList.add('tap');setTimeout(function(){if(ex[hh])delete ex[hh];else ex[hh]=true;render(true)},160)},true);
 document.addEventListener('click',function(e){var g=e.target.closest&&e.target.closest('.tghost.on');if(g){e.stopPropagation();g.classList.remove('on');g.classList.add('off')}},true);
 var _closeOver=closeOver;closeOver=function(){var r=_closeOver.apply(this,arguments);document.querySelectorAll('.tghost.on').forEach(function(g){g.classList.remove('on')});return r};
+
+/* ===== Ajustes 10 dic, 8:20 pm: rehacer, flechas flotantes, tarjetas, recordatorio con brillo, ficha editable ===== */
+
+/* ---------- Deshacer y rehacer, flotantes ---------- */
+var REDO=[],RESTAURANDO=false;
+var SVG_UNDO='<svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>',SVG_REDO='<svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg>';
+toolbar=_toolbar;
+undoUpd=function(){if(!RESTAURANDO)REDO=[];
+ document.querySelectorAll('.undob').forEach(function(b){b.disabled=!UNDO.length;b.title=UNDO.length?'Deshacer (Ctrl+Z)':'No hay cambios para deshacer'});
+ document.querySelectorAll('.redob').forEach(function(b){b.disabled=!REDO.length;b.title=REDO.length?'Rehacer (Ctrl+Y)':'No hay cambios para rehacer'})};
+function restaurar(snap){var cur={};APPS.forEach(function(a){cur[a.id]=a});
+ var nuevo=snap.map(function(p){var c=cur[p.id],o={};for(var k in p)o[k]=p[k];if(c){o.sid=c.sid;o.v=c.v}else{delete o.sid;delete o.v}return o});
+ nuevo.forEach(function(o){if(o.sid&&Object.keys(BASE).indexOf(o.sid)<0){delete o.sid;delete o.v}});
+ APPS=nuevo;SNAPA=copiaApps();RESTAURANDO=true;undoUpd();RESTAURANDO=false;render(true);if(TOK)setTimeout(encolar,0)}
+deshacer=function(){if(!UNDO.length){toast('No hay cambios para deshacer');return}REDO.push(copiaApps());if(REDO.length>25)REDO.shift();restaurar(UNDO.pop());toast('Cambio deshecho ↶')};
+function rehacer(){if(!REDO.length){toast('No hay cambios para rehacer');return}UNDO.push(copiaApps());restaurar(REDO.pop());toast('Cambio rehecho ↷')}
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-act="redo"]');if(b){e.stopPropagation();rehacer()}},true);
+document.addEventListener('keydown',function(e){if(!(e.metaKey||e.ctrlKey))return;var y=(e.key==='y'||e.key==='Y')&&!e.shiftKey,sz=(e.key==='z'||e.key==='Z')&&e.shiftKey;if(!y&&!sz)return;
+ var a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return;if(!S.user)return;e.preventDefault();rehacer()});
+function fundoUpd(){var app=$('#app'),fab=$('#fab');if(!app||!fab)return;var f=$('#fundo');
+ if(!f){f=document.createElement('div');f.id='fundo';f.className='fundo';f.innerHTML='<button type="button" class="undob" data-act="undo" aria-label="Deshacer el último cambio">'+SVG_UNDO+'</button><button type="button" class="redob" data-act="redo" aria-label="Rehacer el cambio">'+SVG_REDO+'</button>';app.appendChild(f)}
+ var ok=!!S.user&&(S.tab==='hoy'||S.tab==='agenda');f.classList.toggle('hide',!ok);if(!ok)return;
+ var cs=getComputedStyle(fab),fh=fab.offsetHeight||58;f.style.right=(parseFloat(cs.right)+(fh-44)/2)+'px';f.style.bottom=(parseFloat(cs.bottom)+fh+14)+'px';
+ RESTAURANDO=true;undoUpd();RESTAURANDO=false}
+var _fabUpd4=fabUpd;fabUpd=function(){_fabUpd4();fundoUpd()};
+window.addEventListener('resize',function(){try{fundoUpd()}catch(x){}});
+
+/* ---------- Recordatorio: la tarjeta brilla y hay un ícono de mensaje ---------- */
+var SVG_MSG='<svg viewBox="0 0 24 24"><path d="M20 11.6a8 8 0 0 1-11.8 7L4 20l1.4-4A8 8 0 1 1 20 11.6z"/><path d="M8.6 10.4h6.8M8.6 13.6h4.4"/></svg>';
+function remInfo(a){if(!isAdmin())return null;var s=remState(a);if(!s)return null;
+ if(s.k==='nl')return {k:'nl',sent:!!a.rnl};
+ if(s.k==='idle'){if(a.d<TODAY_ISO)return null;if(a.r1)return {k:'1h',sent:true};if(a.r24)return {k:'24h',sent:true};return null}
+ return {k:s.k,lv:s.lv}}
+var RGDUR={w60:9,w1:6,w5:4,w15:2.6};
+function remClase(a){var r=remInfo(a);if(!r||r.sent)return {c:'',st:''};var d=r.k==='nl'?5:(RGDUR[r.lv]||6);
+ return {c:' rg rg'+(r.k==='24h'?'24':(r.k==='1h'?'1':'nl')),st:';--rgd:'+d+'s;animation-delay:-'+((Date.now()/1000)%d).toFixed(2)+'s'}}
+remTag=function(a){var r=remInfo(a);if(!r)return '';var cls='rmi k'+(r.k==='24h'?'24':(r.k==='1h'?'1':'nl'))+(r.sent?' sent':'');
+ var tt=r.k==='nl'?(r.sent?'Mensaje enviado · tocar para abrirlo otra vez':'Enviar mensaje para reagendar'):(r.sent?'Recordatorio enviado · tocar para abrirlo otra vez':(r.k==='1h'?'Enviar recordatorio (falta menos de 1 hora)':'Enviar recordatorio del día anterior'));
+ var hr=a.ph?waHref(a,r.k):'#';
+ return '<a class="'+cls+'" href="'+hr+'" target="_blank" rel="noopener" data-act="rem" data-v="'+a.id+'" data-k="'+r.k+'" title="'+tt+'" aria-label="'+tt+'">'+SVG_MSG+'</a>'};
+
+/* ---------- Tarjetas de Hoy: más amplias y completas ---------- */
+var SVG_RELOJ='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',SVG_PERS='<svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.6"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>';
+evCard=function(a,top,ht,k,n,multi){var glw='';if(S.glowId===a.id&&(S.tab==='hoy'||S.tab==='agenda')){if(S.glowPend){S.glowPend=false;S.glowUntil=Date.now()+3200;S.glowScroll=true}if(Date.now()<(S.glowUntil||0))glw=' glow'}
+ var nd=a.st==='No disponible',w=100/n,rg=nd?{c:'',st:''}:remClase(a),cls='card ev'+glw+rg.c+(nd?' ndv':'')+(frees(a)?' cx':'')+(a.st==='Atendido'?' att':'')+(a.st==='En proceso'?' proc':'')+(a.st==='Medio agendado'?' med':'')+(a.st==='En espera'?' esp':'')+(ht<70?' bajo':'');
+ var tit=nd?'No disponible':(a.sv&&a.sv!==NOSV?a.sv:(a.notas||'Sin servicio'));
+ return '<div class="'+cls+'" role="button" tabindex="0" data-act="open" data-v="'+a.id+'" style="--sc:'+STC[a.st]+';--c:'+wc(a.w).c+';top:'+top+'px;height:'+ht+'px;left:calc('+(k*w)+'% + 3px);width:calc('+w+'% - 6px)'+rg.st+'"><div class="evb"><div class="t1"><em>'+esc(tit)+'</em>'+(nd?'':'<span class="stp">'+a.st+'</span>')+'</div><div class="t2"><span class="ic">'+SVG_RELOJ+tr(a.t,a.t+a.dur)+'</span>'+(nd?'':'<span class="ic cli">'+SVG_PERS+(a.cl?esc(a.cl):'<i>Sin cliente</i>')+'</span>')+(a.cf==='Confirmó'&&a.st!=='Confirmado'?'<span class="okc2">Confirmó</span>':'')+'</div></div>'+(nd?'':remTag(a))+'</div>'};
+
+/* ---------- Hoy: resaltar las horas que tienen citas ---------- */
+var _viewHoy4=viewHoy;viewHoy=function(){return _viewHoy4.apply(this,arguments).replace(/class="hlab([^"]*)"( data-htog="\d+") disabled/g,'class="hlab$1 ocu"$2 disabled')};
+
+/* ---------- Ficha de una cita: mismo orden que Agendar, tocar un dato para editarlo ---------- */
+var _sheet4=sheet;
+var _slotInfo4=slotInfo;slotInfo=function(w,d,t,du){var ig=(G&&G.edit&&document.querySelector('#over .sheet.fic'))?find(G.edit):null;if(!ig)return _slotInfo4(w,d,t,du);var s0=ig.st;ig.st='Cancelado';try{return _slotInfo4(w,d,t,du)}finally{ig.st=s0}};
+sheet=function(id){var a=find(id);if(!a||!mine(a))return;if(a.st==='No disponible')return _sheet4(id);
+ var adm=isAdmin(),p=pctOf(a);
+ abrirNueva({w:a.w,d:a.d,t:a.t});var sh=document.querySelector('#over .sheet');if(!sh)return;sh.classList.add('fic');
+ G.edit=a.id;G.base=null;G.st=a.st;G.sv=(a.sv&&a.sv!==NOSV&&a.sv!==ND)?a.sv:'';G.cl=a.cl||'';G.cf=a.cf||'';G.obs=a.notas||'';G.dur=a.dur;G.pre=a.pre?money(a.pre):'';G.cash=a.cash?money(a.cash):'';
+ var h3=sh.querySelector('h3');if(h3)h3.outerHTML='<div class="fhd"><h3>'+esc(G.sv||(a.cl?'Sin servicio':'Cita sin datos'))+'</h3><span class="stp" style="--sc:'+STC[a.st]+'">'+esc(a.st)+'</span></div>';
+ var inf='<div class="finfo">'+(a.ph?'<span><small>Celular</small><b>'+esc(a.ph)+'</b></span>':'')+'<span><small>Precio</small><b>'+(a.pr?money(a.pr):'—')+'</b></span>'+(adm?'':'<span><small>Tu comisión</small><b>'+p+'%</b></span><span><small>Pre pago</small><b>'+money(a.pre||0)+'</b></span><span><small>Efectivo</small><b>'+money(a.cash||0)+'</b></span>')+'</div><p class="fnote">Toca cualquier dato para cambiarlo.</p>';
+ var sub=$('#gsub');if(sub)sub.insertAdjacentHTML('afterend',inf);
+ var ge=$('#ge');if(ge){var nd=ge.querySelector('option:last-child');if(nd&&nd.textContent==='No disponible')nd.remove();if(ESTADOS.indexOf(a.st)<0){var o=document.createElement('option');o.textContent=a.st;ge.appendChild(o)}ge.value=a.st}
+ var gk=$('#gk');if(gk){if(a.cf&&a.cf!=='Confirmó'&&a.cf!=='No confirmó'){var o2=document.createElement('option');o2.textContent=a.cf;gk.appendChild(o2)}gk.value=a.cf||''}
+ var gc=$('#gc');if(gc)gc.value=G.cl;var go=$('#gobs');if(go)go.value=G.obs;if($('#gpre')){$('#gpre').value=G.pre;$('#gcash').value=G.cash}
+ if(!adm){['#gt','#gdur'].forEach(function(s){var e=$(s);if(e){e.disabled=true;e.closest('.field').classList.add('lock')}});var db=$('#gdb');if(db)db.disabled=true;
+  if(G.sv){var gs=$('#gs');if(gs){gs.disabled=true;gs.closest('.field').classList.add('lock')}}if(a.cl&&gc){gc.disabled=true;gc.closest('.field').classList.add('lock')}}
+ var ex='';
+ if(adm){var w=wc(a.w);ex+='<div class="field" style="margin:0"><label for="pctin">Comisión de esta cita (normal: '+w.p+'%)</label><input class="inp" id="pctin" data-ed="1" type="number" min="0" max="100" placeholder="'+w.p+'" value="'+(a.pct==null?'':a.pct)+'"></div>';
+  if(!frees(a))ex+='<div class="field" style="margin:0"><label for="shiftm">Se corrió el horario (minutos)</label><div class="chips" style="padding:0 0 6px"><button class="chip" data-act="shchip" data-v="5">+5 min</button><button class="chip" data-act="shchip" data-v="10">+10 min</button><button class="chip" data-act="shchip" data-v="15">+15 min</button><button class="chip" data-act="shchip" data-v="-5">−5 min</button></div><div class="inl"><input class="inp" id="shiftm" type="number" value="5"><button class="btn sm ghost" data-act="shift" data-v="'+a.id+'">Mover esta y las siguientes</button></div><small class="note" style="margin:0">Mueve esta cita y las siguientes de '+esc(a.w)+' ese día.</small></div>'}
+ else if(lpPuede(a)&&!frees(a)&&a.st!=='Atendido')ex+='<button class="btn ghost" data-act="mover" data-v="'+a.id+'">Mover cita (cambiar día u hora)</button>';
+ var foot=sh.querySelector('.row2.foot');if(foot){foot.insertAdjacentHTML('beforebegin',ex);var sv=foot.querySelector('[data-act="gsave"]');if(sv)sv.textContent='Guardar cambios';if(lpPuede(a))foot.insertAdjacentHTML('afterend','<button class="btn txtbad" data-act="lpdel" data-v="'+a.id+'">Eliminar cita</button>')}
+ gPintar();var i=$('#gt');if(i&&G.t!=null)i.value=tl(G.t);S.dirty=false};
+document.addEventListener('input',function(e){var t=e.target;if(t.closest&&t.closest('#over .sheet.fic')&&t.classList)t.closest('.field')&&t.closest('.field').classList.add('ed')});
+document.addEventListener('change',function(e){var t=e.target;if(t.closest&&t.closest('#over .sheet.fic')){S.dirty=true;var f=t.closest('.field');if(f)f.classList.add('ed')}});
+
+var _gGuardar4=gGuardar;
+gGuardar=function(forzar){var a=G&&G.edit?find(G.edit):null;if(!a||!document.querySelector('#over .sheet.fic'))return _gGuardar4(forzar);
+ gLeer();var nd=G.st==='No disponible',adm=isAdmin();if(G.t==null){toast('Escribe la hora');return}
+ var k=null;if(!nd&&G.cl){k=clBuscar(G.cl);if(!k){toast('Ese cliente no está en la Base de Datos: toca «+ Crear cliente»');gLista('gc');return}}
+ var nsv=nd?ND:(G.sv||NOSV);
+ if(a.st==='Medio agendado'&&['Agendado','Confirmado','En proceso','Atendido','En espera'].indexOf(G.st)>-1&&(!k||nsv===NOSV)){toast('Para pasar de medio agendado hay que poner cliente y servicio');return}
+ var mov=G.w!==a.w||G.d!==a.d||G.t!==a.t||G.dur!==a.dur,revive=frees(a)&&!frees({st:G.st}),paso=forzar||0;
+ if(!nd&&paso<2&&(mov||revive)){var inf=slotInfo(G.w,G.d,G.t,G.dur);if(inf.k!=='ok'&&!(inf.k==='past'&&!mov)){var tit={busy:'Esa hora ya está ocupada',nd:'Ese espacio está como No disponible',cross:'Se cruza con otra cita',brk:'Esa hora es de descanso',out:'Está fuera del horario',past:'Esa hora ya pasó'}[inf.k]||'Revisa la hora';
+  var d=document.createElement('div');d.className='cfq';d.innerHTML='<div class="cfqb" role="alertdialog"><h3>'+tit+'</h3><p>'+esc(($('#gh')||{}).textContent||'')+'<br><b style="color:var(--ink)">¿Aún así deseas guardarla a las '+tl(G.t)+'?</b></p><div class="row2"><button class="btn ghost" data-cfq="no">No, revisar</button><button class="btn" data-act="gsi" data-paso="2">Sí, guardar</button></div></div>';$('#over').appendChild(d);return}}
+ var svo=SERV.filter(function(s){return s.n===G.sv})[0];
+ var o=adm?a:null;
+ if(adm&&G.w!==a.w){var c={};for(var x in a)if(x!=='sid'&&x!=='v'&&x!=='_q')c[x]=a[x];c.id=NEXT++;c.w=G.w;c.av=1;APPS=APPS.filter(function(z){return z!==a});APPS.push(c);a=c;o=c}
+ a.st=G.st;a.cf=nd?'':G.cf;a.notas=(G.obs||'').trim();
+ if(adm||!a.sv||a.sv===NOSV){a.sv=nsv;a.pr=svo?svo.pr:(nsv===NOSV||nd?0:a.pr)}
+ if(adm||!a.cl){a.cl=nd?'':(k?k[0]:'');a.ph=nd?'':(k?k[1]:'')}
+ if(adm){if(G.d!==a.d||G.t!==a.t){a.r24=false;a.r1=false}a.d=G.d;a.t=G.t;a.dur=nd?Math.max(30,G.dur):G.dur;
+  a.pre=parseInt(String(G.pre||'').replace(/\D/g,''))||0;a.cash=parseInt(String(G.cash||'').replace(/\D/g,''))||0;
+  var pi=$('#pctin');if(pi){var raw=pi.value.trim();a.pct=raw===''?null:Math.max(0,Math.min(100,parseFloat(raw)||0))}}
+ S.dirty=false;S.date=a.d;S.win=iso(addDays(parse(a.d),-3));S.glowId=a.id;S.glowPend=true;
+ closeOver();render(true);toast('Cambios guardados ✓');
+ if(adm&&mov&&!isPast(a.d,a.t)&&completa(a))setTimeout(function(){notifyApp(a,'Cita movida',S.user)},900);
+ vigilarCambio();if(TOK)setTimeout(encolar,0)};
 
 /* inicio */
 tick();festivos(TODAY.getFullYear());festivos(TODAY.getFullYear()+1);
@@ -1713,4 +1810,99 @@ span.cfs{padding:5px 12px!important}
 </style>
 <style>.tgut .hlab{white-space:nowrap;font-size:11px;width:56px;padding:1px 1px}</style>
 <style>.sepf{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);border-top:1px solid var(--line);padding-top:12px;margin-top:2px}</style>
+<style>/* ===== 10 dic 8:20 pm ===== */
+/* flechas deshacer / rehacer flotantes */
+.fundo{position:absolute;z-index:15;display:flex;flex-direction:column;gap:2px;padding:3px;border-radius:99px;border:1px solid var(--line);background:color-mix(in srgb,var(--surface) 86%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 8px 22px rgba(0,0,0,.3)}
+.fundo.hide{display:none}
+.fundo button{width:38px;height:38px;border:0;border-radius:99px;background:transparent;display:grid;place-items:center;cursor:pointer;color:var(--ink);padding:0;transition:background .15s,transform .12s,opacity .2s}
+.fundo svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.fundo button[disabled]{opacity:.28;cursor:default}
+.fundo button:not([disabled]):hover{background:color-mix(in srgb,var(--brand) 14%,transparent);color:var(--brand)}
+.fundo button:not([disabled]):active{transform:scale(.9)}
+:root[data-theme="light"] .fundo{box-shadow:0 6px 16px rgba(120,40,50,.14)}
+
+/* Hoy: las horas con citas se destacan, las vacías quedan suaves */
+.tgut .hlab{color:color-mix(in srgb,var(--muted) 75%,transparent);font-weight:400}
+.tgut .hlab.cer{color:color-mix(in srgb,var(--muted) 70%,transparent);font-weight:400}
+.tgut .hlab.abi{color:color-mix(in srgb,var(--muted) 90%,transparent)}
+.tgut .hlab.ocu{color:var(--ink);font-weight:700;opacity:1}
+.tgut .hlab[disabled]{opacity:1}
+.hcol span{opacity:.75}
+
+/* tarjetas de Hoy */
+.card.ev{flex-direction:row;align-items:center;gap:10px;padding:8px 10px 8px 13px;border-radius:14px;border:1px solid color-mix(in srgb,var(--sc) 34%,var(--line));border-left:3px solid var(--sc);background:linear-gradient(180deg,color-mix(in srgb,var(--sc) 15%,var(--surface)),color-mix(in srgb,var(--sc) 8%,var(--surface)));box-shadow:0 6px 16px rgba(0,0,0,.22)}
+.card.ev .evb{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:5px}
+.card.ev .t1{gap:8px;font-size:14.5px}
+.card.ev .t1 em{font-weight:700}
+.card.ev .stp{flex:none;font-size:11px;font-weight:600;padding:2px 8px;border-radius:99px;color:var(--sc);background:color-mix(in srgb,var(--sc) 16%,transparent);border:1px solid color-mix(in srgb,var(--sc) 30%,transparent);white-space:nowrap}
+.card.ev .t2{display:flex;align-items:center;gap:12px;font-size:12.5px;color:color-mix(in srgb,var(--ink) 72%,var(--muted));min-width:0}
+.card.ev .ic{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;min-width:0}
+.card.ev .ic.cli{overflow:hidden;text-overflow:ellipsis;display:block}
+.card.ev .ic svg{width:13px;height:13px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;opacity:.8;vertical-align:-2px;margin-right:4px}
+.card.ev .ic.cli svg{display:inline-block}
+.card.ev .okc2{flex:none}
+.card.ev.bajo{padding-top:6px;padding-bottom:6px}.card.ev.bajo .evb{gap:3px}
+.card.ev.ndv .stp{display:none}
+:root[data-theme="light"] .card.ev{box-shadow:0 4px 12px rgba(120,40,50,.08)}
+.fhd{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.fhd .stp{flex:none;font-size:12px;font-weight:600;padding:3px 10px;border-radius:99px;color:var(--sc);background:color-mix(in srgb,var(--sc) 16%,transparent);border:1px solid color-mix(in srgb,var(--sc) 30%,transparent)}
+
+/* recordatorio: la tarjeta brilla suave y hay un ícono de mensaje */
+.card.ev.rg,.agt tr.rg{--rg:#e8c48a}
+.rg1,.rmi.k1{--rg:#f2a07b}.rgnl,.rmi.knl{--rg:#e7707b}.rg24,.rmi.k24{--rg:#e8c48a}
+:root[data-theme="light"] .rg24,:root[data-theme="light"] .rmi.k24{--rg:#b98a3a}:root[data-theme="light"] .rg1,:root[data-theme="light"] .rmi.k1{--rg:#d0703f}:root[data-theme="light"] .rgnl,:root[data-theme="light"] .rmi.knl{--rg:#c8464f}
+.card.ev.rg{animation:rgP var(--rgd,6s) ease-in-out infinite;border-color:color-mix(in srgb,var(--rg) 45%,var(--line))}
+@keyframes rgP{0%,100%{box-shadow:0 6px 16px rgba(0,0,0,.22),0 0 0 0 transparent}50%{box-shadow:0 6px 16px rgba(0,0,0,.22),0 0 0 1px color-mix(in srgb,var(--rg) 55%,transparent),0 0 18px 1px color-mix(in srgb,var(--rg) 30%,transparent)}}
+.card.cx.rgnl{opacity:1}.card.cx.rgnl .evb{opacity:.6}
+.rmi{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;text-decoration:none;color:var(--rg);background:color-mix(in srgb,var(--rg) 16%,transparent);border:1px solid color-mix(in srgb,var(--rg) 45%,transparent);transition:transform .15s,opacity .25s,background .2s}
+.rmi svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.rmi:hover{transform:scale(1.07);background:color-mix(in srgb,var(--rg) 26%,transparent)}
+.rmi:not(.sent){box-shadow:0 0 12px color-mix(in srgb,var(--rg) 30%,transparent)}
+.rmi.sent{color:var(--muted);background:transparent;border-color:var(--line);opacity:.5;box-shadow:none}
+.rmi.sent:hover{opacity:.8}
+.card.ev.bajo .rmi{width:30px;height:30px}
+.agt .rmc .rmi{margin:0 auto;width:30px;height:30px}
+.agt .rmc .rmi:not(.sent){animation:rgI 4s ease-in-out infinite}
+@keyframes rgI{0%,100%{box-shadow:0 0 0 0 transparent}50%{box-shadow:0 0 12px 2px color-mix(in srgb,var(--rg) 40%,transparent)}}
+@media (prefers-reduced-motion:reduce){.card.ev.rg,.agt .rmc .rmi{animation:none!important}}
+
+/* ficha de la cita: se ve como información y al tocar un dato se edita */
+.sheet.fic{gap:4px}
+.sheet.fic .finfo{display:flex;flex-wrap:wrap;gap:6px 18px;padding:8px 0 2px}
+.sheet.fic .finfo span{display:flex;flex-direction:column;gap:1px}
+.sheet.fic .finfo small{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;font-weight:700}
+.sheet.fic .finfo b{font-size:14.5px}
+.sheet.fic .fnote{margin:0 0 4px;font-size:12px;color:var(--muted)}
+.sheet.fic>.field,.sheet.fic>.inl2>.field{padding:6px 0 8px;border-bottom:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
+.sheet.fic>.inl2{gap:14px}
+.sheet.fic .field>label{font-size:11px}
+.sheet.fic .field .inp,.sheet.fic .field .gbx{border-color:transparent;background:transparent;padding-left:4px;min-height:36px;transition:background .15s,border-color .15s,padding .15s}
+.sheet.fic .field .gbx input{height:34px}
+.sheet.fic .field select.inp{appearance:none;-webkit-appearance:none}
+.sheet.fic .field textarea.inp{min-height:36px;resize:none}
+.sheet.fic .field:not(.lock) .inp:hover,.sheet.fic .field:not(.lock) .gbx:hover{background:color-mix(in srgb,var(--brand) 7%,transparent);cursor:pointer}
+.sheet.fic .field .inp:focus,.sheet.fic .field .gbx:focus-within,.sheet.fic .field.ed .inp,.sheet.fic .field.ed .gbx{border-color:var(--brand);background:var(--bg2);padding-left:12px}
+.sheet.fic .field .gbx .gx{display:none}.sheet.fic .field .gbx:focus-within .gx.on{display:grid}
+.sheet.fic .field .inp:disabled,.sheet.fic .field input:disabled{opacity:1;color:var(--ink);-webkit-text-fill-color:var(--ink);cursor:default}
+.sheet.fic .datebtn{border-color:transparent;background:transparent}
+.sheet.fic .datebtn:not(:disabled):hover{background:color-mix(in srgb,var(--brand) 7%,transparent)}
+.sheet.fic .datebtn:disabled{color:var(--ink);opacity:1}
+.sheet.fic .chips.gch:empty{display:none}
+.sheet.fic .field.lock>label::after{content:' · no editable';text-transform:none;letter-spacing:0;font-weight:500;opacity:.7}
+.sheet.fic .row2.foot{margin-top:8px}
+.sheet.fic .datebtn{white-space:nowrap;font-size:15px;font-weight:500;text-align:right;width:auto;flex:0 0 auto}
+.card.ev{container-type:inline-size}
+.card.ev .t1 em{flex:1 1 auto}
+@container (max-width:240px){
+ .card.ev .stp{font-size:0;padding:0;width:8px;height:8px;border:0;background:var(--sc)}
+ .card.ev .t2{flex-direction:column;align-items:flex-start;gap:2px}
+ .card.ev .ic.cli{max-width:100%}
+ .card.ev.bajo .ic.cli{display:none}
+ .card.ev .okc2{display:none}
+ .card.ev .rmi{width:28px;height:28px}
+}
+.sheet.fic{overflow-x:hidden}
+.sheet.fic .field .inl2{grid-template-columns:minmax(0,1fr) auto;display:grid;align-items:center}
+.sheet.fic .gtb{min-width:0}
+</style>
 </body></html>
