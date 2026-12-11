@@ -1675,6 +1675,58 @@ document.addEventListener('click',function(e){var b=e.target.closest&&e.target.c
  else{var s=SERV[+b.getAttribute('data-s')];if(!s)return;modal('<div id="svmod">'+svForm('mq',svBase(s.n),s.pr||precioDe(s.n),0,s.n)+'</div>')}
  var n=$('#mqn');if(n)setTimeout(function(){n.focus()},250)},true);
 
+/* ===== 10 dic 10:50 pm: categorías de servicios, buscador en los servicios de cada trabajador ===== */
+var CATBASE=['Cejas','Micropigmentación','Pestañas','Uñas','Maquillaje','Depilación','Academia'];
+var SVCAT={cats:CATBASE.slice(),map:{}},SVCAT_T=0;
+function catLista(){var l=(SVCAT.cats||[]).filter(function(c){return c&&c!=='Otro'});CATBASE.forEach(function(c){if(l.indexOf(c)<0)l.push(c)});return l.concat(['Otro'])}
+function catAdivina(n){var s=nrm(n);
+ if(/micro|microblad|microshad|delineado permanente|labios/.test(s))return 'Micropigmentación';
+ if(/pestan|lifting|extension|volumen|clasic|rimel|rizado/.test(s))return 'Pestañas';
+ if(/una|gel|acril|semiperm|manicur|pedicur|press|dipping|rubber|soft|polygel|esmalt/.test(s))return 'Uñas';
+ if(/maquill|makeup/.test(s))return 'Maquillaje';
+ if(/curso|academia|clase|taller|capacitac/.test(s))return 'Academia';
+ if(/depila|cera|bozo|axila|pierna/.test(s)&&!/ceja/.test(s))return 'Depilación';
+ if(/ceja|henna|laminad|brow|perfilad|diseno/.test(s))return 'Cejas';
+ return 'Otro'}
+function svCat(n){var c=SVCAT.map&&SVCAT.map[n];return c&&catLista().indexOf(c)>-1?c:catAdivina(n)}
+function svOrden(){var l=catLista();SERV.sort(function(a,b){return l.indexOf(svCat(a.n))-l.indexOf(svCat(b.n))})}
+function catGuardar(){SVCAT_T=Date.now();svOrden();if(TOK)apiT({accion:'guardarCategorias',datos:SVCAT}).then(function(r){if(!r.ok)toast('No se pudieron guardar las categorías: '+(r.error||''))}).catch(function(){toast('Sin conexión: las categorías no llegaron al Excel')})}
+var _aplicarCfg13=aplicarCfg;aplicarCfg=function(cfg){var r=_aplicarCfg13.apply(this,arguments);if(cfg&&cfg.svcat&&Date.now()-SVCAT_T>20000){SVCAT={cats:cfg.svcat.cats||CATBASE.slice(),map:cfg.svcat.map||{}}}svOrden();return r};
+
+/* formulario de servicio: campo de categoría con opción de crear una nueva */
+function catSelect(pre,sel){return '<label class="note" for="'+pre+'c">Categoría</label><select class="inp svfc" id="'+pre+'c">'+catLista().map(function(c){return '<option'+(c===sel?' selected':'')+'>'+esc(c)+'</option>'}).join('')+'<option value="__nueva">+ Crear categoría…</option></select><input class="inp svfc2" id="'+pre+'c2" placeholder="Nombre de la nueva categoría" hidden autocomplete="off">'}
+var _svForm13=svForm;svForm=function(pre,nom,pr,dur,old){return _svForm13(pre,nom,pr,dur,old).replace('<div class="svfr">',catSelect(pre,old?svCat(old):catAdivina(nom||''))+'<div class="svfr">')};
+document.addEventListener('change',function(e){var t=e.target;if(!t.classList||!t.classList.contains('svfc'))return;var i=$('#'+t.id+'2');if(i){i.hidden=t.value!=='__nueva';if(!i.hidden)i.focus()}});
+function catLeer(f){var pre=f.getAttribute('data-pre'),s=$('#'+pre+'c');if(!s)return 'Otro';if(s.value!=='__nueva')return s.value;var n=String(($('#'+pre+'c2')||{}).value||'').trim().replace(/\s+/g,' ');if(n.length<2){toast('Escribe el nombre de la nueva categoría');return null}
+ var ya=catLista().filter(function(c){return nrm(c)===nrm(n)})[0];return ya||n}
+var _svGuardar13=svGuardar;svGuardar=function(f){var cat=catLeer(f);if(!cat)return null;var old=f.getAttribute('data-old'),full=_svGuardar13(f);if(!full)return full;
+ if(catLista().indexOf(cat)<0){SVCAT.cats=(SVCAT.cats||[]).filter(function(c){return c!=='Otro'}).concat([cat])}
+ SVCAT.map=SVCAT.map||{};if(old&&old!==full)delete SVCAT.map[old];SVCAT.map[full]=cat;catGuardar();return full};
+
+/* listas de servicios (Agendar y tabla) agrupadas por categoría */
+function catTitulos(cont,sel,attr){var last=null;cont.querySelectorAll(sel).forEach(function(b){var n=b.getAttribute(attr);if(!n)return;var c=svCat(n);if(c!==last){b.insertAdjacentHTML('beforebegin','<div class="gcat">'+esc(c)+'</div>');last=c}})}
+var _gLista13=gLista;gLista=function(id){_gLista13(id);if(id!=='gs')return;var b=$('#gsl');if(b)catTitulos(b,'[data-gsv]','data-gsv')};
+var _ddLista13=ddLista;ddLista=function(){_ddLista13();var p=$('#ddp');if(!p||p.getAttribute('data-k')!=='sv')return;var l=p.querySelector('.ddl');if(l)catTitulos(l,'[data-act="ddpick"]','data-x')};
+
+/* Equipo: buscador y categorías en "Servicios y duración" */
+S.svq='';
+var _viewSched13=viewSched;viewSched=function(n,adm){svOrden();var h=_viewSched13.apply(this,arguments);if(!adm)return h;
+ h=h.replace('<button type="button" class="btn sm ghost" data-act="svnuevo">+ Crear servicio</button></div>','<div class="svbtns"><button type="button" class="btn sm ghost" data-act="catnueva">+ Categoría</button><button type="button" class="btn sm ghost" data-act="svnuevo">+ Crear servicio</button></div></div>');
+ h=h.replace('La duración sirve para saber cuándo termina cada cita.</p>','La duración sirve para saber cuándo termina cada cita.</p><div class="svqbox"><input class="inp svq" placeholder="Buscar servicio…" value="'+esc(S.svq)+'" autocomplete="off" aria-label="Buscar servicio"></div>');
+ var last=null;
+ return h.replace(/<div class="sch svrow([^"]*)"([^>]*)><label class="chk"><input type="checkbox" class="svon" data-w="([^"]*)" data-s="(\d+)"/g,function(x,cl,st,w,i){var s=SERV[+i];if(!s)return x;var c=svCat(s.n),hd='';
+  if(c!==last){hd='<div class="svcath" data-c="'+esc(c)+'">'+esc(c)+'</div>';last=c}
+  return hd+'<div class="sch svrow'+cl+'" data-c="'+esc(c)+'" data-q="'+esc(nrm(s.n+' '+c))+'"'+st+'><label class="chk"><input type="checkbox" class="svon" data-w="'+w+'" data-s="'+i+'"'})};
+function svFiltrar(){var q=nrm(S.svq||'');document.querySelectorAll('.svrow[data-q]').forEach(function(r){r.hidden=!!q&&r.getAttribute('data-q').indexOf(q)<0});
+ document.querySelectorAll('.svcath').forEach(function(hd){var c=hd.getAttribute('data-c');hd.hidden=!Array.prototype.some.call(document.querySelectorAll('.svrow[data-c="'+c.replace(/"/g,'\\"')+'"]'),function(r){return !r.hidden})})}
+document.addEventListener('input',function(e){if(e.target.classList&&e.target.classList.contains('svq')){S.svq=e.target.value;svFiltrar()}});
+var _render13=render;render=function(){var r=_render13.apply(this,arguments);if(document.querySelector('.svq'))svFiltrar();return r};
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-act="catnueva"],[data-act="catok"]');if(!b)return;e.stopPropagation();
+ if(b.getAttribute('data-act')==='catnueva'){modal('<div id="svmod"><b class="svft" style="font-family:var(--display);font-size:24px">Crear categoría</b><p class="note" style="margin:4px 0 10px">Categorías actuales: '+catLista().map(esc).join(', ')+'</p><label class="note" for="catn">Nombre</label><input class="inp" id="catn" placeholder="Ej.: Faciales" autocomplete="off"><div class="row2" style="margin-top:12px"><button class="btn ghost" data-act="close">Cancelar</button><button class="btn" data-act="catok">Crear categoría</button></div></div>');setTimeout(function(){var i=$('#catn');if(i)i.focus()},250);return}
+ var n=String(($('#catn')||{}).value||'').trim().replace(/\s+/g,' ');if(n.length<2){toast('Escribe el nombre de la categoría');return}
+ if(catLista().some(function(c){return nrm(c)===nrm(n)})){toast('Esa categoría ya existe');return}
+ SVCAT.cats=(SVCAT.cats||[]).filter(function(c){return c!=='Otro'}).concat([n]);catGuardar();closeOver();render(true);toast('Categoría «'+n+'» creada ✓. Asígnala al crear o editar un servicio.')},true);
+
 /* inicio */
 tick();festivos(TODAY.getFullYear());festivos(TODAY.getFullYear()+1);
 if(window.innerWidth>=900)setView(true);
@@ -2328,5 +2380,11 @@ span.cfs{padding:5px 12px!important}
 .svname{border:0;background:none;color:var(--ink);font:inherit;font-size:14px;text-align:left;padding:6px 4px;border-radius:8px;cursor:pointer;display:flex;align-items:center;gap:6px;min-width:0}
 .svname i{font-style:normal;font-size:12px;color:var(--muted);opacity:.7}.svname:hover{background:color-mix(in srgb,var(--brand) 8%,transparent)}
 .svrow.off .svname{opacity:.45;text-decoration:line-through}.svrow.off .dsel{opacity:.4}
+.gcat{padding:8px 10px 3px;font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--brand);opacity:.85}
+.svcath{margin:14px 0 4px;padding:4px 2px;font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--brand);border-bottom:1px solid color-mix(in srgb,var(--brand) 25%,var(--line))}
+.svqbox{margin:4px 0 6px}.svq{border-radius:99px!important;padding-left:16px!important}
+.svbtns{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.svhd{flex-wrap:wrap}
+.svrow[hidden],.svcath[hidden]{display:none!important}
 </style>
 </body></html>
