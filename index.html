@@ -915,7 +915,7 @@ document.addEventListener('click',function(e){if(LP.fired&&e.target.closest&&e.t
 document.addEventListener('contextmenu',function(e){var c=e.target.closest&&e.target.closest('.card[data-act="open"]');if(!c)return;e.preventDefault();lpStop();if(!LP.fired)lpMenu(+c.getAttribute('data-v'));LP.fired=false});
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-act^="lp"]');if(!b)return;var act=b.getAttribute('data-act'),id=+b.getAttribute('data-v'),a=find(id);if(!a)return;
  if(act==='lpcopy'){copiarTxt(textoCita(a)).then(function(){closeOver();toast('Copiado: '+(a.cl||a.sv))})}
- else if(act==='lpdel'){if(!lpPuede(a)){toast('Solo puedes eliminar tus citas');return}if(S.dirty)S.dirty=false;closeOver();setTimeout(function(){modal('<div class="cfm"><div class="cfmi"></div><h3>¿Eliminar esta cita?</h3><p class="note" style="margin:0">'+(a.st==='No disponible'?'Bloqueo de '+esc(a.w):esc(a.cl||'Sin cliente')+' · '+esc(a.sv))+'<br>'+dlabel(a.d)+' · '+tr(a.t,a.t+a.dur)+'</p><p class="note" style="margin:0">También se borra del Excel. No se puede deshacer.</p></div><div class="row2"><button class="btn bad" data-act="lpdelok" data-v="'+a.id+'">Sí, eliminar</button><button class="btn ghost" data-act="close">No, dejarla</button></div>')},250)}
+ else if(act==='lpdel'){if(!lpPuede(a)){toast('Solo puedes eliminar tus citas');return}if(S.dirty)S.dirty=false;closeOver();setTimeout(function(){modal('<div class="cfm"><div class="cfmi"></div><h3>¿Eliminar esta cita?</h3><p class="note" style="margin:0">'+(a.st==='No disponible'?'Bloqueo de '+esc(a.w):esc(a.cl||'Sin cliente')+' · '+esc(a.sv))+'<br>'+dlabel(a.d)+' · '+tr(a.t,a.t+a.dur)+'</p><p class="note" style="margin:0">También se borra del Excel. Si te arrepientes, la recuperas con la flecha ↶ de arriba.</p></div><div class="row2"><button class="btn bad" data-act="lpdelok" data-v="'+a.id+'">Sí, eliminar</button><button class="btn ghost" data-act="close">No, dejarla</button></div>')},250)}
  else if(act==='lpdelok'){APPS=APPS.filter(function(q){return q.id!==id});closeOver();render(true);toast('Cita eliminada de la app y del Excel')}});
 /* sesión */
 function salir(msg){try{if(window.OS_OK)OneSignal.logout()}catch(e){}TOK=null;ME=null;S.user=null;S.sel=null;ls('opalo_tok',null);clearInterval(POLL);Q.length=0;APPS=[];BASE={};SIDMAP={};HASH='';CFGH='';FIRST=true;LOADED=false;$('#app').innerHTML='';loginView();if(msg)setTimeout(function(){var e=$('#lerr');if(e)e.innerHTML='<div class="msg bad">'+esc(msg)+'</div>'},0)}
@@ -1802,6 +1802,33 @@ var _evCard15=evCard;evCard=function(a,top,ht,k,n,multi){var h=_evCard15.apply(t
 var _filaCita15=filaCita;filaCita=function(a,mm){var h=_filaCita15.apply(this,arguments),m=uClase(a.id);if(!m)return h;
  return h.replace('<tr class="ag','<tr class="ag '+m.cls+' glow').replace('<td class="hr">','<td class="hr"><span class="ubadge ut">'+esc(m.txt)+'</span>')};
 
+/* ===== 10 dic 11:35 pm: deshacer / rehacer también para Equipo (horarios, descansos, comisiones, servicios, categorías) ===== */
+function copiaCfg(){return JSON.parse(JSON.stringify({sch:SCH,spec:SPEC,brk:BRK,dur:DUR,off:SVOFF,com:W.reduce(function(o,w){o[w.n]=w.p;return o},{}),serv:SERV.map(function(s){return {n:s.n,pr:s.pr,d:s.d}}),cat:SVCAT}))}
+var _copiaApps16=copiaApps;copiaApps=function(){return {apps:_copiaApps16(),cfg:copiaCfg()}};
+var _firmaApps16=firmaApps;firmaApps=function(x){if(Array.isArray(x))return _firmaApps16(x)+'|'+JSON.stringify(copiaCfg());if(x&&x.apps)return _firmaApps16(x.apps)+'|'+JSON.stringify(x.cfg);return ''};
+var _aplicarCfg16=aplicarCfg;aplicarCfg=function(){var r=_aplicarCfg16.apply(this,arguments);try{SNAPA=copiaApps()}catch(e){}return r};
+function reemplazar(o,n){Object.keys(o).forEach(function(k){delete o[k]});Object.keys(n||{}).forEach(function(k){o[k]=n[k]})}
+function cfgDif(a,b){var q=[];if(!a||!b)return q;W.forEach(function(w){var n=w.n;if(JSON.stringify([a.sch[n],a.spec[n],a.brk[n],a.dur[n],a.off[n],a.com[n]])!==JSON.stringify([b.sch[n],b.spec[n],b.brk[n],b.dur[n],b.off[n],b.com[n]]))q.push(n)});
+ var sv=JSON.stringify(a.serv)!==JSON.stringify(b.serv)||JSON.stringify(a.cat)!==JSON.stringify(b.cat);return {w:q,sv:sv,hay:q.length>0||sv}}
+var _restaurar16=restaurar;restaurar=function(snap){if(!snap||!snap.apps)return _restaurar16(snap);
+ var ahora=copiaCfg(),c=snap.cfg,d=cfgDif(ahora,c);
+ if(d.hay){reemplazar(SCH,c.sch);reemplazar(SPEC,c.spec);reemplazar(BRK,c.brk);reemplazar(DUR,c.dur);reemplazar(SVOFF,c.off);W.forEach(function(w){if(c.com[w.n]!=null)w.p=c.com[w.n]});
+  if(d.sv){var antes=SERV.map(function(s){return s.n}),luego=c.serv.map(function(s){return s.n});
+   antes.forEach(function(n){if(luego.indexOf(n)<0){delete SVKNOWN[n];if(TOK)apiT({accion:'eliminarServicio',nombre:n}).catch(function(){})}});
+   SERV.length=0;c.serv.forEach(function(s){SERV.push({n:s.n,pr:s.pr,d:s.d})});SVCAT=JSON.parse(JSON.stringify(c.cat||SVCAT));catGuardar()}}
+ var appsCambian=_firmaApps16(snap.apps)!==_firmaApps16(_copiaApps16());
+ if(appsCambian||!d.hay){_restaurar16(snap.apps);return}
+ APPS=snap.apps.map(function(p){var o={};for(var k in p)o[k]=p[k];var cur=find(p.id);if(cur){o.sid=cur.sid;o.v=cur.v}return o});
+ SNAPA=copiaApps();RESTAURANDO=true;undoUpd();RESTAURANDO=false;closeOver();
+ var txt=(UDIR==='Rehecho'?'↷ Rehecho':'↶ Deshecho');
+ if(isAdmin()){S.tab='equipo';if(d.w.length===1)S.teamW=d.w[0];else if(!S.teamW&&W.length)S.teamW=W[0].n}else S.tab='horario';
+ S.cfgGlow=Date.now();render(true);if(TOK)setTimeout(encolar,0);
+ toast(txt+': '+(d.sv&&!d.w.length?'servicios y categorías':(d.w.length===1?'configuración de '+d.w[0]:'configuración del equipo')))};
+/* brillo en la página de Equipo para mostrar dónde se deshizo */
+var _render16=render;render=function(){var r=_render16.apply(this,arguments);if(S.cfgGlow&&Date.now()-S.cfgGlow<600){var m=$('#main');if(m){m.classList.remove('cfgglow');void m.offsetWidth;m.classList.add('cfgglow');setTimeout(function(){m.classList.remove('cfgglow')},1900)}}return r};
+SNAPA=null;
+
+window.addEventListener('click',function(){vigilarCambio()},true);window.addEventListener('change',function(){vigilarCambio()},true);window.addEventListener('input',function(e){if(e.target&&e.target.closest&&e.target.closest('#main'))vigilarCambio()},true);
 /* inicio */
 tick();festivos(TODAY.getFullYear());festivos(TODAY.getFullYear()+1);
 if(window.innerWidth>=900)setView(true);
@@ -2473,5 +2500,6 @@ span.cfs{padding:5px 12px!important}
 .agt tr.glow.ucambio td{animation:glowr .9s ease-in-out 3!important}
 .agt tr.uantes td{background:color-mix(in srgb,var(--brand) 10%,var(--surface))!important}
 .ubadge.ut{position:static;display:inline-block;margin:0 6px 4px 0;font-size:10.5px}
+#main.cfgglow{animation:cfgf 1.8s ease}@keyframes cfgf{0%,100%{box-shadow:inset 0 0 0 0 transparent}25%,60%{box-shadow:inset 0 0 0 3px color-mix(in srgb,var(--brand) 70%,transparent),inset 0 0 40px color-mix(in srgb,var(--brand) 18%,transparent)}}
 </style>
 </body></html>
