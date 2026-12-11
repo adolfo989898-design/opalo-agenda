@@ -532,14 +532,16 @@ function closeOver(drag){var bg=document.querySelector('#over .sheet-bg');S.dirt
  setTimeout(function(){if(bg.parentNode)bg.parentNode.removeChild(bg)},230)}
 function readSheet(){var g=function(i){var e=$(i);return e?e.value:null};return JSON.stringify({st:g('#stsel'),sv:g('#msv'),cl:(g('#mcl')||'').trim(),pct:(g('#pctin')||'').trim(),pre:parseInt(String(g('#pre')||'').replace(/\D/g,''))||0,cash:parseInt(String(g('#cash')||'').replace(/\D/g,''))||0,no:(g('#notasin')||''),cf:g('#cfsel')})}
 function markDirty(){if(!$('#sdone'))return;S.dirty=readSheet()!==S.snap;$('#sdone').disabled=!S.dirty}
-function applySheet(a){if($('#notasin'))a.notas=$('#notasin').value.trim();if($('#cfsel'))a.cf=$('#cfsel').value;if(!isAdmin()){var ws=$('#stsel')?$('#stsel').value:a.st;if(ws!==a.st&&frees(a)&&ws!=='Cancelado'&&ws!=='Re agendó'&&overl(a.w,a.d,a.t,a.dur,a.id)){toast('Esa hora ya fue tomada por otra cita');return false}a.st=ws;return true}
+function applySheet(a){if($('#notasin'))a.notas=$('#notasin').value.trim();if($('#cfsel'))a.cf=$('#cfsel').value;
  var nst=$('#stsel')?$('#stsel').value:a.st;
- if(a.st==='Medio agendado'&&$('#msv')){var sn=$('#msv').value,cn=$('#mcl').value.trim(),kn=null;
+ if($('#msv')){var sn=$('#msv').value,cn=$('#mcl').value.trim(),kn=null;
   if(cn){var low=cn.toLowerCase();for(var i=0;i<CL.length;i++)if(CL[i][0].toLowerCase()===low)kn=CL[i];if(!kn)kn=S.created[low]||null;if(!kn){toast('Ese cliente no está en la Base de Datos');return false}}
   var sv2=SERV.filter(function(s){return s.n===sn})[0],ndur=sv2?DUR[a.w][sv2.n]:a.dur;
   if(overl(a.w,a.d,a.t,ndur,a.id)){toast('No cabe: se cruza con otra cita');return false}
-  if(['Agendado','Confirmado','En proceso','Atendido'].indexOf(nst)>-1&&(!kn||!sv2)){toast('Para pasar de medio agendado hay que poner cliente y servicio');return false}
+  if(a.st==='Medio agendado'&&['Agendado','Confirmado','En proceso','Atendido'].indexOf(nst)>-1&&(!kn||!sv2)){toast('Para pasar de medio agendado hay que poner cliente y servicio');return false}
+  if(a.st==='Medio agendado'&&['Agendado','Confirmado','En proceso','Atendido'].indexOf(nst)<0){}
   a.sv=sn||NOSV;a.pr=sv2?sv2.pr:0;a.dur=ndur;a.cl=kn?kn[0]:'';a.ph=kn?kn[1]:''}
+ if(!isAdmin()){if(nst!==a.st&&frees(a)&&nst!=='Cancelado'&&nst!=='Re agendó'&&overl(a.w,a.d,a.t,a.dur,a.id)){toast('Esa hora ya fue tomada por otra cita');return false}a.st=nst;return true}
  if(frees(a)&&nst!=='Cancelado'&&nst!=='Re agendó'&&overl(a.w,a.d,a.t,a.dur,a.id)){toast('Esa hora ya fue tomada por otra cita');return false}
  var raw=$('#pctin').value.trim();a.pct=raw===''?null:Math.max(0,Math.min(100,parseFloat(raw)||0));
  a.pre=parseInt($('#pre').value.replace(/\D/g,''))||0;a.cash=parseInt($('#cash').value.replace(/\D/g,''))||0;a.st=nst;return true}
@@ -547,16 +549,17 @@ function canBlock(a){return isAdmin()||a.w===S.user}
 function sheet(id){var a=find(id);if(!a||!mine(a))return;
  if(a.st==='No disponible'){modal('<h3>No disponible</h3><div><div class="row"><span>Atiende</span><b>'+esc(a.w)+'</b></div><div class="row"><span>Cuándo</span><b>'+dlabel(a.d)+' · '+tr(a.t,a.t+a.dur)+'</b></div></div><div class="row2"><button class="btn" data-act="rmblock" data-v="'+a.id+'">Quitar bloqueo</button><button class="btn ghost" data-act="close">Cerrar</button></div>');return}
  var w=wc(a.w),p=pctOf(a),adm=isAdmin(),h='<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h3>'+esc(a.sv)+'</h3><span class="pill" style="--pc:'+STC[a.st]+'">'+a.st+'</span></div><div><div class="row"><span>Cliente</span><b>'+(a.cl?esc(a.cl):'Sin cliente')+'</b></div><div class="row"><span>Celular</span><b>'+(a.ph||'—')+'</b></div><div class="row"><span>Cuándo</span><b>'+dlabel(a.d)+' · '+tr(a.t,a.t+a.dur)+'</b></div><div class="row"><span>Atiende</span><b>'+esc(a.w)+'</b></div><div class="row"><span>Precio</span><b>'+(a.pr?money(a.pr):'—')+'</b></div></div>';
+ if(!adm)h+='<div style="margin-top:-8px"><div class="row"><span>Tu comisión</span><b>'+p+'%</b></div><div class="row"><span>Pre pago</span><b>'+money(a.pre)+'</b></div><div class="row"><span>Efectivo</span><b>'+money(a.cash)+'</b></div></div>';
+ if(a.notas)h+='<div style="margin-top:-8px"><div class="row"><span>Observaciones</span><b style="white-space:normal;text-align:right">'+esc(a.notas)+'</b></div></div>';
+ h+='<div class="sepf">Editar</div>';
+ if(!a.cl||!a.sv||a.sv===NOSV)h+='<div class="field" style="margin:0"><label for="msv">Completar datos</label><select class="inp" id="msv" data-ed="1"><option value="">(sin servicio)</option>'+SERV.map(function(s){return '<option'+(s.n===a.sv?' selected':'')+'>'+esc(s.n)+'</option>'}).join('')+'</select><input class="inp" id="mcl" data-ed="1" list="mcll" autocomplete="off" placeholder="Cliente: escribe para buscar en la Base de Datos" value="'+esc(a.cl)+'" style="margin-top:6px"><datalist id="mcll">'+CL.concat(Object.keys(S.created).map(function(k){return S.created[k]})).map(function(c){return '<option value="'+esc(c[0])+'">'+esc(c[1]||'')+'</option>'}).join('')+'</datalist><small class="note" style="margin:0">Si el cliente no está, créalo desde «+ Nueva cita».</small></div>';
  if(adm){
   h+='<div class="field" style="margin:0"><label for="stsel">Estado</label><select class="inp" id="stsel" data-ed="1">'+ESTADOS.map(function(s){return '<option'+(s===a.st?' selected':'')+'>'+s+'</option>'}).join('')+'</select><small class="note" style="margin:0">Re agendó y Cancelado dejan la hora libre otra vez.</small></div>';
-  if(a.st==='Medio agendado')h+='<div class="field" style="margin:0"><label for="msv">Completar datos</label><select class="inp" id="msv" data-ed="1"><option value="">(sin servicio)</option>'+SERV.map(function(s){return '<option'+(s.n===a.sv?' selected':'')+'>'+esc(s.n)+'</option>'}).join('')+'</select><input class="inp" id="mcl" data-ed="1" placeholder="Cliente (debe estar en la Base de Datos)" value="'+esc(a.cl)+'" style="margin-top:6px"></div>';
   h+='<div class="field" style="margin:0"><label for="pctin">Comisión de esta cita (normal: '+w.p+'%)</label><input class="inp" id="pctin" data-ed="1" type="number" min="0" max="100" placeholder="'+w.p+'" value="'+(a.pct==null?'':a.pct)+'"><small class="note" style="margin:0">Vacío usa el normal. Escribe un valor solo en excepciones.</small></div>';
   h+='<div class="field" style="margin:0"><span class="lbl">Pagos de esta cita</span><div class="inl2"><div><label class="note" for="pre">Pre pago</label><input class="inp" id="pre" data-ed="1" inputmode="numeric" value="'+money(a.pre||0)+'"></div><div><label class="note" for="cash">Efectivo</label><input class="inp" id="cash" data-ed="1" inputmode="numeric" value="'+money(a.cash||0)+'"></div></div></div>'}
  else h+='<div class="field" style="margin:0"><label for="stsel">Estado</label><select class="inp" id="stsel" data-ed="1">'+ESTADOS.map(function(s){return '<option'+(s===a.st?' selected':'')+'>'+s+'</option>'}).join('')+'</select></div>';
- if(!adm)h+='<div><div class="row"><span>Tu comisión</span><b>'+p+'%</b></div><div class="row"><span>Pre pago</span><b>'+money(a.pre)+'</b></div><div class="row"><span>Efectivo</span><b>'+money(a.cash)+'</b></div></div>';
  h+='<div class="field" style="margin:0"><label for="cfsel">Confirmación</label><select class="inp" id="cfsel" data-ed="1"><option value="">Sin marcar</option><option'+(a.cf==='Confirmó'?' selected':'')+'>Confirmó</option><option'+(a.cf==='No confirmó'?' selected':'')+'>No confirmó</option>'+(a.cf&&a.cf!=='Confirmó'&&a.cf!=='No confirmó'?'<option selected>'+esc(a.cf)+'</option>':'')+'</select></div>';
  if(a.st==='Agendado')h+='<button class="btn ghost" data-act="conf" data-v="'+a.id+'">Confirmar cita</button>';
- if((a.st==='Agendado'||a.st==='Confirmado')&&a.d===TODAY_ISO)h+='<button class="btn espb" data-act="espera" data-v="'+a.id+'">El cliente ya llegó · En espera</button>';
  if(adm&&!frees(a))h+='<div class="field" style="margin:0"><label for="shiftm">Se corrió el horario (minutos)</label><div class="chips" style="padding:0 0 6px"><button class="chip" data-act="shchip" data-v="5">+5 min</button><button class="chip" data-act="shchip" data-v="10">+10 min</button><button class="chip" data-act="shchip" data-v="15">+15 min</button><button class="chip" data-act="shchip" data-v="-5">−5 min</button></div><div class="inl"><input class="inp" id="shiftm" type="number" value="5"><button class="btn sm ghost" data-act="shift" data-v="'+a.id+'">Mover esta y las siguientes</button></div><small class="note" style="margin:0">Mueve esta cita y todas las siguientes de '+esc(a.w)+' ese día. Positivo atrasa, negativo adelanta. El Excel se actualiza igual.</small></div>';
  h+='<div class="field" style="margin:0"><label for="notasin">Observaciones</label><textarea class="inp" id="notasin" data-ed="1" rows="2" placeholder="Ej.: se fue sin pagar, trae referencia…">'+esc(a.notas||'')+'</textarea></div>';
  if(lpPuede(a)&&!frees(a)&&a.st!=='Atendido')h+='<button class="btn ghost" data-act="mover" data-v="'+a.id+'">Mover cita (cambiar día u hora)</button>';
@@ -744,7 +747,7 @@ function phoneOf(n){var l=String(n||'').trim().toLowerCase();if(!l)return '';for
 function fromSrv(c){var p=c.inicio.split('T'),hm=p[1].split(':'),w=wc(c.trabajador),nd=c.estado==='No disponible',sv=nd?ND:(c.servicio||NOSV),pc=Math.round(c.com*1000)/10;
  var id=SIDMAP[c.id];if(!id){id=NEXT++;SIDMAP[c.id]=id}
  return {id:id,sid:c.id,v:c.v,w:c.trabajador,d:p[0],t:(+hm[0])*60+(+hm[1]),dur:c.dur,st:c.estado,sv:sv,pr:nd||sv===NOSV?0:precioDe(sv),cl:c.cliente,ph:phoneOf(c.cliente),pre:c.pre,cash:c.efectivo,pct:(w&&c.com&&pc!==w.p)?pc:null,r24:/24h/.test(c.rem||''),r1:/1h/.test(c.rem||''),rnl:/nl/.test(c.rem||''),by:c.creadoPor,notas:c.notas,cf:c.confirmacion||''}}
-function toSrv(a){var w=wc(a.w);return {id:a.sid||undefined,v:a.sid?(a.v||''):undefined,trabajador:a.w,inicio:a.d+'T'+hhmm(a.t),dur:a.dur,estado:a.st,servicio:(a.sv===ND||a.sv===NOSV)?'':a.sv,cliente:a.cl||'',pre:a.pre||0,efectivo:a.cash||0,com:a.pct==null?(w?w.p/100:''):a.pct/100,rem:[a.r24?'24h':'',a.r1?'1h':'',a.rnl?'nl':''].filter(Boolean).join(','),notas:a.notas||'',confirmacion:a.cf||''}}
+function toSrv(a){var w=wc(a.w);return {id:a.sid||undefined,v:a.sid?(a.v||''):undefined,trabajador:a.w,inicio:a.d+'T'+hhmm(a.t),dur:a.dur,estado:a.st,servicio:(a.sv===ND||a.sv===NOSV)?'':a.sv,cliente:a.cl||'',pre:a.pre||0,efectivo:a.cash||0,com:a.pct==null?(w?w.p/100:''):a.pct/100,rem:[a.r24?'24h':'',a.r1?'1h':'',a.rnl?'nl':''].filter(Boolean).join(','),notas:a.notas||'',confirmacion:a.cf||'',avisar:a.av?true:undefined}}
 function cfgSer(n){return JSON.stringify({sch:SCH[n],spec:SPEC[n],brk:BRK[n],dur:DUR[n]})}
 /* aplicar datos del servidor */
 function aplicarCfg(cfg){
@@ -781,7 +784,7 @@ function sync(forzar){if(!TOK||!API)return Promise.resolve();
   if(r.cfg||r.citas)try{ls('opalo_cache_'+ME.usuario,JSON.stringify({citas:r.citas||null,cfg:r.cfg||null}))}catch(e){}
   if(FIRST){FIRST=false;LOADED=true;seed();render();return}
   if(cambio&&!enEdicion())render(true);
-  nv.forEach(function(a){notifyApp(a,a.st==='Medio agendado'?'Medio agendado':'Nueva cita',null)});
+  nv.forEach(function(a){if(completa(a))notifyApp(a,a.st==='Medio agendado'?'Medio agendado':'Nueva cita',null)});
  }).catch(function(e){if(String(e&&e.message)!=='SESION')netBanner(true)})}
 function avisoSistema(nv){try{if(document.hidden&&'Notification' in window&&Notification.permission==='granted'&&navigator.serviceWorker)navigator.serviceWorker.ready.then(function(reg){nv.slice(0,3).forEach(function(a){reg.showNotification('Nueva cita · '+a.w,{body:dlabel(a.d)+' '+tr(a.t,a.t+a.dur)+(a.cl?' · '+a.cl:''),tag:a.sid,icon:'icon-192.png'})})})}catch(e){}}
 /* enviar cambios locales */
@@ -1037,7 +1040,8 @@ function evCard(a,top,ht,k,n,multi){var glw='';if(S.glowId===a.id&&(S.tab==='hoy
  return '<div class="'+cls+'" role="button" tabindex="0" data-act="open" data-v="'+a.id+'" style="--sc:'+STC[a.st]+';--c:'+wc(a.w).c+';top:'+top+'px;height:'+ht+'px;left:calc('+(k*w)+'% + 3px);width:calc('+w+'% - 6px)"><div class="t1"><em>'+esc(tit)+'</em>'+(nd?'':'<span class="pill" style="--pc:'+STC[a.st]+'">'+a.st+'</span>')+remTag(a)+'</div><div class="t2">'+tr(a.t,a.t+a.dur)+(nd?'':' · '+(a.cl?esc(a.cl):'Sin cliente'))+(a.cf==='Confirmó'&&a.st!=='Confirmado'?' · <span class="okc2">Confirmó</span>':'')+'</div></div>'}
 function ghostAt(col,y){var rc=col.getBoundingClientRect(),K=+col.getAttribute('data-k'),from=+col.getAttribute('data-from');
  var mm=from+Math.max(0,Math.round((y-rc.top)/K/10)*10),g=col.querySelector('.tghost');if(g){g.style.top=((mm-from)*K)+'px';g.style.height=(30*K)+'px';g.querySelector('span').textContent=tl(mm);g.classList.add('on')}return mm}
-document.addEventListener('mousemove',function(e){var gs=document.querySelectorAll('.tghost.on');var col=e.target.closest&&e.target.closest('.tcol[data-slot]');for(var i=0;i<gs.length;i++)if(!col||gs[i].parentNode!==col||e.target.closest('.ev'))gs[i].classList.remove('on');if(!col||e.target.closest('.ev'))return;ghostAt(col,e.clientY)});
+document.addEventListener('touchstart',function(){window.ULTT=Date.now()},{passive:true,capture:true});
+document.addEventListener('mousemove',function(e){if(Date.now()-(window.ULTT||0)<1200)return;var gs=document.querySelectorAll('.tghost.on');var col=e.target.closest&&e.target.closest('.tcol[data-slot]');for(var i=0;i<gs.length;i++)if(!col||gs[i].parentNode!==col||e.target.closest('.ev'))gs[i].classList.remove('on');if(!col||e.target.closest('.ev'))return;ghostAt(col,e.clientY)});
 document.addEventListener('click',function(e){var col=e.target.closest&&e.target.closest('.tcol[data-slot]');if(!col||e.target.closest('.ev,[data-act]'))return;var mm=ghostAt(col,e.clientY),w=col.getAttribute('data-w');if(mm==null)return;
  if(S.desk)abrirNueva({w:w,d:S.date,t:mm});else setTimeout(function(){abrirNueva({w:w,d:S.date,t:mm})},300)});
 
@@ -1222,15 +1226,15 @@ function viewHoy(){var ws=verW(),all=[];ws.forEach(function(w){all=all.concat(ci
  var from=1440,to=0;ws.forEach(function(w){var sc=effSched(w,S.date);if(sc.on){from=Math.min(from,sc.from);to=Math.max(to,sc.to)}});
  all.forEach(function(a){from=Math.min(from,a.t);to=Math.max(to,a.t+a.dur)});if(from>=to){from=480;to=1140}
  from=Math.floor(from/60)*60;to=Math.ceil(to/60)*60;
- var K=1.6,HC=30,ex=S.exp[S.date]||{},seg=[],y=0;
- for(var hh=from;hh<to;hh+=60){var ocu=all.some(function(a){return a.t<hh+60&&a.t+a.dur>hh})||(S.date===TODAY_ISO&&NOW>=hh&&NOW<hh+60),abre=ocu||ex[hh];seg.push({h:hh,y:y,ab:abre,hgt:abre?60*K:HC});y+=abre?60*K:HC}
+ var K=1.6,HC=34,ex=S.exp[S.date]||{},seg=[],y=0;
+ for(var hh=from;hh<to;hh+=60){var ocu=all.some(function(a){return a.t<hh+60&&a.t+a.dur>hh})||(S.date===TODAY_ISO&&NOW>=hh&&NOW<hh+60),abre=ocu||ex[hh];seg.push({h:hh,y:y,ab:abre,ocu:ocu,hgt:abre?60*K:HC});y+=abre?60*K:HC}
  var H=y;function Y(m){if(m<=from)return 0;if(m>=to)return H;var s=seg[Math.floor((m-from)/60)];return s.ab?s.y+(m-s.h)*K:s.y+(m-s.h)/60*HC}
  S.tlmap={from:from,to:to,seg:seg,K:K,HC:HC};
  var multi=ws.length>1;
  h+='<div class="tlw'+(multi?' multi':'')+'"><div class="tlin" style="--cols:'+ws.length+'">'+(multi?'<div class="tchs"><div class="tchg"></div>'+ws.map(function(w){return '<div class="tch"><span class="av">'+esc(w.charAt(0))+'</span><b>'+esc(w)+'</b><small>'+citasDe(w).filter(real).length+'</small></div>'}).join('')+'</div>':'')+'<div class="tlg" style="height:'+H+'px">';
- var gut='';seg.forEach(function(s){h+='<div class="hl" style="top:'+s.y+'px"></div>';gut+='<span style="top:'+s.y+'px">'+tl2(s.h)+'</span>';
+ var gut='';seg.forEach(function(s){h+='<div class="hl" style="top:'+s.y+'px"></div>';gut+='<button type="button" class="hlab'+(s.ab?'':' cer')+(ex[s.h]&&!s.ocu?' abi':'')+'" data-htog="'+s.h+'"'+(s.ocu?' disabled':'')+' aria-label="'+(s.ab?'Cerrar':'Abrir')+' la hora de las '+tl(s.h)+'" style="top:'+(s.ab?s.y:s.y+HC/2)+'px">'+tl2(s.h)+'</button>';
   if(s.ab){h+='<div class="hl half" style="top:'+(s.y+30*K)+'px"></div>';gut+='<span class="hs" style="top:'+(s.y+30*K)+'px">'+c12(s.h+30)+'</span>'}
-  else h+='<button type="button" class="hcol" data-hexp="'+s.h+'" style="top:'+s.y+'px;height:'+HC+'px" aria-label="Abrir la hora de las '+tl(s.h)+'"><span>libre · tocar para ver</span></button>'});
+  else h+='<button type="button" class="hcol" data-hexp="'+s.h+'" style="top:'+s.y+'px;height:'+HC+'px" aria-label="Abrir la hora de las '+tl(s.h)+'"><span>toca la hora para ver</span></button>'});
  h+='<div class="hl" style="top:'+H+'px"></div><div class="tgut">'+gut+'</div>';
  if(S.date===TODAY_ISO&&NOW>=from&&NOW<=to)h+='<div class="nowl" style="top:'+Y(NOW)+'px"></div>';
  h+='<div class="tcols">';
@@ -1250,12 +1254,58 @@ function ghostAt(col,y){var rc=col.getBoundingClientRect(),r=yAmin(y-rc.top),g=c
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-hexp]');if(!b)return;e.stopPropagation();var hh=+b.getAttribute('data-hexp');S.exp[S.date]=S.exp[S.date]||{};S.exp[S.date][hh]=true;render(true)},true);
 /* en computador: pasar el mouse muestra la hora y el clic agenda (ya existente). En celular: tocar no agenda; dejar presionado muestra la hora y al soltar abre Agendar */
 var TP=null;
-document.addEventListener('click',function(e){if(S.desk)return;var col=e.target.closest&&e.target.closest('.tcol[data-slot]');if(!col||e.target.closest('.ev,[data-act],[data-hexp]'))return;e.stopPropagation();if(TP&&TP.usado){TP=null;return}toast('Deja presionado para elegir la hora y agendar')},true);
+document.addEventListener('click',function(e){if(S.desk)return;var col=e.target.closest&&e.target.closest('.tcol[data-slot]');if(!col||e.target.closest('.ev,[data-act],[data-hexp]'))return;e.stopPropagation();var gh=col.querySelector('.tghost.on');if(gh){gh.classList.remove('on');return}if(TP&&TP.usado){TP=null;return}toast('Deja presionado para elegir la hora y agendar')},true);
 document.addEventListener('touchstart',function(e){if(S.desk)return;var col=e.target.closest&&e.target.closest('.tcol[data-slot]');if(!col||e.target.closest('.ev,[data-hexp]'))return;var y=e.touches[0].clientY;
  TP={col:col,y:y,x:e.touches[0].clientX,on:false,usado:false,t:setTimeout(function(){if(!TP)return;TP.on=true;TP.m=ghostAt(col,TP.y);if(TP.m==null){TP=null;return}col.classList.add('pick');try{if(navigator.vibrate)navigator.vibrate(15)}catch(x){}},420)}},{passive:true});
 document.addEventListener('touchmove',function(e){if(!TP)return;var y=e.touches[0].clientY,x=e.touches[0].clientX;if(!TP.on){if(Math.abs(y-TP.y)>9||Math.abs(x-TP.x)>9){clearTimeout(TP.t);TP=null}return}if(e.cancelable)e.preventDefault();TP.y=y;var m=ghostAt(TP.col,y);if(m!=null)TP.m=m},{passive:false});
 document.addEventListener('touchend',function(){if(!TP)return;clearTimeout(TP.t);if(TP.on){var col=TP.col,m=TP.m;TP.usado=true;col.classList.remove('pick');var g=col.querySelector('.tghost');setTimeout(function(){if(g)g.classList.remove('on')},250);if(m!=null)abrirNueva({w:col.getAttribute('data-w'),d:S.date,t:m});setTimeout(function(){TP=null},400)}else TP=null});
 document.addEventListener('touchcancel',function(){if(TP){clearTimeout(TP.t);if(TP.col)TP.col.classList.remove('pick');TP=null}});
+
+/* ===== Ajustes 10 dic, 7:40 pm ===== */
+function completa(a){return !!(a&&a.cl&&a.sv&&a.sv!==NOSV&&a.sv!==ND)}
+/* hora: escribir para buscar */
+function parseHora(s){s=String(s||'').toLowerCase().replace(/\s|\./g,'');if(!s)return null;var ap=/p/.test(s)?'p':(/a/.test(s)?'a':''),d=s.replace(/[^\d:]/g,''),h,m;
+ if(d.indexOf(':')>-1){var p=d.split(':');h=+p[0];m=+(p[1]||0)}else if(d.length>=3){h=+d.slice(0,d.length-2);m=+d.slice(-2)}else{h=+d;m=0}
+ if(isNaN(h)||isNaN(m)||m>59||h>23)return null;if(ap==='p'&&h<12)h+=12;if(ap==='a'&&h===12)h=0;if(!ap&&h>=1&&h<=7)h+=12;return h*60+m}
+function horasLista(q){var out=[],nq=String(q||'').toLowerCase().replace(/\s|\.|:/g,'');var desde=360,hasta=1320,b=G.base;
+ for(var t=desde;t<=hasta;t+=10)out.push(t);if(b!=null&&out.indexOf(b)<0)out.push(b);[5,15,25,35,45,55].forEach(function(x){if(b!=null){var v=Math.floor(b/60)*60+x;if(out.indexOf(v)<0)out.push(v)}});out.sort(function(a,c){return a-c});
+ if(!nq)return out;var p=parseHora(q);return out.filter(function(t){var l1=tl(t).toLowerCase().replace(/\s|\.|:/g,''),l2=hhmm(t).replace(':','');return l1.indexOf(nq)===0||l2.indexOf(nq)===0||(p!=null&&t===p)}).concat(p!=null&&out.indexOf(p)<0?[p]:[])}
+function gHoraLista(){var i=$('#gt'),bx=$('#gtl');if(!i||!bx)return;var l=horasLista(i.value).slice(0,200);
+ bx.innerHTML=l.length?l.map(function(t){var inf=G.st==='No disponible'?{k:'ok'}:slotInfo(G.w,G.d,t,G.dur),c=inf.k==='ok'?'':(inf.k==='past'?' pas':' ocu');return '<button type="button" class="'+c.trim()+(G.t===t?' on':'')+'" data-gtv="'+t+'"><span>'+tl(t)+'</span><small>'+(inf.k==='ok'?'libre':inf.k==='past'?'ya pasó':inf.k==='brk'?'descanso':inf.k==='out'?'fuera de horario':'ocupada')+'</small></button>'}).join(''):'<p class="note" style="margin:6px">Escribe la hora, por ejemplo 2:40 pm</p>';
+ bx.hidden=false;if(!i.value){var on=bx.querySelector('.on')||bx.querySelector('[data-gtv="'+(G.base!=null?G.base:Math.max(480,Math.ceil(NOW/10)*10))+'"]');if(on)bx.scrollTop=on.offsetTop-bx.clientHeight/2+20}}
+var _abrirNueva=abrirNueva;abrirNueva=function(o){_abrirNueva(o);var gt=$('#gt');if(!gt)return;var n=document.createElement('div');n.innerHTML='<div class="gbx gtb"><input id="gt" inputmode="text" autocomplete="off" placeholder="Toca y escribe la hora, ej. 2:40 pm" value="'+(G.t!=null?tl(G.t):'')+'" data-ed="1"><button type="button" class="gx'+(G.t!=null?' on':'')+'" data-gx="gt" aria-label="Borrar hora"><svg viewBox="0 0 12 12"><path d="M2 2l8 8M10 2l-8 8"/></svg></button></div>';
+ gt.parentNode.insertBefore(n.firstChild,gt);gt.remove();var l=document.createElement('div');l.className='gsl gtl';l.id='gtl';l.hidden=true;var w=$('#gt').closest('.inl2');w.parentNode.insertBefore(l,w.nextSibling)};
+var _gLeer=gLeer;gLeer=function(){var keep=G.t;_gLeer();var i=$('#gt');if(i){var p=parseHora(i.value);G.t=p!=null?p:(i.value?keep:null)}};
+var _gPintar=gPintar;gPintar=function(){_gPintar();var i=$('#gt');if(i&&document.activeElement!==i&&G.t!=null)i.value=tl(G.t)};
+document.addEventListener('focusin',function(e){if(e.target.id==='gt'){gCerrarListas('#gtl');e.target.select&&e.target.select();gHoraLista()}});
+document.addEventListener('input',function(e){if(e.target.id==='gt')gHoraLista()});
+document.addEventListener('focusout',function(e){if(e.target.id==='gt')setTimeout(function(){var a=document.activeElement;if(a&&a.id==='gt')return;var bx=$('#gtl');if(bx)bx.hidden=true;var i=$('#gt');if(i&&G.t!=null)i.value=tl(G.t)},180)});
+var _gCerrar=gCerrarListas;gCerrarListas=function(ex){_gCerrar(ex);var b=$('#gtl');if(b&&ex!=='#gtl')b.hidden=true};
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-gtv]');if(!b)return;G.t=+b.getAttribute('data-gtv');var i=$('#gt');if(i){i.value=tl(G.t);i.blur()}S.dirty=true;var bx=$('#gtl');if(bx)bx.hidden=true;document.querySelectorAll('#gch .chip').forEach(function(c){c.classList.toggle('on',+c.getAttribute('data-gt')===G.t)});gPintar()});
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-gx="gt"]');if(b){e.stopPropagation();G.t=null;var i=$('#gt');if(i){i.value='';i.focus()}gPintar()}},true);
+document.addEventListener('keydown',function(e){if(e.target.id==='gt'&&e.key==='Enter'){e.preventDefault();var b=document.querySelector('#gtl [data-gtv]');var p=parseHora(e.target.value);G.t=p!=null?p:(b?+b.getAttribute('data-gtv'):G.t);e.target.blur();gPintar()}});
+
+/* guardar: preguntar si falta cliente o servicio, si la hora se cruza o ya pasó; avisar solo cuando corresponde */
+gGuardar=function(forzar){var nd=G.st==='No disponible';gLeer();if(G.t==null){toast('Escribe la hora');var i=$('#gt');if(i)i.focus();return}
+ var k=null;if(!nd&&G.cl){k=clBuscar(G.cl);if(!k){toast('Ese cliente no está en la Base de Datos: toca «+ Crear cliente»');gLista('gc');return}}
+ var paso=forzar||0;
+ function preguntar(tit,txt,sig){var d=document.createElement('div');d.className='cfq';d.innerHTML='<div class="cfqb" role="alertdialog"><h3>'+tit+'</h3><p>'+txt+'</p><div class="row2"><button class="btn ghost" data-cfq="no">No, revisar</button><button class="btn" data-act="gsi" data-paso="'+sig+'">Sí, agendar</button></div></div>';$('#over').appendChild(d)}
+ if(!nd&&paso<1&&!(G.cl&&G.sv)){preguntar('Falta '+(!G.cl&&!G.sv?'cliente y servicio':(!G.cl?'el cliente':'el servicio')),'Esta cita no tiene '+(!G.cl&&!G.sv?'cliente ni servicio':(!G.cl?'cliente':'servicio'))+'. ¿Deseas agendarla así? Igual se le avisa a '+esc(G.w)+'.',1);return}
+ if(!nd&&paso<2){var inf=slotInfo(G.w,G.d,G.t,G.dur);if(inf.k!=='ok'){var tit={busy:'Esa hora ya está ocupada',nd:'Ese espacio está como No disponible',cross:'Se cruza con otra cita',brk:'Esa hora es de descanso',out:'Está fuera del horario',past:'Esa hora ya pasó'}[inf.k]||'Revisa la hora';
+  preguntar(tit,esc($('#gh').textContent)+'<br><b style="color:var(--ink)">¿Aún así deseas agendarla a las '+tl(G.t)+'?</b>',2);return}}
+ var sv=nd?ND:(G.sv||NOSV),svo=SERV.filter(function(s){return s.n===G.sv})[0],pre=isAdmin()?(parseInt(String(G.pre).replace(/\D/g,''))||0):0,cash=isAdmin()?(parseInt(String(G.cash).replace(/\D/g,''))||0):0;
+ var ap={id:NEXT++,w:G.w,d:G.d,t:G.t,dur:nd?Math.max(30,G.dur):G.dur,st:G.st,sv:sv,pr:svo?svo.pr:0,cl:nd?'':(k?k[0]:''),ph:nd?'':(k?k[1]:''),pre:nd?0:pre,cash:nd?0:cash,pct:null,r24:false,r1:false,notas:G.obs.trim(),cf:nd?'':G.cf,av:1};
+ APPS.push(ap);S.dirty=false;S.date=G.d;S.win=iso(addDays(parse(G.d),-3));if(isAdmin()&&S.worker!=='Todas')S.worker=G.w;S.glowId=ap.id;S.glowPend=true;if(S.tab!=='hoy'&&S.tab!=='agenda')S.tab='hoy';
+ closeOver();render(true);toast(nd?'Espacio bloqueado ✓':(G.st==='Medio agendado'?'¡Medio agendada! ✓':'¡Cita agendada! ✓'));
+ if(!isPast(ap.d,ap.t)&&!nd)setTimeout(function(){if(notifyApp(ap,G.st==='Medio agendado'?'Medio agendado':'Nueva cita',S.user)&&ap.w!==S.user)toast('Aviso enviado a '+ap.w)},900);
+ vigilarCambio();if(TOK)setTimeout(encolar,0)};
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-act="gsi"]');if(!b)return;e.stopPropagation();var p=+b.getAttribute('data-paso')||2;var q=document.querySelector('#over .cfq');if(q)q.remove();gGuardar(p)},true);
+
+/* Hoy: tocar la hora abre o cierra ese rango; la raya se quita al tocarla */
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-htog]');if(!b)return;e.stopPropagation();var hh=+b.getAttribute('data-htog'),ex=S.exp[S.date]=S.exp[S.date]||{};
+ b.classList.add('tap');setTimeout(function(){if(ex[hh])delete ex[hh];else ex[hh]=true;render(true)},160)},true);
+document.addEventListener('click',function(e){var g=e.target.closest&&e.target.closest('.tghost.on');if(g){e.stopPropagation();g.classList.remove('on');g.classList.add('off')}},true);
+var _closeOver=closeOver;closeOver=function(){var r=_closeOver.apply(this,arguments);document.querySelectorAll('.tghost.on').forEach(function(g){g.classList.remove('on')});return r};
 
 /* inicio */
 tick();festivos(TODAY.getFullYear());festivos(TODAY.getFullYear()+1);
@@ -1644,4 +1694,23 @@ span.cfs{padding:5px 12px!important}
 @media (max-width:899px){.undob span{display:none}.undob{flex:0 0 48px;justify-content:center;padding:0}}
 </style>
 <style>.hcol{justify-content:flex-start;padding-left:10px;font-size:10.5px}.hcol span{background:none;opacity:.8}</style>
+<style>
+.tgut .hlab{position:absolute;left:0;width:54px;margin-top:-9px;padding:1px 2px;border:0;border-radius:8px;background:var(--surface);color:var(--muted);font:inherit;font-size:11.5px;text-align:left;pointer-events:auto;cursor:pointer;transition:background .15s,color .15s,transform .12s}
+.tgut .hlab.cer{color:var(--ink);font-weight:600}
+.tgut .hlab.cer::after,.tgut .hlab.abi::after{content:'';display:inline-block;width:5px;height:5px;margin-left:4px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg) translateY(-2px)}
+.tgut .hlab.abi::after{transform:rotate(-135deg)}
+.tgut .hlab.abi{color:var(--brand)}
+.tgut .hlab[disabled]{cursor:default}
+.tgut .hlab:not([disabled]):active,.tgut .hlab.tap{background:color-mix(in srgb,var(--brand) 28%,var(--surface));color:var(--brand);transform:scale(.94)}
+.hcol{justify-content:flex-start;padding-left:10px}
+.hcol span{font-size:10.5px;opacity:.75}
+.gtb{margin-right:0}.inl2 .gtb{flex:1}
+.gtl{max-height:220px}
+.gtl button{min-height:38px}
+.gtl button.on{background:color-mix(in srgb,var(--brand) 18%,transparent);font-weight:700}
+.gtl button.ocu small,.gtl button.pas small{color:var(--warn)}
+.gtl button.pas span{opacity:.6}
+</style>
+<style>.tgut .hlab{white-space:nowrap;font-size:11px;width:56px;padding:1px 1px}</style>
+<style>.sepf{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);border-top:1px solid var(--line);padding-top:12px;margin-top:2px}</style>
 </body></html>
