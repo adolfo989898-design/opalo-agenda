@@ -1459,7 +1459,7 @@ function ddLista(){var p=$('#ddp');if(!p)return;var tipo=p.getAttribute('data-k'
  l.innerHTML=h}
 function ddCambio(a,txt){vigilarCambio();render(true);toast(txt);if(TOK)setTimeout(encolar,0)}
 document.addEventListener('input',function(e){if(e.target.classList&&e.target.classList.contains('ddq'))ddLista()});
-document.addEventListener('mousedown',function(e){if(e.target.closest&&e.target.closest('.ddp'))e.preventDefault&&e.target.tagName!=='INPUT'&&e.preventDefault()});
+document.addEventListener('mousedown',function(e){if(e.target.closest&&e.target.closest('.ddp'))e.preventDefault&&!/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)&&e.preventDefault()});
 document.addEventListener('click',function(e){var t=e.target;if(!t.closest)return;var b=t.closest('[data-act]'),p=$('#ddp');
  if(p&&!t.closest('#ddp')&&!(b&&/^dd(sv|cl|st|fs)$/.test(b.getAttribute('data-act'))))ddCerrar();if(!b)return;var act=b.getAttribute('data-act');
  if(act==='ddsv'||act==='ddcl'){e.stopPropagation();var a=find(+b.getAttribute('data-v'));if(!a)return;if(p&&p.getAttribute('data-v')==b.getAttribute('data-v')&&p.getAttribute('data-k')===(act==='ddsv'?'sv':'cl')){ddCerrar();return}ddAbrir(b,act==='ddsv'?'sv':'cl',a);return}
@@ -1607,6 +1607,73 @@ gHoraLista=function(){var i=$('#gt'),bx=$('#gtl');if(!i||!bx)return;var q=i.valu
  var nota=solo?(items.length?(pasadas?'<p class="note gtn">Las horas libres de hoy ya pasaron. Puedes registrarla igual o escribir otra hora.</p>':'<p class="note gtn">Horas libres de '+esc(G.w)+'. Escribe otra hora si la necesitas.</p>'):'<p class="note gtn">'+esc(G.w)+' no tiene horas libres este día. Escribe la hora si igual quieres agendar.</p>'):'';
  bx.innerHTML=nota+items.map(function(x){var k=x.i.k,c=k==='ok'?'':(k==='past'?' pas':' ocu');return '<button type="button" class="'+c.trim()+(G.t===x.t?' on':'')+'" data-gtv="'+x.t+'"><span>'+tl(x.t)+'</span><small>'+(k==='ok'?'libre':k==='past'?'ya pasó':k==='brk'?'descanso':k==='out'?'fuera de horario':'ocupada')+'</small></button>'}).join('')+(!solo&&!items.length?'<p class="note gtn">Escribe la hora, por ejemplo 240</p>':'');
  bx.hidden=false;if(solo){var on=bx.querySelector('.on');if(on)bx.scrollTop=on.offsetTop-bx.clientHeight/2+20;else bx.scrollTop=0}};
+
+/* ===== 10 dic 10:40 pm: crear y editar servicios; servicios activos por trabajador ===== */
+var SVOFF={};
+cfgSer=function(n){return JSON.stringify({sch:SCH[n],spec:SPEC[n],brk:BRK[n],dur:DUR[n],off:SVOFF[n]||[]})};
+var _aplicarCfg12=aplicarCfg;aplicarCfg=function(cfg){var hs=(cfg&&cfg.horarios)||{};Object.keys(hs).forEach(function(n){if(hs[n]&&Array.isArray(hs[n].off))SVOFF[n]=hs[n].off.slice();else if(!SVOFF[n])SVOFF[n]=[]});return _aplicarCfg12.apply(this,arguments)};
+function svActivo(w,n){return !w||(SVOFF[w]||[]).indexOf(n)<0}
+function svBase(n){return svNombre(n)}
+function svCompone(b,p){b=String(b||'').trim().replace(/\s+/g,' ');return p?b+' '+money(p):b}
+function svExiste(full,menos){return SERV.some(function(s){return s.n!==menos&&nrm(s.n)===nrm(full)})}
+
+/* formulario pequeño para crear o editar un servicio */
+function svForm(pre,nom,pr,dur,old){return '<div class="svf" data-pre="'+pre+'"'+(old?' data-old="'+esc(old)+'"':'')+'><b class="svft">'+(old?'Editar servicio':'Crear servicio nuevo')+'</b>'+
+ '<label class="note" for="'+pre+'n">Nombre</label><input class="inp" id="'+pre+'n" value="'+esc(nom||'')+'" placeholder="Ej.: Laminado de cejas" autocomplete="off">'+
+ '<div class="svfr"><div><label class="note" for="'+pre+'p">Precio</label><input class="inp" id="'+pre+'p" inputmode="numeric" placeholder="$0" value="'+(pr?money(pr):'')+'"></div>'+
+ (old?'':'<div><label class="note" for="'+pre+'d">Duración</label><select class="inp" id="'+pre+'d">'+DURS.map(function(m){return '<option value="'+m+'"'+(m===(dur||60)?' selected':'')+'>'+dtl(m)+'</option>'}).join('')+'</select></div>')+'</div>'+
+ '<p class="note svfv"></p><div class="row2"><button type="button" class="btn ghost sm" data-act="svcancel">Cancelar</button><button type="button" class="btn sm" data-act="svok">'+(old?'Guardar cambios':'Crear servicio')+'</button></div></div>'}
+document.addEventListener('input',function(e){var t=e.target;if(!t.closest||!t.closest('.svf'))return;var f=t.closest('.svf'),pre=f.getAttribute('data-pre');
+ if(t.id===pre+'p'){var n=parseInt(t.value.replace(/\D/g,''))||0;t.value=n?money(n):''}
+ var full=svCompone($('#'+pre+'n').value,parseInt(($('#'+pre+'p').value||'').replace(/\D/g,''))||0),v=f.querySelector('.svfv');if(v)v.textContent=full?'Quedará así: '+full:''});
+function svGuardar(f){var pre=f.getAttribute('data-pre'),old=f.getAttribute('data-old'),base=($('#'+pre+'n').value||'').trim(),pr=parseInt(($('#'+pre+'p').value||'').replace(/\D/g,''))||0,full=svCompone(base,pr);
+ if(base.length<2){toast('Escribe el nombre del servicio');return null}
+ if(svExiste(full,old)){toast('Ese servicio ya existe');return null}
+ if(old){if(full===old)return full;var s=SERV.filter(function(x){return x.n===old})[0];if(!s)return null;s.n=full;s.pr=pr;delete SVKNOWN[old];SVKNOWN[full]=1;
+  Object.keys(DUR).forEach(function(w){if(DUR[w][old]!=null){DUR[w][full]=DUR[w][old];delete DUR[w][old]}});
+  Object.keys(SVOFF).forEach(function(w){var i=SVOFF[w].indexOf(old);if(i>-1)SVOFF[w][i]=full});
+  APPS.forEach(function(a){if(a.sv===old&&a.d>=TODAY_ISO){a.sv=full;a.pr=pr}});
+  if(TOK)apiT({accion:'editarServicio',viejo:old,nuevo:full}).then(function(r){if(!r.ok)toast('No se pudo cambiar el servicio en el Excel: '+(r.error||''))}).catch(function(){toast('Sin conexión: el cambio del servicio no llegó al Excel')});
+  vigilarCambio();if(TOK)setTimeout(encolar,0);toast('Servicio actualizado ✓');return full}
+ var d=+(($('#'+pre+'d')||{}).value)||60;SERV.push({n:full,pr:pr,d:d});Object.keys(DUR).forEach(function(w){DUR[w][full]=d});
+ if(TOK)setTimeout(encolar,0);toast('Servicio creado ✓');return full}
+
+/* Agendar / Editar cita: lista de servicios solo con los activos del trabajador y opción de crear */
+var _gLista12=gLista;gLista=function(id){_gLista12(id);if(id!=='gs')return;var box=$('#gsl');if(!box)return;
+ box.querySelectorAll('[data-gsv]').forEach(function(b){var n=b.getAttribute('data-gsv');if(n&&!svActivo(G.w,n)&&n!==G.sv)b.remove()});
+ if(isAdmin()){var q=($('#gs')||{}).value||'';box.insertAdjacentHTML('beforeend','<button type="button" class="nw" data-gsvnew="1">+ Crear servicio'+(q.trim()?' «'+esc(q.trim())+'»':' nuevo')+'</button>')}};
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-gsvnew]');if(!b)return;e.stopPropagation();var q=(($('#gs')||{}).value||'').trim();gCerrarListas();
+ var w=$('#gsw');if(!w)return;var old=$('#gsvmk');if(old)old.remove();w.insertAdjacentHTML('beforeend','<div id="gsvmk">'+svForm('aq',svBase(q),precioDe(q)&&/\d/.test(q)?precioDe(q):0,60)+'</div>');var n=$('#aqn');if(n)n.focus()},true);
+
+/* tabla de Agenda: mismo filtro y opción de crear */
+var _ddLista12=ddLista;ddLista=function(){_ddLista12();var p=$('#ddp');if(!p||p.getAttribute('data-k')!=='sv')return;var a=find(+p.getAttribute('data-v'));if(!a)return;var l=p.querySelector('.ddl');
+ l.querySelectorAll('[data-act="ddpick"]').forEach(function(b){var n=b.getAttribute('data-x');if(!svActivo(a.w,n)&&n!==a.sv)b.remove()});
+ if(isAdmin()){var q=p.querySelector('.ddq').value.trim();l.insertAdjacentHTML('beforeend','<button type="button" class="nw" data-act="ddsvnew">+ Crear servicio'+(q?' «'+esc(q)+'»':' nuevo')+'</button>')}};
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-act="ddsvnew"]');if(!b)return;e.stopPropagation();var p=$('#ddp');if(!p)return;var q=p.querySelector('.ddq').value.trim();
+ p.querySelector('.ddl').innerHTML=svForm('dq',svBase(q),0,60);var n=$('#dqn');if(n)n.focus()},true);
+
+/* guardar / cancelar el formulario donde esté */
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-act="svok"],[data-act="svcancel"]');if(!b)return;e.stopPropagation();var f=b.closest('.svf');if(!f)return;var pre=f.getAttribute('data-pre');
+ if(b.getAttribute('data-act')==='svcancel'){if(pre==='aq'){var m=$('#gsvmk');if(m)m.remove()}else if(pre==='dq'){ddCerrar()}else closeOver();return}
+ var full=svGuardar(f);if(!full)return;
+ if(pre==='aq'){var m2=$('#gsvmk');if(m2)m2.remove();G.sv=full;G.dur=durDe2(G.w,full);S.dirty=true;var gs=$('#gs');if(gs)gs.value=full;gPintar()}
+ else if(pre==='dq'){var p=$('#ddp'),a=p&&find(+p.getAttribute('data-v'));ddCerrar();if(a){var s=SERV.filter(function(z){return z.n===full})[0];a.sv=full;a.pr=s?s.pr:0;a.dur=durDe2(a.w,full);ddCambio(a,'Servicio creado y guardado en la cita')}}
+ else{closeOver();render(true)}},true);
+
+/* Equipo: crear servicio, activar/desactivar por trabajador y editar nombre o precio */
+var _viewTeam12=viewTeam;viewTeam=function(){var h=_viewTeam12.apply(this,arguments);if(S.teamW)return h;
+ return h.replace('data-act="newuser" style="margin-bottom:10px">+ Crear usuario</button>','data-act="newuser" style="margin-bottom:10px">+ Crear usuario</button><button class="btn full ghost" data-act="svnuevo" style="margin-bottom:10px">+ Crear servicio</button>')};
+var _viewSched12=viewSched;viewSched=function(n,adm){var h=_viewSched12.apply(this,arguments);if(!adm)return h;
+ h=h.replace('<h4>Duración de cada servicio</h4><p class="note" style="margin:0 0 8px">Con esto la agenda calcula cuándo termina cada cita y cuándo queda libre la siguiente.</p>',
+  '<div class="svhd"><h4>Servicios y duración</h4><button type="button" class="btn sm ghost" data-act="svnuevo">+ Crear servicio</button></div><p class="note" style="margin:0 0 8px">Marca los servicios que hace '+esc(n)+'. Toca el nombre de un servicio para cambiarle el nombre o el precio. La duración sirve para saber cuándo termina cada cita.</p>');
+ return h.replace(/<div class="sch" style="grid-template-columns:1fr 120px"><span style="font-size:14px">([^<]*)<\/span><select class="inp dsel" data-w="([^"]*)" data-s="(\d+)"/g,function(x,nom,w,i){var s=SERV[+i],on=s&&svActivo(n,s.n);
+  return '<div class="sch svrow'+(on?'':' off')+'" style="grid-template-columns:auto 1fr 112px"><label class="chk"><input type="checkbox" class="svon" data-w="'+w+'" data-s="'+i+'"'+(on?' checked':'')+' aria-label="'+nom+' activo"></label><button type="button" class="svname" data-act="svedit" data-s="'+i+'">'+nom+'<i>✎</i></button><select class="inp dsel" data-w="'+w+'" data-s="'+i+'"'})};
+document.addEventListener('change',function(e){var t=e.target;if(!t.classList||!t.classList.contains('svon'))return;var w=t.getAttribute('data-w'),s=SERV[+t.getAttribute('data-s')];if(!s)return;var l=SVOFF[w]=SVOFF[w]||[],i=l.indexOf(s.n);
+ if(t.checked){if(i>-1)l.splice(i,1)}else if(i<0)l.push(s.n);var row=t.closest('.svrow');if(row)row.classList.toggle('off',!t.checked);toast(t.checked?s.n+': activo para '+w:s.n+': ya no le aparece a '+w);if(TOK)setTimeout(encolar,0)});
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-act="svnuevo"],[data-act="svedit"]');if(!b)return;e.stopPropagation();
+ if(b.getAttribute('data-act')==='svnuevo'){modal('<div id="svmod">'+svForm('mq','',0,60)+'</div>')}
+ else{var s=SERV[+b.getAttribute('data-s')];if(!s)return;modal('<div id="svmod">'+svForm('mq',svBase(s.n),s.pr||precioDe(s.n),0,s.n)+'</div>')}
+ var n=$('#mqn');if(n)setTimeout(function(){n.focus()},250)},true);
 
 /* inicio */
 tick();festivos(TODAY.getFullYear());festivos(TODAY.getFullYear()+1);
@@ -2252,5 +2319,14 @@ span.cfs{padding:5px 12px!important}
 .gtl .gtn{margin:6px 8px 4px;font-size:12.5px}
 .tlw.multi.fit{overflow:visible!important}.tlw.multi.fit .tlin{min-width:0!important}.tlw.multi.fit .tchs{position:sticky!important;top:calc(var(--stk,0px) - 4px)!important;transform:none!important;z-index:7;background:var(--surface);box-shadow:0 8px 12px -10px rgba(0,0,0,.45)}.desk .tlw.multi.fit .tchs{top:calc(var(--stk,0px) - 10px)!important}.tlw.multi.fit .tch{min-width:0}.tlw.multi.fit .tch b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @container (max-width:130px){.card.ev{padding-left:9px;padding-right:6px}.card.ev .t1{font-size:12.5px;align-items:flex-start}.card.ev .t1 em{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.15}.card.ev .t2{font-size:11px}.card.ev .ic svg{display:none!important}.card.ev .rmi{width:24px;height:24px}.card.ev .rmi svg{width:13px;height:13px}}
+.svf{display:grid;gap:6px;padding:10px;margin-top:6px;border-radius:14px;border:1px solid color-mix(in srgb,var(--brand) 40%,var(--line));background:color-mix(in srgb,var(--brand) 6%,var(--surface))}
+.svf .svft{font-size:14px}.svf .note{margin:0}.svf .svfr{display:grid;grid-template-columns:1fr 1fr;gap:8px}.svf .svfv{color:var(--brand);min-height:16px}
+.ddp .svf{margin:0}
+#svmod .svf{border:0;background:none;padding:0}#svmod .svft{font-family:var(--display);font-size:24px}
+.svhd{display:flex;align-items:center;justify-content:space-between;gap:10px}.svhd h4{margin-bottom:6px}
+.svrow .chk{display:flex;align-items:center}.svrow .chk input{width:20px;height:20px}
+.svname{border:0;background:none;color:var(--ink);font:inherit;font-size:14px;text-align:left;padding:6px 4px;border-radius:8px;cursor:pointer;display:flex;align-items:center;gap:6px;min-width:0}
+.svname i{font-style:normal;font-size:12px;color:var(--muted);opacity:.7}.svname:hover{background:color-mix(in srgb,var(--brand) 8%,transparent)}
+.svrow.off .svname{opacity:.45;text-decoration:line-through}.svrow.off .dsel{opacity:.4}
 </style>
 </body></html>
