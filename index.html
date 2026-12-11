@@ -1588,7 +1588,8 @@ var _render9=render;render=function(){var r=_render9.apply(this,arguments);tchsF
 /* ===== 10 dic 10:10 pm: nombres de las columnas dentro de la barra fija (sin movimiento) ===== */
 tchsFijar=function(){};
 var _viewHoy10=viewHoy;viewHoy=function(){var h=_viewHoy10.apply(this,arguments),m=/<div class="tchs">([\s\S]*?)<\/div><div class="tlg"/.exec(h);if(!m||h.indexOf('<div class="dtop">')<0)return h;
- var cols=(/<div class="tlin" style="--cols:(\d+)">/.exec(h)||[])[1]||1;h=h.replace(m[0],'<div class="tlg"');
+ var cols=(/<div class="tlin" style="--cols:(\d+)">/.exec(h)||[])[1]||1,mn=$('#main'),anch=mn?mn.clientWidth-(S.desk?60:52):340;
+ if(56+cols*(S.desk?170:90)<=anch)return h.replace('<div class="tlw multi">','<div class="tlw multi fit">');h=h.replace(m[0],'<div class="tlg"');
  var i=h.indexOf('<div class="mini">',h.indexOf('<div class="dtop">')),j=h.indexOf('</div>',i)+6;
  return h.slice(0,j)+'<div class="tchw"><div class="tlin tlhd" style="--cols:'+cols+'"><div class="tchs">'+m[1]+'</div></div></div>'+h.slice(j)};
 function tchAjustar(){var w=document.querySelector('.tlw.multi'),c=document.querySelector('.tchw');if(!w||!c)return;c.style.margin='2px 0 -10px';c.style.padding='0';var a=w.getBoundingClientRect(),b=c.getBoundingClientRect();c.style.marginLeft=(a.left-b.left)+'px';c.style.width=a.width+'px';var t1=w.querySelector('.tlin'),t2=c.querySelector('.tlin');if(t1&&t2){t2.style.minWidth='0';t2.style.width=t1.offsetWidth+'px'}tchSync()}
@@ -1601,8 +1602,9 @@ var _render10=render;render=function(){var r=_render10.apply(this,arguments);tch
 gHoraLista=function(){var i=$('#gt'),bx=$('#gtl');if(!i||!bx)return;var q=i.value.trim(),l=horasLista(q).slice(0,200);
  function inf(t){return G.st==='No disponible'?{k:'ok'}:slotInfo(G.w,G.d,t,G.dur)}
  var items=l.map(function(t){return {t:t,i:inf(t)}}),solo=!q;
- if(solo)items=items.filter(function(x){return x.i.k==='ok'});
- var nota=solo?(items.length?'<p class="note gtn">Horas libres de '+esc(G.w)+'. Escribe otra hora si la necesitas.</p>':'<p class="note gtn">No quedan horas libres este día. Escribe la hora si igual quieres agendar.</p>'):'';
+ var pasadas=false;if(solo){var lib=items.filter(function(x){return x.i.k==='ok'});
+  if(!lib.length){var sc=effSched(G.w,G.d);lib=items.filter(function(x){if(x.i.k!=='past'||!sc.on||x.t<sc.from||x.t+G.dur>sc.to)return false;if((BRK[G.w]||[]).some(function(b){return x.t<b.to&&b.from<x.t+G.dur}))return false;return !overl(G.w,G.d,x.t,G.dur,G.edit||-1)});pasadas=lib.length>0}items=lib}
+ var nota=solo?(items.length?(pasadas?'<p class="note gtn">Las horas libres de hoy ya pasaron. Puedes registrarla igual o escribir otra hora.</p>':'<p class="note gtn">Horas libres de '+esc(G.w)+'. Escribe otra hora si la necesitas.</p>'):'<p class="note gtn">'+esc(G.w)+' no tiene horas libres este día. Escribe la hora si igual quieres agendar.</p>'):'';
  bx.innerHTML=nota+items.map(function(x){var k=x.i.k,c=k==='ok'?'':(k==='past'?' pas':' ocu');return '<button type="button" class="'+c.trim()+(G.t===x.t?' on':'')+'" data-gtv="'+x.t+'"><span>'+tl(x.t)+'</span><small>'+(k==='ok'?'libre':k==='past'?'ya pasó':k==='brk'?'descanso':k==='out'?'fuera de horario':'ocupada')+'</small></button>'}).join('')+(!solo&&!items.length?'<p class="note gtn">Escribe la hora, por ejemplo 240</p>':'');
  bx.hidden=false;if(solo){var on=bx.querySelector('.on');if(on)bx.scrollTop=on.offsetTop-bx.clientHeight/2+20;else bx.scrollTop=0}};
 
@@ -2248,5 +2250,7 @@ span.cfs{padding:5px 12px!important}
 .tlw.multi .tchs{position:relative!important;top:auto!important;z-index:7;will-change:transform}.tlw.multi .tchs.flota{box-shadow:0 8px 14px -10px rgba(0,0,0,.55)}
 .tchw{overflow:hidden;margin:2px -12px -10px;padding:0 2px;border-top:1px solid var(--line)}.tchw .tlin{min-width:calc(56px + var(--cols) * 150px)}.desk .tchw .tlin{min-width:calc(56px + var(--cols) * 190px)}.desk .tchw{margin:4px -22px -12px;padding:0 2px}.tchw .tchs{position:relative!important;transform:none!important;box-shadow:none!important}
 .gtl .gtn{margin:6px 8px 4px;font-size:12.5px}
+.tlw.multi.fit{overflow:visible!important}.tlw.multi.fit .tlin{min-width:0!important}.tlw.multi.fit .tchs{position:sticky!important;top:calc(var(--stk,0px) - 4px)!important;transform:none!important;z-index:7;background:var(--surface);box-shadow:0 8px 12px -10px rgba(0,0,0,.45)}.desk .tlw.multi.fit .tchs{top:calc(var(--stk,0px) - 10px)!important}.tlw.multi.fit .tch{min-width:0}.tlw.multi.fit .tch b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@container (max-width:130px){.card.ev{padding-left:9px;padding-right:6px}.card.ev .t1{font-size:12.5px;align-items:flex-start}.card.ev .t1 em{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.15}.card.ev .t2{font-size:11px}.card.ev .ic svg{display:none!important}.card.ev .rmi{width:24px;height:24px}.card.ev .rmi svg{width:13px;height:13px}}
 </style>
 </body></html>
