@@ -1829,6 +1829,25 @@ var _render16=render;render=function(){var r=_render16.apply(this,arguments);if(
 SNAPA=null;
 
 window.addEventListener('click',function(){vigilarCambio()},true);window.addEventListener('change',function(){vigilarCambio()},true);window.addEventListener('input',function(e){if(e.target&&e.target.closest&&e.target.closest('#main'))vigilarCambio()},true);
+/* ===== 10 dic 11:45 pm: en la ficha de la cita, tocar el estado para cambiarlo ahí mismo ===== */
+var _verCita17=verCita;verCita=function(id){_verCita17(id);var a=find(id),p=document.querySelector('#over .sheet.vista .vtt .stp');if(!a||!p)return;
+ if(!mine(a))return;p.setAttribute('data-act','vst');p.setAttribute('data-v',a.id);p.setAttribute('role','button');p.setAttribute('tabindex','0');p.setAttribute('aria-label','Cambiar estado: '+a.st)};
+sheet=verCita;
+function vstCerrar(){var x=$('#vstp');if(x)x.remove()}
+document.addEventListener('click',function(e){var t=e.target;if(!t.closest)return;var b=t.closest('[data-act="vst"]');
+ if(b){e.stopPropagation();if($('#vstp')){vstCerrar();return}var a=find(+b.getAttribute('data-v'));if(!a)return;
+  var l=ESTADOS.concat(['No disponible']).filter(function(s){return s!=='No disponible'||!a.cl});
+  var p=document.createElement('div');p.id='vstp';p.className='ddp nos vstp';p.setAttribute('data-v',a.id);
+  p.innerHTML='<div class="ddl">'+l.map(function(s){return '<button type="button" class="'+(s===a.st?'on':'')+'" data-act="vstpick" data-x="'+esc(s)+'"><span><i class="dt" style="background:'+(STC[s]||'var(--muted)')+'"></i>'+esc(s)+'</span></button>'}).join('')+'</div>';
+  document.body.appendChild(p);var r=b.getBoundingClientRect(),W2=Math.min(260,window.innerWidth-16);p.style.width=W2+'px';p.style.left=Math.max(8,Math.min(r.left,window.innerWidth-W2-8))+'px';
+  var abajo=window.innerHeight-r.bottom;if(abajo<330&&r.top>abajo)p.style.bottom=(window.innerHeight-r.top+6)+'px';else p.style.top=(r.bottom+6)+'px';return}
+ var k=t.closest('[data-act="vstpick"]');
+ if(k){e.stopPropagation();var pp=$('#vstp'),a2=pp&&find(+pp.getAttribute('data-v')),v=k.getAttribute('data-x');vstCerrar();if(!a2||v===a2.st)return;
+  var ok=puedeEst(a2,v);if(ok!==true){toast(ok);return}
+  a2.st=v;if(v==='Confirmado'&&!a2.cf)a2.cf='Confirmó';vigilarCambio();render(true);verCita(a2.id);toast('Estado guardado: '+v);if(TOK)setTimeout(encolar,0);return}
+ if($('#vstp')&&!t.closest('#vstp')){vstCerrar();e.stopPropagation()}},true);
+var _closeOver17=closeOver;closeOver=function(){vstCerrar();return _closeOver17.apply(this,arguments)};
+
 /* inicio */
 tick();festivos(TODAY.getFullYear());festivos(TODAY.getFullYear()+1);
 if(window.innerWidth>=900)setView(true);
@@ -2501,5 +2520,6 @@ span.cfs{padding:5px 12px!important}
 .agt tr.uantes td{background:color-mix(in srgb,var(--brand) 10%,var(--surface))!important}
 .ubadge.ut{position:static;display:inline-block;margin:0 6px 4px 0;font-size:10.5px}
 #main.cfgglow{animation:cfgf 1.8s ease}@keyframes cfgf{0%,100%{box-shadow:inset 0 0 0 0 transparent}25%,60%{box-shadow:inset 0 0 0 3px color-mix(in srgb,var(--brand) 70%,transparent),inset 0 0 40px color-mix(in srgb,var(--brand) 18%,transparent)}}
+.vista .vtt .stp[data-act="vst"]{cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .12s,filter .15s}.vista .vtt .stp[data-act="vst"]:active{transform:scale(.95)}.vista .vtt .stp[data-act="vst"]:hover{filter:brightness(1.12)}.vstp{z-index:400!important}
 </style>
 </body></html>
