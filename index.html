@@ -1850,7 +1850,7 @@ document.addEventListener('click',function(e){var t=e.target;if(!t.closest)retur
  if($('#vstp')&&!t.closest('#vstp')){vstCerrar();e.stopPropagation()}},true);
 var _closeOver17=closeOver;closeOver=function(){vstCerrar();return _closeOver17.apply(this,arguments)};
 
-var APPV='51';var _viewAvisos41=viewAvisos;viewAvisos=function(){return _viewAvisos41.apply(this,arguments)+'<p class="note" style="text-align:center;margin:18px 0 0;opacity:.6">Versión de la app: '+APPV+'</p>'};
+var APPV='52';var _viewAvisos41=viewAvisos;viewAvisos=function(){return _viewAvisos41.apply(this,arguments)+'<p class="note" style="text-align:center;margin:18px 0 0;opacity:.6">Versión de la app: '+APPV+'</p>'};
 /* ===== 13 dic: pestaña Clientes (base de datos, cumpleaños, top 10, descarga); crear cliente con solo el nombre ===== */
 ICON.clientes='<svg viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.3"/><path d="M3 19.5a6 6 0 0 1 12 0"/><circle cx="17" cy="9.5" r="2.5"/><path d="M15.5 14.2A5 5 0 0 1 21 19"/></svg>';
 var _tabList18=tabList;tabList=function(){var l=_tabList18();if(isAdmin()){var i=-1;l.forEach(function(t,k){if(t[0]==='equipo')i=k});l.splice(i+1,0,['clientes','Clientes'])}return l};
@@ -2205,24 +2205,26 @@ window.addEventListener('resize',function(){var c=$('#agth');if(c)c._src=null});
 
 /* ===== 13 dic (lote 26): chat de contabilidad con IA en Informe ===== */
 S.chat=null;S.chatTxt='';S.chatPadre=null;
-function chatCargar(){if(!TOK||!isAdmin())return;S.chat=S.chat||{msgs:[],llave:true,cargando:true};S.chat.cargando=true;
+function chatOk(){return isAdmin()||['anyi silva','lorena'].indexOf(nrm(S.user||''))>=0}
+function chatCargar(){if(!TOK||!chatOk())return;S.chat=S.chat||{msgs:[],llave:true,cargando:true};S.chat.cargando=true;
  apiT({accion:'chatLista'}).then(function(r){S.chat.cargando=false;if(r.ok){S.chat.msgs=r.mensajes||[];S.chat.llave=!!r.llave}else S.chat.err=r.error||'No se pudo cargar';chatPintar()}).catch(function(){S.chat.cargando=false;S.chat.err='Sin conexión';chatPintar()})}
 function chatHora(f){if(!f)return '';var d=f.slice(0,10),h=f.slice(11,16),hh=+h.slice(0,2),mm=h.slice(3);var t=((hh%12)||12)+':'+mm+' '+(hh<12?'am':'pm');return (d===TODAY_ISO?'Hoy':dlong(d))+' · '+t}
 function chatReg(g){return '<li'+(g.borrado?' class="ccdel"':'')+'><span class="cct '+(g.borrado?'del':(g.tipo==='Ingreso'?'in':'eg'))+'">'+(g.borrado?'Eliminado':esc(g.tipo))+'</span><b>'+esc(String(g.concepto||'').trim())+'</b><span>'+money(g.precio)+' · '+esc(g.medio)+' · '+esc(dlong(g.fecha))+'</span><small>'+esc(String(g.hoja||'').trim())+'</small></li>'}
 function chatMsgHtml(m){var cls=m.estado||'pendiente',h='<div class="ccm '+cls+'" data-id="'+esc(m.id)+'">';
- h+='<div class="ccyo"><div class="ccb">'+esc(m.texto).replace(/\n/g,'<br>')+'</div><small>'+esc(chatHora(m.fecha))+(m.padre?' · respuesta':'')+'</small></div>';
+ h+='<div class="ccyo"><div class="ccb">'+esc(m.texto).replace(/\n/g,'<br>')+'</div><small>'+(m.u&&m.u!=='admin'?esc(m.u)+' · ':'')+esc(chatHora(m.fecha))+(m.padre?' · respuesta':'')+'</small></div>';
  var ia='';
  if(cls==='pendiente')ia='<div class="ccb"><span class="ccdots"><i></i><i></i><i></i></span> Anotando en el Excel…</div>';
  else if(cls==='procesado'||cls==='corregido'||cls==='eliminado'){var vivos=(m.regs||[]).some(function(g){return !g.borrado});ia='<div class="ccb">'+(m.regs&&m.regs.length?'<span class="ccok">✓</span> '+esc(m.resp||'Anotado')+'<ul class="ccregs">'+m.regs.map(chatReg).join('')+'</ul>'+(cls==='procesado'&&vivos?'<button type="button" class="cclink" data-act="ccdesh" data-v="'+esc(m.id)+'">Deshacer</button>':''):esc(m.resp||'Listo'))+(cls==='corregido'?'<div class="ccmut cctag">Se corrigió más abajo</div>':cls==='eliminado'?'<div class="ccmut cctag">Lo eliminaste del Excel</div>':'')+'</div>'}
  else if(cls==='duda')ia='<div class="ccb"><b class="ccq">Tengo una duda</b> '+esc(m.resp)+'<div><button type="button" class="btn sm" data-act="ccresp" data-v="'+esc(m.id)+'">Responder</button></div></div>';
  else if(cls==='respondido')ia='<div class="ccb">'+esc(m.resp)+' <small class="ccmut">(ya respondida)</small></div>';
- else if(cls==='error')ia='<div class="ccb"><b class="ccerr">No se pudo anotar.</b> '+(/429|quota|RESOURCE_EXHAUSTED/i.test(m.resp)?'Se acabó el cupo gratis de la IA por hoy. Espera hasta mañana o toca <b>Cambiar llave</b> (arriba) y pon una llave de otro proyecto.':esc(m.resp))+'<div><button type="button" class="btn sm ghost" data-act="ccretry" data-v="'+esc(m.id)+'">Intentar otra vez</button></div></div>';
+ else if(cls==='error')ia='<div class="ccb"><b class="ccerr">No se pudo anotar.</b> '+(/429|quota|RESOURCE_EXHAUSTED/i.test(m.resp)?'Se acabó el cupo gratis de la IA por hoy. Espera hasta mañana'+(isAdmin()?' o toca <b>Cambiar llave</b> (arriba) y pon una llave de otro proyecto.':' o pídele al administrador que cambie la llave.'):esc(m.resp))+'<div><button type="button" class="btn sm ghost" data-act="ccretry" data-v="'+esc(m.id)+'">Intentar otra vez</button></div></div>';
  else if(cls==='deshecho')ia='<div class="ccb ccmut">Deshecho: se quitó del Excel.</div>';
  return h+'<div class="ccia"><span class="ccav" aria-hidden="true">IA</span>'+ia+'</div></div>'}
-function chatHtml(){if(!isAdmin())return '';if(!S.chat)setTimeout(chatCargar,0);var c=S.chat||{msgs:[],cargando:true,llave:true};
+function chatHtml(){if(!chatOk())return '';if(!S.chat)setTimeout(chatCargar,0);var c=S.chat||{msgs:[],cargando:true,llave:true};
  var h='<div class="panel cchat" id="cchat"><div class="cchd"><div><b>Contabilidad con IA</b><small>Escribe ingresos o egresos como en el grupo de WhatsApp. La IA los anota en el Excel de contabilidad y te pregunta si algo no le queda claro. También puedes pedirle que elimine o corrija algo que ya anotó.</small></div>';
- var pend=c.msgs.filter(function(m){return m.estado==='pendiente'||m.estado==='duda'||m.estado==='error'}).length;h+='<div class="cchr">'+(pend?'<span class="ccpend">'+pend+' por revisar</span>':'')+(c.llave&&!c.cargando?'<button type="button" class="cclink" data-act="cckeyx">'+(S.chatCambiar?'Cancelar':'Cambiar llave')+'</button>':'')+'</div></div>';
- if((!c.llave||S.chatCambiar)&&!c.cargando){h+='<div class="cckey"><b>'+(c.llave?'Cambiar la llave de la IA':'Conecta la IA (gratis)')+'</b>'+(c.llave?'<p class="ccmut" style="margin:4px 0 0">Si se acabó el cupo del día, crea la llave en un <b>proyecto nuevo</b> (con otra llave del mismo proyecto el cupo sigue gastado).</p>':'')+'<ol><li>Abre <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> con tu cuenta de Google.</li><li>Toca <b>Create API key</b> y copia la llave.</li><li>Pégala aquí y toca Conectar.</li></ol><div class="ccrow"><input class="inp" id="cckey" type="password" autocomplete="off" placeholder="Pega aquí la llave de Gemini"><button type="button" class="btn sm" data-act="cckey">Conectar</button></div><small class="ccmut">La llave se guarda solo en tu servidor de Google, no en la app.</small></div>'}
+ var pend=c.msgs.filter(function(m){return m.estado==='pendiente'||m.estado==='duda'||m.estado==='error'}).length;h+='<div class="cchr">'+(pend?'<span class="ccpend">'+pend+' por revisar</span>':'')+(isAdmin()&&c.llave&&!c.cargando?'<button type="button" class="cclink" data-act="cckeyx">'+(S.chatCambiar?'Cancelar':'Cambiar llave')+'</button>':'')+'</div></div>';
+ if(!isAdmin()&&!c.llave&&!c.cargando)h+='<div class="cckey">La IA todavía no está conectada. El administrador debe poner la llave de Gemini.</div>';
+ if(isAdmin()&&(!c.llave||S.chatCambiar)&&!c.cargando){h+='<div class="cckey"><b>'+(c.llave?'Cambiar la llave de la IA':'Conecta la IA (gratis)')+'</b>'+(c.llave?'<p class="ccmut" style="margin:4px 0 0">Si se acabó el cupo del día, crea la llave en un <b>proyecto nuevo</b> (con otra llave del mismo proyecto el cupo sigue gastado).</p>':'')+'<ol><li>Abre <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> con tu cuenta de Google.</li><li>Toca <b>Create API key</b> y copia la llave.</li><li>Pégala aquí y toca Conectar.</li></ol><div class="ccrow"><input class="inp" id="cckey" type="password" autocomplete="off" placeholder="Pega aquí la llave de Gemini"><button type="button" class="btn sm" data-act="cckey">Conectar</button></div><small class="ccmut">La llave se guarda solo en tu servidor de Google, no en la app.</small></div>'}
  h+='<div class="ccl" id="ccl">';
  if(c.cargando&&!c.msgs.length)h+='<div class="ccvac">Cargando mensajes…</div>';
  else if(!c.msgs.length)h+='<div class="ccvac">Aún no hay mensajes. Prueba con algo como <i>“$90.000 publicidad sábado 12 dic”</i>.</div>';
@@ -2230,12 +2232,12 @@ function chatHtml(){if(!isAdmin())return '';if(!S.chat)setTimeout(chatCargar,0);
  h+='</div>';
  var pm=S.chatPadre&&c.msgs.filter(function(m){return m.id===S.chatPadre})[0];
  if(pm)h+='<div class="ccrep">Respondiendo a: <i>'+esc(pm.resp).slice(0,120)+'</i><button type="button" class="cclink" data-act="ccrespx">Cancelar</button></div>';
- h+='<div class="ccin"><textarea class="inp" id="cctx" rows="1" placeholder="'+(pm?'Escribe tu respuesta…':'Ej: $250.000 pago de clases de Luis · o: corrige la última, eran 200 mil')+'">'+esc(S.chatTxt)+'</textarea><button type="button" class="ccsend" data-act="ccsend" aria-label="Enviar"'+(c.enviando?' disabled':'')+'><svg viewBox="0 0 24 24"><path d="M4 12l16-8-6 16-2.5-6.5z"/></svg></button></div>';
+ h+='<div class="ccin"><textarea class="inp" id="cctx" rows="1" placeholder="'+(pm?'Escribe tu respuesta…':'Ej: $250.000 pago de clases de Luis')+'">'+esc(S.chatTxt)+'</textarea><button type="button" class="ccsend" data-act="ccsend" aria-label="Enviar"'+(c.enviando?' disabled':'')+'><svg viewBox="0 0 24 24"><path d="M4 12l16-8-6 16-2.5-6.5z"/></svg></button></div>';
  return h+'</div>'}
 function chatPintar(){var el=$('#cchat');if(!el)return;var l=$('#ccl'),abajo=!l||(l.scrollHeight-l.scrollTop-l.clientHeight<60),foco=document.activeElement&&document.activeElement.id==='cctx';
  el.outerHTML=chatHtml();l=$('#ccl');if(l&&abajo)l.scrollTop=l.scrollHeight;if(foco){var t=$('#cctx');if(t){t.focus();t.setSelectionRange(t.value.length,t.value.length)}}chatAuto()}
 function chatAuto(){var t=$('#cctx');if(!t)return;t.style.height='auto';t.style.height=Math.min(140,t.scrollHeight)+'px'}
-var _viewInforme26=viewInforme;viewInforme=function(){var h=_viewInforme26.apply(this,arguments);return isAdmin()?h+chatHtml():h};
+var _viewInforme26=viewInforme;viewInforme=function(){var h=_viewInforme26.apply(this,arguments);return chatOk()?h+chatHtml():h};
 var _render26=render;render=function(){var r=_render26.apply(this,arguments);var l=$('#ccl');if(l&&!l._ini){l._ini=1;l.scrollTop=l.scrollHeight}chatAuto();return r};
 function chatEnviar(){var t=$('#cctx'),txt=String(t?t.value:S.chatTxt).trim();if(!txt||!S.chat||S.chat.enviando)return;
  var padre=S.chatPadre;S.chat.enviando=true;S.chatTxt='';S.chatPadre=null;
