@@ -513,7 +513,7 @@ function render(keep){if(!S.user){loginView();return}
  if(!$('#main'))shell();
  $('#sub').textContent=subText();$('#who').textContent=S.user;tabsHtml();
  var m=$('#main'),sc=m.scrollTop;
- m.innerHTML=S.tab==='nueva'?'<div class="npanel"><div class="nhead"><button data-act="nback" aria-label="Volver">‹</button><span>Volver a '+({hoy:'Hoy',agenda:'Agenda'}[S.back]||'Hoy')+'</span></div>'+viewNueva()+'</div>':({hoy:viewHoy,agenda:viewAgenda,informe:viewInforme,avisos:viewAvisos,equipo:viewTeam,horario:function(){return viewSched(S.user,false)},clientes:function(){return viewClientes()}})[S.tab]();
+ m.innerHTML=S.tab==='nueva'?'<div class="npanel"><div class="nhead"><button data-act="nback" aria-label="Volver">‹</button><span>Volver a '+({hoy:'Citas',agenda:'Agenda'}[S.back]||'Citas')+'</span></div>'+viewNueva()+'</div>':({hoy:viewHoy,agenda:viewAgenda,informe:viewInforme,avisos:viewAvisos,equipo:viewTeam,horario:function(){return viewSched(S.user,false)},clientes:function(){return viewClientes()}})[S.tab]();
  if(S.tab==='nueva')updForm();
  if(S.tab==='hoy'||S.tab==='agenda'){updSearch();try{clrSync($('#sq'))}catch(x){}}
  if(typeof fabUpd==='function')fabUpd();if(typeof temaIcon==='function')temaIcon();
@@ -1671,7 +1671,7 @@ var _viewSched12=viewSched;viewSched=function(n,adm){var h=_viewSched12.apply(th
  return h.replace(/<div class="sch" style="grid-template-columns:1fr 120px"><span style="font-size:14px">([^<]*)<\/span><select class="inp dsel" data-w="([^"]*)" data-s="(\d+)"/g,function(x,nom,w,i){var s=SERV[+i],on=s&&svActivo(n,s.n);
   return '<div class="sch svrow'+(on?'':' off')+'" style="grid-template-columns:auto 1fr 112px"><label class="chk"><input type="checkbox" class="svon" data-w="'+w+'" data-s="'+i+'"'+(on?' checked':'')+' aria-label="'+nom+' activo"></label><button type="button" class="svname" data-act="svedit" data-s="'+i+'">'+nom+'<i>✎</i></button><select class="inp dsel" data-w="'+w+'" data-s="'+i+'"'})};
 document.addEventListener('change',function(e){var t=e.target;if(!t.classList||!t.classList.contains('svon'))return;var w=t.getAttribute('data-w'),s=SERV[+t.getAttribute('data-s')];if(!s)return;var l=SVOFF[w]=SVOFF[w]||[],i=l.indexOf(s.n);
- if(t.checked){if(i>-1)l.splice(i,1)}else if(i<0)l.push(s.n);var row=t.closest('.svrow');if(row)row.classList.toggle('off',!t.checked);toast(t.checked?s.n+': activo para '+w:s.n+': ya no le aparece a '+w);if(TOK)setTimeout(encolar,0)});
+ if(t.checked){if(i>-1)l.splice(i,1)}else if(i<0)l.push(s.n);var row=t.closest('.svrow');if(row)row.classList.toggle('off',!t.checked);toast(isAdmin()?(t.checked?s.n+': activo para '+w:s.n+': ya no le aparece a '+w):(t.checked?s.n+': activo ✓':s.n+': ya no te aparece para agendar'));if(TOK)setTimeout(encolar,0)});
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-act="svnuevo"],[data-act="svedit"]');if(!b)return;e.stopPropagation();
  if(b.getAttribute('data-act')==='svnuevo'){modal('<div id="svmod">'+svForm('mq','',0,60)+'</div>')}
  else{var s=SERV[+b.getAttribute('data-s')];if(!s)return;modal('<div id="svmod">'+svForm('mq',svBase(s.n),s.pr||precioDe(s.n),0,s.n)+'</div>')}
@@ -1850,7 +1850,7 @@ document.addEventListener('click',function(e){var t=e.target;if(!t.closest)retur
  if($('#vstp')&&!t.closest('#vstp')){vstCerrar();e.stopPropagation()}},true);
 var _closeOver17=closeOver;closeOver=function(){vstCerrar();return _closeOver17.apply(this,arguments)};
 
-var APPV='47';var _viewAvisos41=viewAvisos;viewAvisos=function(){return _viewAvisos41.apply(this,arguments)+'<p class="note" style="text-align:center;margin:18px 0 0;opacity:.6">Versión de la app: '+APPV+'</p>'};
+var APPV='48';var _viewAvisos41=viewAvisos;viewAvisos=function(){return _viewAvisos41.apply(this,arguments)+'<p class="note" style="text-align:center;margin:18px 0 0;opacity:.6">Versión de la app: '+APPV+'</p>'};
 /* ===== 13 dic: pestaña Clientes (base de datos, cumpleaños, top 10, descarga); crear cliente con solo el nombre ===== */
 ICON.clientes='<svg viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.3"/><path d="M3 19.5a6 6 0 0 1 12 0"/><circle cx="17" cy="9.5" r="2.5"/><path d="M15.5 14.2A5 5 0 0 1 21 19"/></svg>';
 var _tabList18=tabList;tabList=function(){var l=_tabList18();if(isAdmin()){var i=-1;l.forEach(function(t,k){if(t[0]==='equipo')i=k});l.splice(i+1,0,['clientes','Clientes'])}return l};
@@ -1900,7 +1900,7 @@ document.addEventListener('input',function(e){if(e.target.classList&&e.target.cl
 
 function clForm(c){c=c||{};return '<div id="clmod"><b class="svft" style="font-family:var(--display);font-size:24px">'+(c.n?'Editar cliente':'Nuevo cliente')+'</b>'+
  '<label class="note" for="cfn">Nombre *</label><input class="inp" id="cfn" value="'+esc(c.n||'')+'" placeholder="Nombre y apellido" autocomplete="off">'+
- '<label class="note" for="cfc">Celular (opcional)</label><input class="inp" id="cfc" inputmode="tel" value="'+esc(c.c||'')+'" placeholder="3001234567">'+
+ '<label class="note" for="cfc">Celular o @usuario de WhatsApp (opcional)</label><input class="inp" id="cfc" inputmode="text" autocapitalize="off" value="'+esc(c.c||'')+'" placeholder="3001234567 o @usuario">'+
  '<label class="note" for="cfe">Correo (opcional)</label><input class="inp" id="cfe" inputmode="email" autocapitalize="off" value="'+esc(c.e||'')+'" placeholder="nombre@correo.com">'+
  '<span class="note">Cumpleaños (opcional)</span>'+cumpleHTML('cf',c.b)+(c.bt?'<p class="note" style="margin:0">En el Excel dice: «'+esc(c.bt)+'»</p>':'')+
  (c.v?'<p class="note" style="margin:6px 0 0">'+c.v+' cita'+(c.v===1?'':'s')+' atendida'+(c.v===1?'':'s')+' · '+money(c.p)+' pagado</p>':'')+
@@ -1973,6 +1973,204 @@ var _viewClientes21=viewClientes;viewClientes=function(){var h=_viewClientes21.a
  return h.replace(/class="clcu([^"]*)" data-act="cledit" data-i="(\d+)"/g,function(m,cl,i){return pend[i]?'class="clcu'+cl+' cumglow" data-act="cledit" data-i="'+i+'"':m})};
 document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('[data-act="cummsg"]');if(!a)return;
  setTimeout(function(){var w=a.closest('.clcuw'),c=w&&w.querySelector('.clcu');if(c)c.classList.remove('cumglow');try{tabsHtml()}catch(x){}},350)},true);
+
+/* ===== 13 dic (lote 22): Citas, mensaje "¿cómo te fue?", clic derecho en mensajes, @usuario, servicios ===== */
+
+/* 13. "Hoy" pasa a llamarse "Citas" */
+var _tabList22=tabList;tabList=function(){return _tabList22().map(function(t){return t[0]==='hoy'?['hoy','Citas']:t})};
+var _subText22=subText;subText=function(){var s=_subText22.apply(this,arguments);return S.tab==='hoy'?String(s||'').replace(/^Hoy · /,'Citas · '):s};
+
+/* 3. Mensaje para saber cómo le fue al cliente (después de atendido) */
+var MSGEXP=[
+ 'Hola {N} ♡ Quiero saber cómo te fue con tu servicio. Para mí es muy importante conocer tu experiencia: ¿te gustó el resultado? ¿Cómo te sentiste? Y si tienes algún comentario para mejorar, será súper valioso para mí.',
+ '¡Hola {N}! ♡ Gracias por venir hoy. Me encantaría saber cómo te fue con tu {S}: ¿te gustó el resultado? ¿Cómo te sentiste durante el servicio? Cualquier comentario para mejorar es súper valioso para mí ♡',
+ 'Hola {N} ♡ ¿Cómo te sentiste con tu {S}? Para mí es muy importante conocer tu experiencia. Cuéntame si te gustó el resultado y si hay algo que podamos mejorar, te leo con mucho cariño.',
+ '¡Hola {N}! Espero que estés feliz con tu {S} ♡ Quiero saber cómo te fue: ¿te gustó cómo quedó? ¿Te sentiste cómoda durante la cita? Tu opinión me ayuda muchísimo a mejorar.',
+ 'Hola {N} ♡ Pasaba a preguntarte cómo te fue con tu servicio. ¿Te gustó el resultado? ¿Cómo te sentiste? Si tienes algún comentario o sugerencia, será súper valioso para mí ♡',
+ '¡Hola {N}! ♡ Gracias por confiar en nosotros. Me gustaría mucho saber tu experiencia con tu {S}: ¿quedaste contenta con el resultado? ¿Cómo te sentiste? Todo comentario para mejorar es bienvenido.',
+ 'Hola {N}, ¿cómo estás? ♡ Quiero saber cómo te fue con tu {S}. Para mí es muy importante: ¿te gustó el resultado? ¿Te sentiste bien atendida? Si algo se puede mejorar, cuéntamelo con toda confianza.',
+ '¡Hola {N}! ♡ Ya quiero saber qué tal te pareció tu {S}. ¿Te gustó el resultado? ¿Cómo te sentiste durante el servicio? Tu experiencia es muy valiosa para mí, así que cualquier comentario me ayuda a mejorar ♡'];
+var _remState22=remState;remState=function(a){if(a&&a.st==='Atendido'&&a.cl&&a.ph&&a.d>=iso(addDays(TODAY,-7))&&a.d<=TODAY_ISO)return {k:'exp'};return _remState22(a)};
+var _remInfo22=remInfo;remInfo=function(a){if(!isAdmin())return null;var s=remState(a);if(s&&s.k==='exp')return {k:'exp',sent:!!a.rexp};return _remInfo22(a)};
+var _remClase22=remClase;remClase=function(a){var r=remInfo(a);if(r&&r.k==='exp')return r.sent?{c:'',st:''}:{c:' rg rgexp',st:';--rgd:5s;animation-delay:-'+((Date.now()/1000)%5).toFixed(2)+'s'};return _remClase22(a)};
+var SVG_EXP='<svg viewBox="0 0 24 24"><path d="M20 11.6a8 8 0 0 1-11.8 7L4 20l1.4-4A8 8 0 1 1 20 11.6z"/><path d="M12 15.2l-2.6-2.5a1.6 1.6 0 0 1 2.3-2.3l.3.3.3-.3a1.6 1.6 0 0 1 2.3 2.3z"/></svg>';
+var _remTag22=remTag;remTag=function(a){var r=remInfo(a);if(!r||r.k!=='exp')return _remTag22(a);var tt=r.sent?'Mensaje enviado · tocar para abrirlo otra vez':'Preguntar cómo le fue';
+ return '<a class="rmi kexp'+(r.sent?' sent':'')+'" href="'+(a.ph?waHref(a,'exp'):'#')+'" target="_blank" rel="noopener" data-act="rem" data-v="'+a.id+'" data-k="exp" title="'+tt+'" aria-label="'+tt+'">'+SVG_EXP+'</a>'};
+var _waHref22=waHref;waHref=function(a,k){var ph=String(a.ph||'').trim();
+ if(k==='exp'){var nom=String(a.cl||'').trim().split(/\s+/)[0]||'';nom=nom.charAt(0).toUpperCase()+nom.slice(1).toLowerCase();var msg=llenar(msgAzar(MSGEXP,'exp_'+ph.replace(/\W/g,'')),{N:nom,S:svNombre(a.sv)});return waLink(ph,msg)}
+ var h=_waHref22(a,k);if(ph.charAt(0)!=='@')return h;var m=h.split('?text=')[1]||'';return 'https://wa.me/?text='+m};
+var _ser22=ser;ser=function(a){return _ser22(a)+(a.rexp?'|exp':'')};
+var _toSrv22=toSrv;toSrv=function(a){var o=_toSrv22(a);if(a.rexp)o.rem=(o.rem?o.rem+',':'')+'exp';return o};
+var _fromSrv22=fromSrv;fromSrv=function(c){var a=_fromSrv22(c);a.rexp=/exp/.test(c.rem||'');return a};
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-act="rem"][data-k="exp"]');if(!b)return;var a=find(+b.getAttribute('data-v'));if(a){a.rexp=true;if(a.ph&&a.ph.charAt(0)==='@')copiarTxt(a.ph)}},true);
+/* la ficha de la cita también muestra el botón */
+var _verCita22=verCita;verCita=function(id){_verCita22(id);var a=find(id),r=a&&remInfo(a);if(!a||!r||r.k!=='exp'||!a.ph)return;var sh=document.querySelector('#over .sheet.vista');if(!sh)return;
+ var old=sh.querySelector('.vrem');var html='<a class="vbtn vrem vexp'+(r.sent?' sent':'')+'" href="'+waHref(a,'exp')+'" target="_blank" rel="noopener" data-act="rem" data-v="'+a.id+'" data-k="exp">'+SVG_EXP+(r.sent?'Mensaje enviado · abrir otra vez':'Preguntar cómo le fue')+'</a>';
+ if(old)old.outerHTML=html;else{var ed=sh.querySelector('.vedit');if(ed)ed.insertAdjacentHTML('beforebegin',html)}};
+sheet=verCita;
+
+/* 10. Usuarios de WhatsApp con @ */
+function waLink(ph,msg){ph=String(ph||'').trim();if(ph.charAt(0)==='@')return 'https://wa.me/?text='+encodeURIComponent(msg);var d=ph.replace(/\D/g,'');if(d.length===10)d='57'+d;return 'https://wa.me/'+d+'?text='+encodeURIComponent(msg)}
+function esArroba(v){return /^@[A-Za-z0-9._]{3,35}$/.test(String(v||'').trim())}
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('a[data-act="rem"],a.rmi.kcum');if(!b)return;var a=b.getAttribute('data-act')==='rem'?find(+b.getAttribute('data-v')):null;
+ var ph=a?a.ph:(S.cdat&&S.cdat.clientes&&S.cdat.clientes[+b.getAttribute('data-i')]||{}).c;if(ph&&String(ph).trim().charAt(0)==='@'){copiarTxt(String(ph).trim());setTimeout(function(){toast('Usuario '+String(ph).trim()+' copiado: búscalo en WhatsApp y pega el mensaje')},400)}},true);
+/* cumpleaños: también con @ */
+var _cumTel22=cumTel;cumTel=function(c){var v=String(c&&c.c||'').trim();if(v.charAt(0)==='@')return '';return _cumTel22(c)};
+var _viewClientes22=viewClientes;viewClientes=function(){var h=_viewClientes22.apply(this,arguments);if(!S.cdat||!S.cdat.clientes)return h;
+ return h.replace(/<button type="button" class="clcu([^"]*)" data-act="cledit" data-i="(\d+)">([\s\S]*?)<\/button><span class="cumsin" title="Sin celular">sin cel\.<\/span>/g,function(x,cl,i,inner){var c=S.cdat.clientes[+i];if(!c||!esArroba(c.c))return x;
+  var pr=cumpleProx().filter(function(y){return y.c===c})[0],dd=pr?pr.dd:9,sent=!!cumEnviados()[cumClave(c)];
+  return '<button type="button" class="clcu'+cl+'" data-act="cledit" data-i="'+i+'">'+inner+'</button><a class="rmi kcum'+(sent?' sent':'')+(dd<=1&&!sent?' brilla':'')+'" href="'+waLink(c.c,cumMsg(c,dd))+'" target="_blank" rel="noopener" data-act="cummsg" data-i="'+i+'" title="Enviar mensaje de cumpleaños ('+esc(c.c)+')">'+SVG_MSG+'</a>'})};
+
+/* 5. Clic derecho en cualquier mensaje: ver el texto y copiarlo */
+function msgDeHref(h){try{return decodeURIComponent(String(h||'').split('?text=')[1]||'')}catch(e){return ''}}
+function msgMenu(b,x,y){var a=b.getAttribute('data-act')==='rem'?find(+b.getAttribute('data-v')):null,k=b.getAttribute('data-k'),href;
+ if(a){href=waHref(a,k)}else if(b.getAttribute('data-act')==='cummsg'){var c=S.cdat&&S.cdat.clientes[+b.getAttribute('data-i')];if(!c)return;var pr=cumpleProx().filter(function(z){return z.c===c})[0];href=waLink(c.c,cumMsg(c,pr?pr.dd:9))}else href=b.getAttribute('href');
+ var txt=msgDeHref(href);if(!txt)return;var para=a?(a.cl||''):'',ph=a?a.ph:'';
+ if(!a&&b.getAttribute('data-act')==='cummsg'){var cc=S.cdat.clientes[+b.getAttribute('data-i')];para=cc.n;ph=cc.c}
+ var m=$('#msgmenu');if(m)m.remove();
+ document.body.insertAdjacentHTML('beforeend','<div id="msgmenu" role="dialog" aria-label="Mensaje"><div class="mmhd"><b>Mensaje para '+esc(para||'el cliente')+'</b>'+(ph?'<small>'+esc(ph)+'</small>':'')+'</div><div class="mmtx">'+esc(txt).replace(/\n/g,'<br>')+'</div><div class="mmbt"><button type="button" class="btn sm" data-mm="copiar">Copiar mensaje</button><button type="button" class="btn sm ghost" data-mm="abrir">Abrir WhatsApp</button></div></div>');
+ m=$('#msgmenu');var W2=window.innerWidth,H2=window.innerHeight,r=m.getBoundingClientRect();m.style.left=Math.max(8,Math.min(x,W2-r.width-8))+'px';m.style.top=Math.max(8,Math.min(y,H2-r.height-8))+'px';
+ m._txt=txt;m._href=href;m._b=b;
+ setTimeout(function(){document.addEventListener('mousedown',msgMenuFuera,true)},0)}
+function msgMenuFuera(e){var m=$('#msgmenu');if(m&&!m.contains(e.target)){m.remove();document.removeEventListener('mousedown',msgMenuFuera,true)}}
+function msgMarcar(b){var k=b.getAttribute('data-k'),act=b.getAttribute('data-act');
+ if(act==='rem'){var a=find(+b.getAttribute('data-v'));if(!a)return;if(k==='24h')a.r24=true;else if(k==='1h')a.r1=true;else if(k==='nl')a.rnl=true;else if(k==='exp')a.rexp=true;setTimeout(function(){render(true)},150);if(TOK)setTimeout(encolar,0)}
+ else if(act==='cummsg'){var c=S.cdat&&S.cdat.clientes[+b.getAttribute('data-i')];if(c){cumMarcar(c);b.classList.add('sent');b.classList.remove('brilla');var w=b.closest('.clcuw'),cc=w&&w.querySelector('.clcu');if(cc)cc.classList.remove('cumglow');try{tabsHtml()}catch(x){}}}}
+document.addEventListener('contextmenu',function(e){var b=e.target.closest&&e.target.closest('a[data-act="rem"],a[data-act="cummsg"]');if(!b)return;e.preventDefault();e.stopPropagation();msgMenu(b,e.clientX,e.clientY)},true);
+document.addEventListener('click',function(e){var t=e.target.closest&&e.target.closest('#msgmenu [data-mm]');if(!t)return;e.stopPropagation();var m=$('#msgmenu'),op=t.getAttribute('data-mm');
+ if(op==='copiar'){copiarTxt(m._txt).then(function(){toast('Mensaje copiado')});msgMarcar(m._b)}else{window.open(m._href,'_blank','noopener');msgMarcar(m._b)}
+ m.remove();document.removeEventListener('mousedown',msgMenuFuera,true)},true);
+document.addEventListener('keydown',function(e){if(e.key==='Escape'){var m=$('#msgmenu');if(m)m.remove()}});
+
+/* 12. Clic derecho en un servicio o categoría (computador) para eliminarlo */
+document.addEventListener('contextmenu',function(e){var t=e.target.closest&&e.target.closest('[data-lpsv],[data-lpcat]');if(!t||!isAdmin())return;e.preventDefault();var sv=t.getAttribute('data-lpsv');if(sv!=null)svBorrarPreguntar(+sv);else catBorrarPreguntar(t.getAttribute('data-lpcat'))});
+var _viewSched22=viewSched;viewSched=function(n,adm){var h=_viewSched22.apply(this,arguments);if(!adm)return h;return h.replace('Deja presionado un servicio o el título de una categoría para eliminarlo.','Para eliminar un servicio o una categoría déjalo presionado, o en el computador dale clic derecho.')};
+
+/* 11. Los trabajadores también ven las categorías, el buscador y pueden activar o desactivar sus servicios */
+var _viewSched22b=viewSched;viewSched=function(n,adm){if(adm||isAdmin())return _viewSched22b.apply(this,arguments);
+ var hw=_viewSched22b(n,false),ha=_viewSched22b(n,true),A0=ha.indexOf('<div class="svhd">'),fin='<p class="note">Los cambios aplican de inmediato';
+ var A1=ha.indexOf(fin,A0),W0=hw.indexOf('<h4>Duración de cada servicio</h4>'),W1=hw.indexOf(fin,W0);if(A0<0||A1<0||W0<0||W1<0)return hw;
+ var sec=ha.slice(A0,A1).replace(/<div class="svbtns">[\s\S]*?<\/div><\/div>/,'</div>').replace(/<button type="button" class="btn sm ghost" data-act="svnuevo">\+ Crear servicio<\/button>/,'')
+  .replace(/<button type="button" class="svname" data-act="svedit" data-s="(\d+)"[^>]*>([\s\S]*?)<i>✎<\/i><\/button>/g,'<span class="svname">$2</span>')
+  .replace(/ data-lpsv="\d+"| data-lpcat="[^"]*"/g,'').replace(/<p class="note" style="margin:0 0 8px">[\s\S]*?<\/p>/,'<p class="note" style="margin:0 0 8px">Marca los servicios que haces. Los que desmarques ya no te aparecen para agendar. La duración sirve para saber cuándo termina cada cita.</p>');
+ return hw.slice(0,W0)+sec+hw.slice(W1)};
+
+/* ===== 13 dic (lote 23): transferencia, % del trabajador, pagos de Lorena, informe por rango, notificar, agenda fija ===== */
+
+/* quién puede escribir pagos: el administrador y Lorena */
+function pagosOk(){return isAdmin()||nrm(S.user||'')==='lorena'}
+
+/* 2 y 7. Transferencia como forma de pago aparte */
+var _fromSrv23=fromSrv;fromSrv=function(c){var a=_fromSrv23(c);a.tra=Number(c.transferencia)||0;return a};
+var _toSrv23=toSrv;toSrv=function(a){var o=_toSrv23(a);o.transferencia=a.tra||0;return o};
+var _ser23=ser;ser=function(a){return _ser23(a)+'|t'+(a.tra||0)};
+function pagoDe(a){return (a.pre||0)+(a.cash||0)+(a.tra||0)}
+report=function(di,only,hasta){var rows=[],G=0,T=0,B=0,sp=[],M={pre:0,tra:0,cash:0};hasta=hasta||di;
+ W.forEach(function(w){if(only&&w.n!==only)return;var g=0,tw=0,mn=999,mx=0,items=[],m={pre:0,tra:0,cash:0};
+  APPS.forEach(function(a){if(a.w!==w.n||a.d<di||a.d>hasta||a.st==='Cancelado'||a.st==='No disponible')return;var pay=pagoDe(a);if(!pay)return;var p=pctOf(a);g+=pay;tw+=pay*p/100;mn=Math.min(mn,p);mx=Math.max(mx,p);
+   m.pre+=a.pre||0;m.tra+=a.tra||0;m.cash+=a.cash||0;items.push({a:a,pay:pay,p:p,mine:pay*p/100});if(p!==w.p)sp.push({w:w.n,a:a,p:p})});
+  if(g>0){rows.push({n:w.n,g:g,tw:tw,b:g-tw,mn:mn,mx:mx,items:items,m:m});G+=g;T+=tw;B+=g-tw;M.pre+=m.pre;M.tra+=m.tra;M.cash+=m.cash}});
+ return {rows:rows,G:G,T:T,B:B,sp:sp,M:M}};
+
+/* 8 y 2. En la ficha: pagos (administrador y Lorena) con transferencia, y % para el trabajador */
+var _abrirNueva23=abrirNueva;abrirNueva=function(o){_abrirNueva23.apply(this,arguments);var gw=$('#gpw');
+ if(!gw&&pagosOk()){var dur=$('#gdur');if(dur)dur.closest('.field').insertAdjacentHTML('beforebegin','<div class="inl2" id="gpw"><div class="field" style="margin:0"><label for="gpre">Pre pago</label><input class="inp" id="gpre" inputmode="numeric" placeholder="$0" data-ed="1"></div><div class="field" style="margin:0"><label for="gcash">Efectivo</label><input class="inp" id="gcash" inputmode="numeric" placeholder="$0" data-ed="1"></div></div>');gw=$('#gpw')}
+ if(gw){gw.classList.add('inl3');gw.insertAdjacentHTML('beforeend','<div class="field" style="margin:0"><label for="gtra">Transferencia</label><input class="inp" id="gtra" inputmode="numeric" placeholder="$0" data-ed="1"></div>')}};
+MONEYI.gtra=1;
+var _EDITAR23=EDITAR;EDITAR=function(id){_EDITAR23.apply(this,arguments);var a=find(id),sh=document.querySelector('#over .sheet.fic');if(!a||!sh)return;
+ var t=$('#gtra');if(t)t.value=a.tra?money(a.tra):'';var p0=$('#gpre'),c0=$('#gcash');if(p0&&!p0.value&&a.pre)p0.value=money(a.pre);if(c0&&!c0.value&&a.cash)c0.value=money(a.cash);
+ if(!isAdmin()){var fi=sh.querySelector('.finfo');if(fi){fi.innerHTML=fi.innerHTML.replace(/<span><small>Tu comisión<\/small><b>[^<]*<\/b><\/span>/,'');if(pagosOk())fi.innerHTML=fi.innerHTML.replace(/<span><small>Pre pago<\/small>[\s\S]*?<\/span><span><small>Efectivo<\/small>[\s\S]*?<\/span>/,'');else fi.insertAdjacentHTML('beforeend','<span><small>Transferencia</small><b>'+money(a.tra||0)+'</b></span>')}
+  var w=wc(a.w),foot=sh.querySelector('.row2.foot');if(foot&&!$('#pctin'))foot.insertAdjacentHTML('beforebegin','<div class="field" style="margin:0"><label for="pctin">Tu % de ganancia en esta cita (normal: '+w.p+'%)</label><input class="inp" id="pctin" data-ed="1" type="number" min="0" max="100" placeholder="'+w.p+'" value="'+(a.pct==null?'':a.pct)+'"></div>')}};
+var _gGuardar23=gGuardar;gGuardar=function(f){var ed=G&&G.edit&&document.querySelector('#over .sheet.fic'),a=ed?find(G.edit):null,n0=APPS.length;
+ var v=function(i){var e=$(i);return e?e.value:null},tra=v('#gtra'),pre=v('#gpre'),cash=v('#gcash'),pct=v('#pctin'),num=function(x){return parseInt(String(x||'').replace(/\D/g,''))||0};
+ _gGuardar23.apply(this,arguments);
+ var sigue=!!document.querySelector('#over .sheet-bg:not(.closing) .sheet.fic')||!!document.querySelector('#over .cfq');
+ if(sigue)return;
+ var b=a?find(a.id)||APPS.filter(function(z){return z.sid&&z.sid===a.sid})[0]||(G&&G.edit?find(G.edit):null):(APPS.length>n0?APPS[APPS.length-1]:null);
+ if(!b)return;var cambio=false;
+ if(tra!=null&&pagosOk()){b.tra=num(tra);cambio=true}
+ if(!isAdmin()&&pagosOk()&&pre!=null){b.pre=num(pre);b.cash=num(cash);cambio=true}
+ if(!isAdmin()&&pct!=null&&a){var r=String(pct).trim();b.pct=r===''?null:Math.max(0,Math.min(100,parseFloat(r)||0));cambio=true}
+ if(cambio){vigilarCambio();render(true);if(TOK)setTimeout(encolar,0)}};
+/* ficha (vista): mostrar transferencia */
+var _verCita23=verCita;verCita=function(id){_verCita23(id);var a=find(id),sh=document.querySelector('#over .sheet.vista');if(!a||!sh)return;var mas=sh.querySelector('.vmas');if(!mas)return;
+ var sp=Array.prototype.filter.call(mas.querySelectorAll('span'),function(s){var sm=s.querySelector('small');return sm&&sm.textContent==='Efectivo'})[0];if(sp)sp.insertAdjacentHTML('afterend','<span><small>Transferencia</small><b>'+money(a.tra||0)+'</b></span>')};
+sheet=verCita;
+/* tabla de la agenda: columna Transferencia junto a Pre pago y Efectivo */
+var _THD23=THD;THD=function(){return _THD23().replace('<th>Efectivo</th>','<th>Efectivo</th><th>Transferencia</th>')};
+var _filaCita23=filaCita;filaCita=function(a,m){var h=_filaCita23(a,m),tds=h.split('</td>');if(tds.length<10)return h;var nd=a.st==='No disponible';
+ var celda=nd?'<td></td>':(pagosOk()&&mine(a)?'<td class="inc" data-act="ined" data-k="tra" data-v="'+a.id+'">'+(a.tra?money(a.tra):'<span class="ph">$0</span>'):'<td>'+(a.tra?money(a.tra):''));
+ if(!isAdmin()&&pagosOk()&&mine(a)&&!nd){tds[6]=tds[6].replace(/<td[^>]*>[\s\S]*$/,'<td class="inc" data-act="ined" data-k="pre" data-v="'+a.id+'">'+(a.pre?money(a.pre):'<span class="ph">$0</span>'));tds[7]=tds[7].replace(/<td[^>]*>[\s\S]*$/,'<td class="inc" data-act="ined" data-k="cash" data-v="'+a.id+'">'+(a.cash?money(a.cash):'<span class="ph">$0</span>'))}
+ tds.splice(8,0,celda);return tds.join('</td>')};
+/* filas vacías y "sigue" de la tabla: una celda más */
+var _filaHtml23=filaHtml;filaHtml=function(x,w){var h=_filaHtml23(x,w);
+ return h.replace(/<td([^>]*)colspan="(\d+)"/g,function(m,pre,n){return '<td'+pre+'colspan="'+(+n+1)+'"'})};
+document.addEventListener('click',function(e){var c=e.target.closest&&e.target.closest('td.inc[data-act="ined"][data-k="tra"]');if(!c||c.querySelector('input'))return;e.stopPropagation();var a=find(+c.getAttribute('data-v'));if(!a)return;
+ c.innerHTML='<input class="inp incin" inputmode="numeric" value="'+(a.tra?money(a.tra):'')+'" placeholder="$0">';var i=c.querySelector('input');i.focus();i.select();
+ var fin=function(ok){if(i._fin)return;i._fin=1;if(ok){var n=parseInt(String(i.value).replace(/\D/g,''))||0;if(n!==(a.tra||0)){a.tra=n;ddCambio(a,'Transferencia guardada ✓');return}}render(true)};
+ i.addEventListener('keydown',function(k){if(k.key==='Enter'){k.preventDefault();fin(true)}else if(k.key==='Escape')fin(false)});i.addEventListener('blur',function(){fin(true)});
+ i.addEventListener('input',function(){var d=i.value.replace(/\D/g,'');i.value=d?money(+d):''})},true);
+/* Lorena puede escribir pre pago y efectivo en la tabla (lo mismo que el administrador) */
+document.addEventListener('click',function(e){if(isAdmin()||!pagosOk())return;var c=e.target.closest&&e.target.closest('td.inc[data-act="ined"][data-k="pre"],td.inc[data-act="ined"][data-k="cash"]');if(!c||c.querySelector('input'))return;e.stopPropagation();var a=find(+c.getAttribute('data-v')),k=c.getAttribute('data-k');if(!a)return;
+ c.innerHTML='<input class="inp incin" inputmode="numeric" value="'+(a[k]?money(a[k]):'')+'" placeholder="$0">';var i=c.querySelector('input');i.focus();i.select();
+ var fin=function(ok){if(i._fin)return;i._fin=1;if(ok){var n=parseInt(String(i.value).replace(/\D/g,''))||0;if(n!==(a[k]||0)){a[k]=n;ddCambio(a,(k==='pre'?'Pre pago':'Efectivo')+' guardado ✓');return}}render(true)};
+ i.addEventListener('keydown',function(ev){if(ev.key==='Enter'){ev.preventDefault();fin(true)}else if(ev.key==='Escape')fin(false)});i.addEventListener('blur',function(){fin(true)});
+ i.addEventListener('input',function(){var d=i.value.replace(/\D/g,'');i.value=d?money(+d):''})},true);
+
+/* 7 y 9. Informe: formas de pago y total por rango de fechas */
+S.infR=false;S.infD1=iso(addDays(TODAY,-6));S.infD2=TODAY_ISO;
+function pagosHtml(M){return '<div class="pgm"><div><span>Pre pago</span><b>'+money(M.pre)+'</b></div><div><span>Transferencia</span><b>'+money(M.tra)+'</b></div><div><span>Efectivo</span><b>'+money(M.cash)+'</b></div></div>'}
+function infModo(){return '<div class="infmodo" role="tablist"><button type="button" role="tab" data-act="infm" data-v="d" aria-selected="'+!S.infR+'">Un día</button><button type="button" role="tab" data-act="infm" data-v="r" aria-selected="'+S.infR+'">Rango de fechas</button></div>'}
+function infRango(){var d1=S.infD1,d2=S.infD2;if(d2<d1){var x=d1;d1=d2;d2=x}var adm=isAdmin(),r=report(d1,adm?null:S.user,d2),dias=Math.round((parse(d2)-parse(d1))/864e5)+1;
+ var h=infModo()+'<div class="infr"><label>Desde<input class="inp" type="date" id="infd1" value="'+d1+'"></label><label>Hasta<input class="inp" type="date" id="infd2" value="'+d2+'"></label></div>';
+ h+='<div class="chips infch"><button class="chip" data-act="infq" data-v="7">Últimos 7 días</button><button class="chip" data-act="infq" data-v="mes">Este mes</button><button class="chip" data-act="infq" data-v="mesp">Mes pasado</button></div>';
+ h+='<p class="note" style="margin:2px 0 10px">'+dias+' día'+(dias===1?'':'s')+' · del '+dlong(d1)+' al '+dlong(d2)+'</p>';
+ if(!r.rows.length)return h+'<div class="empty">No hay pagos registrados en estas fechas.</div>';
+ if(adm){h+='<div class="tiles"><div class="tile hero"><span>Global acumulado</span><b>'+money(r.G)+'</b></div><div class="tile"><span>Para el negocio</span><b>'+money(r.B)+'</b></div><div class="tile"><span>Se llevan los trabajadores</span><b>'+money(r.T)+'</b></div></div>'+pagosHtml(r.M);
+  h+='<table class="tbl"><thead><tr><th>Quién</th><th>Global</th><th>Pre pago</th><th>Transf.</th><th>Efectivo</th><th>Trabajador</th><th>Negocio</th></tr></thead><tbody>';
+  r.rows.forEach(function(x){h+='<tr><td>'+esc(x.n)+'</td><td>'+money(x.g)+'</td><td>'+money(x.m.pre)+'</td><td>'+money(x.m.tra)+'</td><td>'+money(x.m.cash)+'</td><td>'+money(x.tw)+'</td><td>'+money(x.b)+'</td></tr>'});
+  return h+'</tbody><tfoot><tr><td>Total</td><td>'+money(r.G)+'</td><td>'+money(r.M.pre)+'</td><td>'+money(r.M.tra)+'</td><td>'+money(r.M.cash)+'</td><td>'+money(r.T)+'</td><td>'+money(r.B)+'</td></tr></tfoot></table>'}
+ var x=r.rows[0];h+='<div class="tiles"><div class="tile hero"><span>Tu global acumulado</span><b>'+money(x.g)+'</b></div><div class="tile"><span>Te corresponde</span><b>'+money(x.tw)+'</b></div></div>'+pagosHtml(x.m);
+ return h+'<p class="note">Aquí solo ves tus propios pagos.</p>'}
+var _viewInforme23=viewInforme;viewInforme=function(){if(S.infR)return infRango();var h=_viewInforme23.apply(this,arguments),r=report(S.date,isAdmin()?null:S.user);
+ if(r.rows.length){var M=isAdmin()?r.M:r.rows[0].m;var pg=pagosHtml(M);h=h.replace(/(<\/div><\/div>)(<table class="tbl">)/,function(x,a1,a2){return a1+pg+a2})}
+ return infModo()+h};
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-act="infm"],[data-act="infq"]');if(!b)return;e.stopPropagation();var v=b.getAttribute('data-v');
+ if(b.getAttribute('data-act')==='infm')S.infR=v==='r';
+ else{var t=TODAY;if(v==='7'){S.infD1=iso(addDays(t,-6));S.infD2=TODAY_ISO}else if(v==='mes'){S.infD1=iso(new Date(t.getFullYear(),t.getMonth(),1));S.infD2=TODAY_ISO}else{S.infD1=iso(new Date(t.getFullYear(),t.getMonth()-1,1));S.infD2=iso(new Date(t.getFullYear(),t.getMonth(),0))}}
+ render(true)},true);
+document.addEventListener('change',function(e){var t=e.target;if(t.id==='infd1'||t.id==='infd2'){if(!t.value)return;if(t.id==='infd1')S.infD1=t.value;else S.infD2=t.value;render(true)}});
+
+/* 4. Notificar al trabajador (solo administrador) */
+var _verCita23b=verCita;verCita=function(id){_verCita23b(id);if(!isAdmin())return;var a=find(id),sh=document.querySelector('#over .sheet.vista');if(!a||!sh||!a.sid)return;var ed=sh.querySelector('.vedit');if(!ed)return;
+ ed.insertAdjacentHTML('afterend','<button type="button" class="vbtn vnoti" data-act="notiw" data-v="'+a.id+'"><svg viewBox="0 0 24 24"><path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 2h-15zM10 21h4"/></svg>Notificar a '+esc(a.w)+'</button>')};
+sheet=verCita;
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-act="notiw"]');if(!b)return;e.stopPropagation();var a=find(+b.getAttribute('data-v'));if(!a)return;
+ var txt='Hice cambios en tu cita'+(a.cl?' de '+a.cl:'')+' del '+dlong(a.d)+' a las '+tl(a.t)+'. Revísala en la app.';
+ modal('<h3>Notificar a '+esc(a.w)+'</h3><p class="note" style="margin:-4px 0 8px">Le llega un aviso solo a '+esc(a.w)+'. Puedes cambiar el mensaje.</p><textarea class="inp" id="notitx" rows="4">'+esc(txt)+'</textarea><div class="row2 foot"><button class="btn ghost" data-act="close">Cancelar</button><button class="btn" data-act="notiok" data-v="'+a.id+'">Enviar aviso</button></div>')},true);
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-act="notiok"]');if(!b)return;e.stopPropagation();var a=find(+b.getAttribute('data-v')),m=(($('#notitx')||{}).value||'').trim();if(!a||!m){toast('Escribe el mensaje');return}
+ b.disabled=true;b.textContent='Enviando…';
+ apiT({accion:'notificarTrabajador',trabajador:a.w,cita:a.sid||'',mensaje:m}).then(function(r){if(r.ok){closeOver();toast('Aviso enviado a '+a.w+' ✓')}else{b.disabled=false;b.textContent='Enviar aviso';toast(r.error||'No se pudo enviar el aviso')}}).catch(function(){b.disabled=false;b.textContent='Enviar aviso';toast('Sin conexión: no se pudo enviar')})},true);
+
+/* 6. Agenda: buscador, fecha y trabajador fijos arriba, y títulos de la tabla fijos al bajar */
+var _viewAgenda23=viewAgenda;viewAgenda=function(){var h=_viewAgenda23.apply(this,arguments),i=h.indexOf('<div class="tbar">'),j=h.indexOf('<div class="panel hoyp agtop">');if(i<0||j<0||i>j)return h;
+ var k=h.indexOf('<svg width="0" height="0"',i);if(k<0||k>j)k=j;var bar=h.slice(i,k);
+ return h.slice(0,i)+h.slice(k,j)+'<div class="panel hoyp agtop">'+bar+h.slice(j+'<div class="panel hoyp agtop">'.length)};
+function agCabecera(){var top=document.querySelector('.agtop'),m=$('#main');if(!top||!m||S.tab!=='agenda'){var c0=$('#agth');if(c0)c0.remove();return}
+ var lim=top.getBoundingClientRect().bottom,secs=document.querySelectorAll('.wsec'),act=null;
+ for(var i=0;i<secs.length;i++){var t=secs[i].querySelector('table.agt');if(!t)continue;var th=t.tHead,r=t.getBoundingClientRect();if(!th)continue;if(th.getBoundingClientRect().top<lim&&r.bottom>lim+30){act=t;break}}
+ var c=$('#agth');if(!act){if(c)c.hidden=true;return}
+ if(!c){top.insertAdjacentHTML('beforeend','<div id="agth" class="tscroll"><table class="agt"><thead></thead></table></div>');c=$('#agth')}
+ var tb=c.querySelector('table'),src=act.tHead;if(c._src!==act){tb.tHead.innerHTML=src.innerHTML;c._src=act}
+ var ths=src.querySelectorAll('th'),cs=tb.tHead.querySelectorAll('th');tb.style.width=act.getBoundingClientRect().width+'px';for(var k=0;k<ths.length&&k<cs.length;k++){var w=ths[k].getBoundingClientRect().width;cs[k].style.width=w+'px';cs[k].style.minWidth=w+'px';cs[k].style.maxWidth=w+'px'}
+ c.hidden=false;var sc=act.closest('.tscroll');c.scrollLeft=sc?sc.scrollLeft:0;var pr=sc||act;var a=pr.getBoundingClientRect(),b=top.getBoundingClientRect();c.style.marginLeft=(a.left-b.left-parseFloat(getComputedStyle(top).paddingLeft||0))+'px';c.style.width=a.width+'px'}
+document.addEventListener('scroll',function(){if(S.tab==='agenda')requestAnimationFrame(agCabecera)},true);
+window.addEventListener('resize',function(){if(S.tab==='agenda')requestAnimationFrame(agCabecera)});
+var _render23=render;render=function(){var r=_render23.apply(this,arguments);var c=$('#agth');if(c)c._src=null;setTimeout(agCabecera,0);return r};
+
+/* ===== 13 dic (lote 24): celular o @usuario de WhatsApp ===== */
+var _celLimpio24=celLimpio;celLimpio=function(s){var t=String(s||'').trim();if(t.charAt(0)==='@'){var u='@'+t.slice(1).replace(/[^A-Za-z0-9._]/g,'');if(u.length<4)return {ok:false,msg:'El usuario de WhatsApp está incompleto'};return {ok:true,v:u}}return _celLimpio24(s)};
+document.addEventListener('focusin',function(e){var t=e.target;if(!t||!t.matches||!t.matches('#gnp,#ddph,#np2,input[id$="cel"],input[placeholder*="Celular"]'))return;if(t.getAttribute('inputmode')!=='text'){t.setAttribute('inputmode','text');t.setAttribute('autocapitalize','off')}if(/^Celular/.test(t.placeholder||'')&&t.placeholder.indexOf('@')<0)t.placeholder=t.placeholder.replace(/^Celular/,'Celular o @usuario')});
 
 /* inicio */
 tick();festivos(TODAY.getFullYear());festivos(TODAY.getFullYear()+1);
@@ -2682,5 +2880,21 @@ span.cfs{padding:5px 12px!important}
 .clcu.cumglow{border:1.5px solid var(--brand);background:color-mix(in srgb,var(--brand) 16%,transparent);animation:cumG 1.8s ease-in-out infinite}
 .clcu.cumglow span{color:var(--brand);font-weight:600}
 @keyframes cumG{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--brand) 0%,transparent),0 0 4px 0 color-mix(in srgb,var(--brand) 35%,transparent)}50%{box-shadow:0 0 0 3px color-mix(in srgb,var(--brand) 30%,transparent),0 0 18px 4px color-mix(in srgb,var(--brand) 55%,transparent)}}
+.rgexp,.rmi.kexp{--rg:#b9a3ec}:root[data-theme="light"] .rgexp,:root[data-theme="light"] .rmi.kexp{--rg:#7556c4}
+.vrem.vexp{--rg:#b9a3ec}:root[data-theme="light"] .vrem.vexp{--rg:#7556c4}.vrem.vexp.sent{--rg:var(--muted)}
+#msgmenu{position:fixed;z-index:9999;width:min(340px,calc(100vw - 16px));background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 40px rgba(0,0,0,.45);padding:12px;animation:mmIn .14s ease-out}
+@keyframes mmIn{from{opacity:0;transform:translateY(4px) scale(.98)}to{opacity:1;transform:none}}
+#msgmenu .mmhd{display:flex;flex-direction:column;gap:1px;margin-bottom:8px}#msgmenu .mmhd b{font-size:13.5px}#msgmenu .mmhd small{color:var(--muted);font-size:12px}
+#msgmenu .mmtx{font-size:13px;line-height:1.45;max-height:220px;overflow:auto;padding:9px 10px;border-radius:10px;background:color-mix(in srgb,var(--brand) 7%,transparent);border:1px solid var(--line);white-space:normal;user-select:text;-webkit-user-select:text}
+#msgmenu .mmbt{display:flex;gap:8px;margin-top:10px}#msgmenu .mmbt .btn{flex:1}
+.inl2.inl3{grid-template-columns:1fr 1fr 1fr}
+@media (max-width:420px){.inl2.inl3{grid-template-columns:1fr 1fr}.inl2.inl3>.field:last-child{grid-column:1/-1}}
+.pgm{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:-2px 0 12px}.pgm>div{border:1px solid var(--line);border-radius:12px;padding:9px 11px;background:color-mix(in srgb,var(--brand) 5%,transparent)}.pgm span{display:block;font-size:11.5px;color:var(--muted)}.pgm b{font-size:15px}
+.infmodo{display:flex;gap:6px;margin:0 0 12px;padding:4px;border:1px solid var(--line);border-radius:12px;width:max-content;max-width:100%}.infmodo button{border:0;background:transparent;color:var(--muted);font:inherit;font-size:13px;font-weight:600;padding:7px 12px;border-radius:9px;cursor:pointer}.infmodo button[aria-selected="true"]{background:var(--brand);color:#2a1418}
+.infr{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:8px}.infr label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted);font-weight:600}
+.infch{padding:0 0 4px}
+.vnoti{--rg:#9fc3e8;border:1px solid color-mix(in srgb,var(--rg) 45%,transparent);background:color-mix(in srgb,var(--rg) 10%,transparent);color:var(--rg)}:root[data-theme="light"] .vnoti{--rg:#2f6ea8}
+.agtop .tbar{margin:0 0 10px}
+#agth{overflow:hidden;margin-top:8px;border-top:1px solid var(--line)}#agth[hidden]{display:none}#agth table{table-layout:fixed;border-collapse:collapse}#agth th{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 </style>
 </body></html>
