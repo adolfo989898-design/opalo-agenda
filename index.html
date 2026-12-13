@@ -1850,7 +1850,7 @@ document.addEventListener('click',function(e){var t=e.target;if(!t.closest)retur
  if($('#vstp')&&!t.closest('#vstp')){vstCerrar();e.stopPropagation()}},true);
 var _closeOver17=closeOver;closeOver=function(){vstCerrar();return _closeOver17.apply(this,arguments)};
 
-var APPV='50';var _viewAvisos41=viewAvisos;viewAvisos=function(){return _viewAvisos41.apply(this,arguments)+'<p class="note" style="text-align:center;margin:18px 0 0;opacity:.6">Versión de la app: '+APPV+'</p>'};
+var APPV='51';var _viewAvisos41=viewAvisos;viewAvisos=function(){return _viewAvisos41.apply(this,arguments)+'<p class="note" style="text-align:center;margin:18px 0 0;opacity:.6">Versión de la app: '+APPV+'</p>'};
 /* ===== 13 dic: pestaña Clientes (base de datos, cumpleaños, top 10, descarga); crear cliente con solo el nombre ===== */
 ICON.clientes='<svg viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.3"/><path d="M3 19.5a6 6 0 0 1 12 0"/><circle cx="17" cy="9.5" r="2.5"/><path d="M15.5 14.2A5 5 0 0 1 21 19"/></svg>';
 var _tabList18=tabList;tabList=function(){var l=_tabList18();if(isAdmin()){var i=-1;l.forEach(function(t,k){if(t[0]==='equipo')i=k});l.splice(i+1,0,['clientes','Clientes'])}return l};
@@ -2216,13 +2216,13 @@ function chatMsgHtml(m){var cls=m.estado||'pendiente',h='<div class="ccm '+cls+'
  else if(cls==='procesado'||cls==='corregido'||cls==='eliminado'){var vivos=(m.regs||[]).some(function(g){return !g.borrado});ia='<div class="ccb">'+(m.regs&&m.regs.length?'<span class="ccok">✓</span> '+esc(m.resp||'Anotado')+'<ul class="ccregs">'+m.regs.map(chatReg).join('')+'</ul>'+(cls==='procesado'&&vivos?'<button type="button" class="cclink" data-act="ccdesh" data-v="'+esc(m.id)+'">Deshacer</button>':''):esc(m.resp||'Listo'))+(cls==='corregido'?'<div class="ccmut cctag">Se corrigió más abajo</div>':cls==='eliminado'?'<div class="ccmut cctag">Lo eliminaste del Excel</div>':'')+'</div>'}
  else if(cls==='duda')ia='<div class="ccb"><b class="ccq">Tengo una duda</b> '+esc(m.resp)+'<div><button type="button" class="btn sm" data-act="ccresp" data-v="'+esc(m.id)+'">Responder</button></div></div>';
  else if(cls==='respondido')ia='<div class="ccb">'+esc(m.resp)+' <small class="ccmut">(ya respondida)</small></div>';
- else if(cls==='error')ia='<div class="ccb"><b class="ccerr">No se pudo anotar.</b> '+esc(m.resp)+'<div><button type="button" class="btn sm ghost" data-act="ccretry" data-v="'+esc(m.id)+'">Intentar otra vez</button></div></div>';
+ else if(cls==='error')ia='<div class="ccb"><b class="ccerr">No se pudo anotar.</b> '+(/429|quota|RESOURCE_EXHAUSTED/i.test(m.resp)?'Se acabó el cupo gratis de la IA por hoy. Espera hasta mañana o toca <b>Cambiar llave</b> (arriba) y pon una llave de otro proyecto.':esc(m.resp))+'<div><button type="button" class="btn sm ghost" data-act="ccretry" data-v="'+esc(m.id)+'">Intentar otra vez</button></div></div>';
  else if(cls==='deshecho')ia='<div class="ccb ccmut">Deshecho: se quitó del Excel.</div>';
  return h+'<div class="ccia"><span class="ccav" aria-hidden="true">IA</span>'+ia+'</div></div>'}
 function chatHtml(){if(!isAdmin())return '';if(!S.chat)setTimeout(chatCargar,0);var c=S.chat||{msgs:[],cargando:true,llave:true};
  var h='<div class="panel cchat" id="cchat"><div class="cchd"><div><b>Contabilidad con IA</b><small>Escribe ingresos o egresos como en el grupo de WhatsApp. La IA los anota en el Excel de contabilidad y te pregunta si algo no le queda claro. También puedes pedirle que elimine o corrija algo que ya anotó.</small></div>';
- var pend=c.msgs.filter(function(m){return m.estado==='pendiente'||m.estado==='duda'||m.estado==='error'}).length;if(pend)h+='<span class="ccpend">'+pend+' por revisar</span>';h+='</div>';
- if(!c.llave&&!c.cargando){h+='<div class="cckey"><b>Conecta la IA (gratis)</b><ol><li>Abre <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> con tu cuenta de Google.</li><li>Toca <b>Create API key</b> y copia la llave.</li><li>Pégala aquí y toca Conectar.</li></ol><div class="ccrow"><input class="inp" id="cckey" type="password" autocomplete="off" placeholder="Pega aquí la llave de Gemini"><button type="button" class="btn sm" data-act="cckey">Conectar</button></div><small class="ccmut">La llave se guarda solo en tu servidor de Google, no en la app.</small></div>'}
+ var pend=c.msgs.filter(function(m){return m.estado==='pendiente'||m.estado==='duda'||m.estado==='error'}).length;h+='<div class="cchr">'+(pend?'<span class="ccpend">'+pend+' por revisar</span>':'')+(c.llave&&!c.cargando?'<button type="button" class="cclink" data-act="cckeyx">'+(S.chatCambiar?'Cancelar':'Cambiar llave')+'</button>':'')+'</div></div>';
+ if((!c.llave||S.chatCambiar)&&!c.cargando){h+='<div class="cckey"><b>'+(c.llave?'Cambiar la llave de la IA':'Conecta la IA (gratis)')+'</b>'+(c.llave?'<p class="ccmut" style="margin:4px 0 0">Si se acabó el cupo del día, crea la llave en un <b>proyecto nuevo</b> (con otra llave del mismo proyecto el cupo sigue gastado).</p>':'')+'<ol><li>Abre <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> con tu cuenta de Google.</li><li>Toca <b>Create API key</b> y copia la llave.</li><li>Pégala aquí y toca Conectar.</li></ol><div class="ccrow"><input class="inp" id="cckey" type="password" autocomplete="off" placeholder="Pega aquí la llave de Gemini"><button type="button" class="btn sm" data-act="cckey">Conectar</button></div><small class="ccmut">La llave se guarda solo en tu servidor de Google, no en la app.</small></div>'}
  h+='<div class="ccl" id="ccl">';
  if(c.cargando&&!c.msgs.length)h+='<div class="ccvac">Cargando mensajes…</div>';
  else if(!c.msgs.length)h+='<div class="ccvac">Aún no hay mensajes. Prueba con algo como <i>“$90.000 publicidad sábado 12 dic”</i>.</div>';
@@ -2246,15 +2246,16 @@ function chatEnviar(){var t=$('#cctx'),txt=String(t?t.value:S.chatTxt).trim();if
 document.addEventListener('input',function(e){if(e.target.id==='cctx'){S.chatTxt=e.target.value;chatAuto()}});
 document.addEventListener('keydown',function(e){if(e.target.id==='cctx'&&e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();chatEnviar()}else if(e.target.id==='cckey'&&e.key==='Enter'){e.preventDefault();var b=document.querySelector('[data-act="cckey"]');if(b)b.click()}});
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-act^="cc"]');if(!b)return;var a=b.getAttribute('data-act'),v=b.getAttribute('data-v');
- if(['ccsend','ccresp','ccrespx','ccretry','ccdesh','cckey'].indexOf(a)<0)return;e.stopPropagation();
+ if(['ccsend','ccresp','ccrespx','ccretry','ccdesh','cckey','cckeyx'].indexOf(a)<0)return;e.stopPropagation();
  if(a==='ccsend')chatEnviar();
+ else if(a==='cckeyx'){S.chatCambiar=!S.chatCambiar;chatPintar();var kk=$('#cckey');if(kk)kk.focus()}
  else if(a==='ccresp'){S.chatPadre=v;chatPintar();var t=$('#cctx');if(t)t.focus()}
  else if(a==='ccrespx'){S.chatPadre=null;chatPintar()}
  else if(a==='ccretry'){b.disabled=true;b.textContent='Intentando…';apiT({accion:'chatReintentar',id:v}).then(function(r){if(r.ok){S.chat.msgs=r.mensajes||[]}else toast(r.error||'No se pudo');chatPintar()}).catch(function(){toast('Sin conexión');chatPintar()})}
  else if(a==='ccdesh'){var m=S.chat.msgs.filter(function(x){return x.id===v})[0];if(!m)return;
   modal('<h3>¿Deshacer este registro?</h3><p class="note">Se borrará del Excel de contabilidad lo que la IA anotó con este mensaje:</p><ul class="ccregs">'+(m.regs||[]).map(chatReg).join('')+'</ul><div class="row2 foot"><button class="btn ghost" data-act="close">No</button><button class="btn" data-act="ccdeshok" data-v="'+esc(v)+'">Sí, deshacer</button></div>')}
  else if(a==='cckey'){var k=($('#cckey')||{}).value||'';if(k.trim().length<20){toast('Pega la llave completa');return}b.disabled=true;b.textContent='Probando…';
-  apiT({accion:'chatLlave',llave:k.trim()}).then(function(r){if(r.ok){toast('IA conectada ✓');S.chat.llave=true;chatCargar()}else{b.disabled=false;b.textContent='Conectar';toast(r.error||'La llave no funcionó')}}).catch(function(){b.disabled=false;b.textContent='Conectar';toast('Sin conexión')})}},true);
+  apiT({accion:'chatLlave',llave:k.trim()}).then(function(r){if(r.ok){toast('IA conectada ✓');S.chat.llave=true;S.chatCambiar=false;chatCargar()}else{b.disabled=false;b.textContent='Conectar';toast(r.error||'La llave no funcionó')}}).catch(function(){b.disabled=false;b.textContent='Conectar';toast('Sin conexión')})}},true);
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-act="ccdeshok"]');if(!b)return;e.stopPropagation();var v=b.getAttribute('data-v');b.disabled=true;b.textContent='Deshaciendo…';
  apiT({accion:'chatDeshacer',id:v}).then(function(r){closeOver();if(r.ok){S.chat.msgs=r.mensajes||[];toast(r.borradas?'Se quitó del Excel ✓':'No encontré filas para quitar')}else toast(r.error||'No se pudo deshacer');chatPintar()}).catch(function(){closeOver();toast('Sin conexión')})},true);
 
@@ -3038,5 +3039,6 @@ span.cfs{padding:5px 12px!important}
 .ccm.corregido,.ccm.eliminado{opacity:.42}.ccm.corregido:hover,.ccm.eliminado:hover{opacity:.85}
 .ccm.eliminado .ccregs li,.ccregs li.ccdel{text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--muted) 70%,transparent)}
 .cct.del{background:color-mix(in srgb,var(--muted) 18%,transparent);color:var(--muted);text-decoration:none}.cctag{font-size:11.5px;margin-top:6px}
+.cchr{display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex:none}.cchr .cclink{margin:0}
 </style>
 </body></html>
