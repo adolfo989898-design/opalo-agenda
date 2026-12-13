@@ -1850,7 +1850,7 @@ document.addEventListener('click',function(e){var t=e.target;if(!t.closest)retur
  if($('#vstp')&&!t.closest('#vstp')){vstCerrar();e.stopPropagation()}},true);
 var _closeOver17=closeOver;closeOver=function(){vstCerrar();return _closeOver17.apply(this,arguments)};
 
-var APPV='44';var _viewAvisos41=viewAvisos;viewAvisos=function(){return _viewAvisos41.apply(this,arguments)+'<p class="note" style="text-align:center;margin:18px 0 0;opacity:.6">Versión de la app: '+APPV+'</p>'};
+var APPV='45';var _viewAvisos41=viewAvisos;viewAvisos=function(){return _viewAvisos41.apply(this,arguments)+'<p class="note" style="text-align:center;margin:18px 0 0;opacity:.6">Versión de la app: '+APPV+'</p>'};
 /* ===== 13 dic: pestaña Clientes (base de datos, cumpleaños, top 10, descarga); crear cliente con solo el nombre ===== */
 ICON.clientes='<svg viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.3"/><path d="M3 19.5a6 6 0 0 1 12 0"/><circle cx="17" cy="9.5" r="2.5"/><path d="M15.5 14.2A5 5 0 0 1 21 19"/></svg>';
 var _tabList18=tabList;tabList=function(){var l=_tabList18();if(isAdmin()){var i=-1;l.forEach(function(t,k){if(t[0]==='equipo')i=k});l.splice(i+1,0,['clientes','Clientes'])}return l};
@@ -1933,6 +1933,14 @@ function clDescargar(){var q=function(s){s=String(s==null?'':s);return /[;"\n]/.
  var rows=[['Nombre','Celular','Correo','Cumpleaños','Citas atendidas','Total pagado']].concat((S.cdat.clientes||[]).map(function(c){return [c.n,c.c,c.e,nacTxt(c.b,c.bt),c.v||0,c.p||0]}));
  var csv='\ufeff'+rows.map(function(r){return r.map(q).join(';')}).join('\r\n'),blob=new Blob([csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');
  a.href=url;a.download='Clientes Opalo '+TODAY_ISO+'.csv';document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(url);a.remove()},4000);toast('Descargando la base de clientes ('+(S.cdat.clientes||[]).length+')')}
+
+/* ===== 13 dic: aviso en la pestaña Clientes cuando alguien cumple hoy o mañana ===== */
+function cumpleN(){if(!S.cdat||!S.cdat.clientes)return 0;return cumpleProx().filter(function(x){return x.dd<=1}).length}
+var _tabsHtml19=tabsHtml;tabsHtml=function(){_tabsHtml19.apply(this,arguments);if(!isAdmin())return;var b=document.querySelector('#tabs .tab[data-v="clientes"]');if(!b)return;var n=cumpleN();
+ b.classList.toggle('tcumple',n>0);if(n){b.insertAdjacentHTML('beforeend','<span class="badge bcum">'+n+'</span>');b.title=n===1?'1 cliente cumple años hoy o mañana':n+' clientes cumplen años hoy o mañana'}};
+var _clCargar19=clCargar;clCargar=function(f){var antes=S.cdat;_clCargar19(f);var t=setInterval(function(){if(!CLCARGA){clearInterval(t);if(S.cdat!==antes&&S.tab!=='clientes')try{tabsHtml()}catch(e){}}},400)};
+var _render19=render;render=function(){var r=_render19.apply(this,arguments);if(S.user&&isAdmin()&&TOK&&!S.cdat&&!CLCARGA)clCargar();return r};
+setInterval(function(){if(S.user&&isAdmin()&&TOK&&!CLCARGA)clCargar(true)},3600000);
 
 /* inicio */
 tick();festivos(TODAY.getFullYear());festivos(TODAY.getFullYear()+1);
@@ -2630,5 +2638,10 @@ span.cfs{padding:5px 12px!important}
 .cumf{display:grid;grid-template-columns:.8fr 1.4fr 1.1fr;gap:6px}
 .clmk{display:grid;gap:6px}.clmk .note{margin:2px 0 0}
 #clpt{font-family:inherit;min-height:150px;resize:vertical}
+.tab.tcumple svg{animation:tcum 2.6s ease-in-out infinite;color:var(--brand)}
+@keyframes tcum{0%,100%{filter:drop-shadow(0 0 0 transparent)}50%{filter:drop-shadow(0 0 6px color-mix(in srgb,var(--brand) 85%,transparent))}}
+.tab.tcumple{background:color-mix(in srgb,var(--brand) 7%,transparent)}
+.badge.bcum{background:var(--brand);color:var(--brand-ink)}
+@media (prefers-reduced-motion:reduce){.tab.tcumple svg{animation:none}}
 </style>
 </body></html>
