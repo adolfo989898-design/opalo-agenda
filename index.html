@@ -1850,7 +1850,7 @@ document.addEventListener('click',function(e){var t=e.target;if(!t.closest)retur
  if($('#vstp')&&!t.closest('#vstp')){vstCerrar();e.stopPropagation()}},true);
 var _closeOver17=closeOver;closeOver=function(){vstCerrar();return _closeOver17.apply(this,arguments)};
 
-var APPV='45';var _viewAvisos41=viewAvisos;viewAvisos=function(){return _viewAvisos41.apply(this,arguments)+'<p class="note" style="text-align:center;margin:18px 0 0;opacity:.6">Versión de la app: '+APPV+'</p>'};
+var APPV='46';var _viewAvisos41=viewAvisos;viewAvisos=function(){return _viewAvisos41.apply(this,arguments)+'<p class="note" style="text-align:center;margin:18px 0 0;opacity:.6">Versión de la app: '+APPV+'</p>'};
 /* ===== 13 dic: pestaña Clientes (base de datos, cumpleaños, top 10, descarga); crear cliente con solo el nombre ===== */
 ICON.clientes='<svg viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.3"/><path d="M3 19.5a6 6 0 0 1 12 0"/><circle cx="17" cy="9.5" r="2.5"/><path d="M15.5 14.2A5 5 0 0 1 21 19"/></svg>';
 var _tabList18=tabList;tabList=function(){var l=_tabList18();if(isAdmin()){var i=-1;l.forEach(function(t,k){if(t[0]==='equipo')i=k});l.splice(i+1,0,['clientes','Clientes'])}return l};
@@ -1941,6 +1941,29 @@ var _tabsHtml19=tabsHtml;tabsHtml=function(){_tabsHtml19.apply(this,arguments);i
 var _clCargar19=clCargar;clCargar=function(f){var antes=S.cdat;_clCargar19(f);var t=setInterval(function(){if(!CLCARGA){clearInterval(t);if(S.cdat!==antes&&S.tab!=='clientes')try{tabsHtml()}catch(e){}}},400)};
 var _render19=render;render=function(){var r=_render19.apply(this,arguments);if(S.user&&isAdmin()&&TOK&&!S.cdat&&!CLCARGA)clCargar();return r};
 setInterval(function(){if(S.user&&isAdmin()&&TOK&&!CLCARGA)clCargar(true)},3600000);
+
+/* ===== 13 dic: mensaje de cumpleaños por WhatsApp desde Clientes ===== */
+var OFERTA='un servicio de cejas gratis o un cupón de $35.000 para usar en cualquiera de nuestros servicios';
+var MSGCUM_HOY=[
+ '¡Feliz cumpleaños, {N}! ♡ Hoy celebramos contigo y queremos consentirte: tienes de regalo {O}. Escríbenos y te apartamos tu cita.\n\nCon cariño, Ópalo Anyi Silva Brows ★',
+ '¡Hola {N}! ★ Hoy es tu día y en Ópalo queremos celebrarlo contigo. Te regalamos {O}. Solo responde este mensaje y te agendamos cuando quieras.\n\nFeliz cumpleaños ♡',
+ '{N}, ¡feliz cumpleaños! ♡ Que este nuevo año venga lleno de cosas bonitas. Como regalo te tenemos {O}. ¡Cuéntanos qué día te queda mejor!\n\nÓpalo Anyi Silva Brows',
+ '¡Muchas felicidades, {N}! ★ Gracias por elegirnos siempre. Por tu cumpleaños te regalamos {O}. Te esperamos para consentirte ♡'];
+var MSGCUM_PRONTO=[
+ '¡Hola {N}! ♡ Vimos que se acerca tu cumpleaños y queremos celebrarlo contigo: tienes de regalo {O}. Escríbenos y te apartamos tu cita.\n\nCon cariño, Ópalo Anyi Silva Brows ★',
+ '{N}, ¡tu cumpleaños está muy cerca! ★ Para celebrarlo te regalamos {O}. Responde este mensaje y te agendamos el día que quieras ♡',
+ '¡Hola {N}! ★ En Ópalo ya estamos de fiesta por tu cumpleaños. Te tenemos de regalo {O}. ¡Cuéntanos qué día te queda mejor!\n\nÓpalo Anyi Silva Brows ♡'];
+function cumMsg(c,dd){var l=dd===0?MSGCUM_HOY:MSGCUM_PRONTO,m=l[Math.floor(Math.random()*l.length)],n=String(c.n||'').trim().split(/\s+/)[0];n=n.charAt(0).toUpperCase()+n.slice(1).toLowerCase();return m.replace('{N}',n).replace('{O}',OFERTA)}
+function cumTel(c){var d=String(c.c||'').replace(/\D/g,'');if(d.length===10&&d[0]==='3')return '57'+d;if(d.length>=11)return d;return ''}
+function cumClave(c){return nrm(c.n)+'|'+new Date().getFullYear()}
+function cumEnviados(){try{return JSON.parse(localStorage.getItem('opalo_cumsent')||'{}')}catch(e){return {}}}
+function cumMarcar(c){try{var s=cumEnviados();s[cumClave(c)]=Date.now();localStorage.setItem('opalo_cumsent',JSON.stringify(s))}catch(e){}}
+var _viewClientes20=viewClientes;viewClientes=function(){var h=_viewClientes20.apply(this,arguments);if(!S.cdat||!S.cdat.clientes)return h;var env=cumEnviados();
+ return h.replace(/<button type="button" class="clcu([^"]*)" data-act="cledit" data-i="(\d+)">([\s\S]*?)<\/button>/g,function(x,cl,i,inner){var c=S.cdat.clientes[+i];if(!c)return x;var t=cumTel(c),pr=cumpleProx().filter(function(y){return y.c===c})[0],dd=pr?pr.dd:9,sent=!!env[cumClave(c)];
+  var ic=t?'<a class="rmi kcum'+(sent?' sent':'')+(dd<=1&&!sent?' brilla':'')+'" href="https://wa.me/'+t+'?text='+encodeURIComponent(cumMsg(c,dd))+'" target="_blank" rel="noopener" data-act="cummsg" data-i="'+i+'" title="'+(sent?'Mensaje enviado · tocar para abrirlo otra vez':'Enviar mensaje de cumpleaños')+'" aria-label="Enviar mensaje de cumpleaños a '+esc(c.n)+'">'+SVG_MSG+'</a>':'<span class="cumsin" title="Sin celular">sin cel.</span>';
+  return '<div class="clcuw"><button type="button" class="clcu'+cl+'" data-act="cledit" data-i="'+i+'">'+inner+'</button>'+ic+'</div>'})};
+document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('[data-act="cummsg"]');if(!a)return;e.stopPropagation();var c=S.cdat&&S.cdat.clientes[+a.getAttribute('data-i')];if(!c)return;
+ var pr=cumpleProx().filter(function(y){return y.c===c})[0];a.href='https://wa.me/'+cumTel(c)+'?text='+encodeURIComponent(cumMsg(c,pr?pr.dd:9));cumMarcar(c);setTimeout(function(){a.classList.add('sent');a.classList.remove('brilla')},300)},true);
 
 /* inicio */
 tick();festivos(TODAY.getFullYear());festivos(TODAY.getFullYear()+1);
@@ -2643,5 +2666,9 @@ span.cfs{padding:5px 12px!important}
 .tab.tcumple{background:color-mix(in srgb,var(--brand) 7%,transparent)}
 .badge.bcum{background:var(--brand);color:var(--brand-ink)}
 @media (prefers-reduced-motion:reduce){.tab.tcumple svg{animation:none}}
+.clcuw{display:flex;align-items:center;gap:8px}.clcuw .clcu{flex:1;min-width:0}
+.rmi.kcum{--rg:#f6a7a6;flex:none}:root[data-theme="light"] .rmi.kcum{--rg:#c8464f}
+.rmi.kcum.brilla{animation:rgI 2.4s ease-in-out infinite}
+.cumsin{flex:none;font-size:11px;color:var(--muted);opacity:.7}
 </style>
 </body></html>
