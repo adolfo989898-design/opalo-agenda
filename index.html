@@ -1850,7 +1850,7 @@ document.addEventListener('click',function(e){var t=e.target;if(!t.closest)retur
  if($('#vstp')&&!t.closest('#vstp')){vstCerrar();e.stopPropagation()}},true);
 var _closeOver17=closeOver;closeOver=function(){vstCerrar();return _closeOver17.apply(this,arguments)};
 
-var APPV='48';var _viewAvisos41=viewAvisos;viewAvisos=function(){return _viewAvisos41.apply(this,arguments)+'<p class="note" style="text-align:center;margin:18px 0 0;opacity:.6">Versión de la app: '+APPV+'</p>'};
+var APPV='49';var _viewAvisos41=viewAvisos;viewAvisos=function(){return _viewAvisos41.apply(this,arguments)+'<p class="note" style="text-align:center;margin:18px 0 0;opacity:.6">Versión de la app: '+APPV+'</p>'};
 /* ===== 13 dic: pestaña Clientes (base de datos, cumpleaños, top 10, descarga); crear cliente con solo el nombre ===== */
 ICON.clientes='<svg viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.3"/><path d="M3 19.5a6 6 0 0 1 12 0"/><circle cx="17" cy="9.5" r="2.5"/><path d="M15.5 14.2A5 5 0 0 1 21 19"/></svg>';
 var _tabList18=tabList;tabList=function(){var l=_tabList18();if(isAdmin()){var i=-1;l.forEach(function(t,k){if(t[0]==='equipo')i=k});l.splice(i+1,0,['clientes','Clientes'])}return l};
@@ -2171,6 +2171,37 @@ var _render23=render;render=function(){var r=_render23.apply(this,arguments);var
 /* ===== 13 dic (lote 24): celular o @usuario de WhatsApp ===== */
 var _celLimpio24=celLimpio;celLimpio=function(s){var t=String(s||'').trim();if(t.charAt(0)==='@'){var u='@'+t.slice(1).replace(/[^A-Za-z0-9._]/g,'');if(u.length<4)return {ok:false,msg:'El usuario de WhatsApp está incompleto'};return {ok:true,v:u}}return _celLimpio24(s)};
 document.addEventListener('focusin',function(e){var t=e.target;if(!t||!t.matches||!t.matches('#gnp,#ddph,#np2,input[id$="cel"],input[placeholder*="Celular"]'))return;if(t.getAttribute('inputmode')!=='text'){t.setAttribute('inputmode','text');t.setAttribute('autocapitalize','off')}if(/^Celular/.test(t.placeholder||'')&&t.placeholder.indexOf('@')<0)t.placeholder=t.placeholder.replace(/^Celular/,'Celular o @usuario')});
+
+/* ===== 13 dic (lote 25): Agenda con trabajadores plegables y títulos realmente fijos ===== */
+S.lastW=S.worker&&S.worker!=='Todas'?S.worker:'';S.agOpen=null;
+document.addEventListener('change',function(e){var t=e.target;if(t.id!=='wsel')return;var prev=S.worker;
+ if(t.value!=='Todas')S.lastW=t.value;else{var abre=(prev&&prev!=='Todas')?prev:(S.lastW||(W[0]&&W[0].n));S.agOpen={};if(abre)S.agOpen[abre]=1}},true);
+function agPlegable(){return isAdmin()&&S.worker==='Todas'}
+var _viewAgenda25=viewAgenda;viewAgenda=function(){var h=_viewAgenda25.apply(this,arguments);if(!agPlegable())return h;
+ if(!S.agOpen){S.agOpen={};var f=S.lastW||(verW()[0]);if(f)S.agOpen[f]=1}
+ var busca=!!String(S.q||'').trim();
+ return h.replace(/<div class="wsec"><div class="whd">(<span class="av"[^>]*>[\s\S]*?<\/span>)<b>([\s\S]*?)<\/b>/g,function(m,av,nom){var w=String(nom).replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#39;/g,"'");var ab=busca||!!S.agOpen[w];
+  return '<div class="wsec plg'+(ab?'':' cerr')+'" data-w="'+nom+'"><div class="whd" role="button" tabindex="0" aria-expanded="'+ab+'" data-act="agtog" data-w="'+nom+'">'+av+'<b>'+nom+'</b>'})
+  .replace(/(<div class="whd" role="button"[\s\S]*?<\/small>)<\/div>/g,'$1<i class="plgchv" aria-hidden="true"></i></div>')};
+function agToggle(el){var sec=el.closest('.wsec'),w=el.getAttribute('data-w').replace(/&amp;/g,'&');if(!sec)return;S.agOpen=S.agOpen||{};var ab=sec.classList.contains('cerr');
+ if(ab)S.agOpen[w]=1;else delete S.agOpen[w];sec.classList.toggle('cerr',!ab);el.setAttribute('aria-expanded',String(ab));
+ if(ab){var tb=sec.querySelector('.tscroll,.empty');if(tb){tb.classList.remove('plgin');void tb.offsetWidth;tb.classList.add('plgin')}}
+ var c=$('#agth');if(c)c._src=null;agCabecera()}
+document.addEventListener('click',function(e){var el=e.target.closest&&e.target.closest('[data-act="agtog"]');if(!el)return;if(e.target.closest('a,button,select,input'))return;e.stopPropagation();agToggle(el)},true);
+document.addEventListener('keydown',function(e){var el=e.target;if(!el||!el.getAttribute||el.getAttribute('data-act')!=='agtog')return;if(e.key==='Enter'||e.key===' '){e.preventDefault();agToggle(el)}});
+
+/* títulos fijos: van pegados debajo del panel de arriba sin cambiar su alto, y solo cambian de contenido al pasar de un trabajador a otro */
+agCabecera=function(){var top=document.querySelector('.agtop'),c=$('#agth');
+ if(!top||S.tab!=='agenda'||document.querySelector('#over .sheet-bg:not(.closing)')){if(c)c.classList.remove('on');if(!top||S.tab!=='agenda'){if(c)c.remove()}return}
+ if(!c||c.parentNode!==document.body){if(c)c.remove();document.body.insertAdjacentHTML('beforeend','<div id="agth" aria-hidden="true"><div class="agthin"><table class="agt"><thead></thead></table></div></div>');c=$('#agth')}
+ var lim=top.getBoundingClientRect().bottom,secs=document.querySelectorAll('.wsec'),act=null;
+ for(var i=0;i<secs.length;i++){var r=secs[i].getBoundingClientRect();if(r.top<lim+1)act=secs[i];else break}
+ var t=act&&!act.classList.contains('cerr')?act.querySelector('table.agt'):null;
+ if(!t||!t.tHead||t.tHead.getBoundingClientRect().top>=lim-1||t.getBoundingClientRect().bottom<lim+34){c.classList.remove('on');return}
+ var sc=t.closest('.tscroll')||t,tb=c.querySelector('table');
+ if(c._src!==t){tb.tHead.innerHTML=t.tHead.innerHTML;c._src=t;var ths=t.tHead.querySelectorAll('th'),cs=tb.tHead.querySelectorAll('th');tb.style.width=t.getBoundingClientRect().width+'px';for(var k=0;k<ths.length&&k<cs.length;k++){var w=ths[k].getBoundingClientRect().width+'px';cs[k].style.width=w;cs[k].style.minWidth=w;cs[k].style.maxWidth=w}}
+ var a=sc.getBoundingClientRect();c.style.top=Math.round(lim)+'px';c.style.left=Math.round(a.left)+'px';c.style.width=Math.round(a.width)+'px';c.firstChild.scrollLeft=sc.scrollLeft||0;c.classList.add('on')};
+window.addEventListener('resize',function(){var c=$('#agth');if(c)c._src=null});
 
 /* inicio */
 tick();festivos(TODAY.getFullYear());festivos(TODAY.getFullYear()+1);
@@ -2896,5 +2927,17 @@ span.cfs{padding:5px 12px!important}
 .vnoti{--rg:#9fc3e8;border:1px solid color-mix(in srgb,var(--rg) 45%,transparent);background:color-mix(in srgb,var(--rg) 10%,transparent);color:var(--rg)}:root[data-theme="light"] .vnoti{--rg:#2f6ea8}
 .agtop .tbar{margin:0 0 10px}
 #agth{overflow:hidden;margin-top:8px;border-top:1px solid var(--line)}#agth[hidden]{display:none}#agth table{table-layout:fixed;border-collapse:collapse}#agth th{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#agth{position:fixed;top:0;left:0;height:auto;overflow:hidden;margin:0;border:0;pointer-events:none;opacity:0;transform:translateY(-3px);transition:opacity .12s,transform .12s;z-index:9}
+#agth.on{opacity:1;transform:none}
+#agth .agthin{overflow:hidden;background:var(--surface);border-bottom:1px solid var(--line);box-shadow:0 8px 14px -10px rgba(0,0,0,.55)}
+#agth table{table-layout:fixed;border-collapse:collapse;margin:0}#agth th{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wsec.plg .whd{cursor:pointer;user-select:none;-webkit-user-select:none}
+.wsec.plg .whd:hover{background:color-mix(in srgb,var(--brand) 14%,var(--surface))}
+.wsec.plg .whd:focus-visible{outline:2px solid var(--brand);outline-offset:-2px}
+.plgchv{margin-left:auto;width:10px;height:10px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);transition:transform .2s;align-self:center;flex:none}
+.wsec.cerr .plgchv{transform:rotate(-45deg)}
+.wsec.cerr>.tscroll,.wsec.cerr>.empty{display:none}
+.wsec.cerr .whd{opacity:.85}
+.plgin{animation:plgIn .22s ease-out}@keyframes plgIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
 </style>
 </body></html>
