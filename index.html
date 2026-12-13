@@ -513,7 +513,7 @@ function render(keep){if(!S.user){loginView();return}
  if(!$('#main'))shell();
  $('#sub').textContent=subText();$('#who').textContent=S.user;tabsHtml();
  var m=$('#main'),sc=m.scrollTop;
- m.innerHTML=S.tab==='nueva'?'<div class="npanel"><div class="nhead"><button data-act="nback" aria-label="Volver">‹</button><span>Volver a '+({hoy:'Hoy',agenda:'Agenda'}[S.back]||'Hoy')+'</span></div>'+viewNueva()+'</div>':({hoy:viewHoy,agenda:viewAgenda,informe:viewInforme,avisos:viewAvisos,equipo:viewTeam,horario:function(){return viewSched(S.user,false)}})[S.tab]();
+ m.innerHTML=S.tab==='nueva'?'<div class="npanel"><div class="nhead"><button data-act="nback" aria-label="Volver">‹</button><span>Volver a '+({hoy:'Hoy',agenda:'Agenda'}[S.back]||'Hoy')+'</span></div>'+viewNueva()+'</div>':({hoy:viewHoy,agenda:viewAgenda,informe:viewInforme,avisos:viewAvisos,equipo:viewTeam,horario:function(){return viewSched(S.user,false)},clientes:function(){return viewClientes()}})[S.tab]();
  if(S.tab==='nueva')updForm();
  if(S.tab==='hoy'||S.tab==='agenda'){updSearch();try{clrSync($('#sq'))}catch(x){}}
  if(typeof fabUpd==='function')fabUpd();if(typeof temaIcon==='function')temaIcon();
@@ -800,7 +800,7 @@ function encolar(){
  correr()}
 function correr(){if(BUSY||!Q.length||!TOK)return;BUSY=true;var op=Q[0],p;
  if(op.t==='swap'){var sa=op.a,sb=op.b;p=apiT({accion:'intercambiar',a:sa.sid,b:sb.sid,inicioA:op.ini}).then(function(r){sa._q=0;sb._q=0;if(r.ok){[[sa,r.a],[sb,r.b]].forEach(function(x){var n=fromSrv(x[1]);x[0].d=n.d;x[0].t=n.t;x[0].v=n.v;BASE[x[0].sid]=ser(n)})}return r})}
- else if(op.t==='cli')p=apiT({accion:'crearCliente',nombre:op.c[0],celular:op.c[1]}).then(function(r){if(r.ok||/ya existe/.test(r.error)){CLKNOWN[op.c[0].toLowerCase()]=1;CL.push([op.c[0],op.c[1]])}return r});
+ else if(op.t==='cli')p=apiT({accion:'crearCliente',nombre:op.c[0],celular:op.c[1]||'',correo:op.c.correo||'',nacimiento:op.c.nac||''}).then(function(r){if(r.ok||/ya existe/.test(r.error)){CLKNOWN[op.c[0].toLowerCase()]=1;CL.push([op.c[0],op.c[1]])}return r});
  else if(op.t==='sv')p=apiT({accion:'crearServicio',nombre:op.s.n}).then(function(r){if(r.ok||/ya existe/.test(r.error))SVKNOWN[op.s.n]=1;return r});
  else if(op.t==='usr')p=apiT({accion:'crearUsuario',nombre:op.w.n,com:op.w.p/100}).then(function(r){if(r.ok){WKNOWN[op.w.n]=op.w.p;USR[op.w.n]=r.usuario;CFGB[op.w.n]='';codigoModal(op.w.n,r.usuario,r.codigo,true)}return r});
  else if(op.t==='com')p=apiT({accion:'guardarComision',trabajador:op.w.n,com:op.w.p/100}).then(function(r){op.w._qp=0;if(r.ok)WKNOWN[op.w.n]=op.w.p;return r});
@@ -1850,7 +1850,90 @@ document.addEventListener('click',function(e){var t=e.target;if(!t.closest)retur
  if($('#vstp')&&!t.closest('#vstp')){vstCerrar();e.stopPropagation()}},true);
 var _closeOver17=closeOver;closeOver=function(){vstCerrar();return _closeOver17.apply(this,arguments)};
 
-var APPV='43';var _viewAvisos41=viewAvisos;viewAvisos=function(){return _viewAvisos41.apply(this,arguments)+'<p class="note" style="text-align:center;margin:18px 0 0;opacity:.6">Versión de la app: '+APPV+'</p>'};
+var APPV='44';var _viewAvisos41=viewAvisos;viewAvisos=function(){return _viewAvisos41.apply(this,arguments)+'<p class="note" style="text-align:center;margin:18px 0 0;opacity:.6">Versión de la app: '+APPV+'</p>'};
+/* ===== 13 dic: pestaña Clientes (base de datos, cumpleaños, top 10, descarga); crear cliente con solo el nombre ===== */
+ICON.clientes='<svg viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.3"/><path d="M3 19.5a6 6 0 0 1 12 0"/><circle cx="17" cy="9.5" r="2.5"/><path d="M15.5 14.2A5 5 0 0 1 21 19"/></svg>';
+var _tabList18=tabList;tabList=function(){var l=_tabList18();if(isAdmin()){var i=-1;l.forEach(function(t,k){if(t[0]==='equipo')i=k});l.splice(i+1,0,['clientes','Clientes'])}return l};
+var _subText18=subText;subText=function(){return S.tab==='clientes'?'Base de datos de clientes':_subText18()};
+var MESL3=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+function nacTxt(b,bt){if(!b)return bt||'';return b.d+' '+MESL3[b.m-1]+(b.y?', '+b.y:'')}
+
+/* campos de cumpleaños: día, mes y año opcional */
+function cumpleHTML(pre,b){b=b||{};var d='<option value="">Día</option>';for(var i=1;i<=31;i++)d+='<option'+(b.d===i?' selected':'')+'>'+i+'</option>';
+ var m='<option value="">Mes</option>'+MESL.map(function(x,k){return '<option value="'+(k+1)+'"'+(b.m===k+1?' selected':'')+'>'+x+'</option>'}).join('');
+ return '<div class="cumf"><select class="inp" id="'+pre+'cd" aria-label="Día">'+d+'</select><select class="inp" id="'+pre+'cm" aria-label="Mes">'+m+'</select><input class="inp" id="'+pre+'cy" inputmode="numeric" maxlength="4" placeholder="Año" value="'+(b.y||'')+'"></div>'}
+function cumpleLeer(pre){var d=+(($('#'+pre+'cd')||{}).value||0),m=+(($('#'+pre+'cm')||{}).value||0),y=+(String(($('#'+pre+'cy')||{}).value||'').replace(/\D/g,'')||0);
+ if(!d&&!m)return {ok:true,v:null};if(!d||!m)return {ok:false,msg:'Para el cumpleaños elige el día y el mes'};if(y&&(y<1900||y>new Date().getFullYear()))return {ok:false,msg:'Revisa el año de nacimiento'};return {ok:true,v:{d:d,m:m,y:y||0}}}
+function celLimpio(s){var dg=String(s||'').replace(/\D/g,'');if(!dg)return {ok:true,v:''};if(dg.length<7)return {ok:false,msg:'El celular está incompleto'};return {ok:true,v:/^3\d{9}$/.test(dg)?fmtPhone(dg):dg}}
+function correoOk(s){s=String(s||'').trim();return !s||/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s)}
+
+/* Agendar: crear cliente nuevo con solo el nombre; celular, correo y cumpleaños opcionales */
+window.addEventListener('click',function(e){var t=e.target;if(!t.closest)return;
+ if(t.closest('[data-gmk]')){e.stopPropagation();gCerrarListas();var nm=(($('#gc')||{}).value||'').trim();
+  $('#gmk').innerHTML='<div class="msg warn clmk">Cliente nuevo «'+esc(nm)+'»: queda en la Base de Datos. Lo demás es opcional.<input class="inp" id="gnp" inputmode="tel" placeholder="Celular (opcional)"><input class="inp" id="gne" inputmode="email" placeholder="Correo (opcional)" autocapitalize="off"><span class="note">Cumpleaños (opcional)</span>'+cumpleHTML('gn')+'<button type="button" class="btn sm" data-act="gmkok2">Guardar cliente</button></div>';var n=$('#gnp');if(n)n.focus();return}
+ if(t.closest('[data-act="gmkok2"]')){e.stopPropagation();var nm2=(($('#gc')||{}).value||'').trim();if(nm2.length<2){toast('Escribe el nombre del cliente');return}
+  var c=celLimpio(($('#gnp')||{}).value);if(!c.ok){toast(c.msg);return}var co=(($('#gne')||{}).value||'').trim();if(!correoOk(co)){toast('Revisa el correo');return}var cu=cumpleLeer('gn');if(!cu.ok){toast(cu.msg);return}
+  var reg=[nm2,c.v];reg.correo=co;reg.nac=cu.v;S.created[nm2.toLowerCase()]=reg;G.cl=nm2;$('#gmk').innerHTML='';S.dirty=true;gPintar();toast('Cliente guardado en la Base de Datos');return}
+ if(t.closest('[data-act="ddmkok"]')){e.stopPropagation();var pm=$('#ddp'),a3=pm&&find(+pm.getAttribute('data-v')),nm3=pm?pm.querySelector('.ddq').value.trim():'';if(!a3)return;if(nm3.length<2){toast('Escribe el nombre del cliente');return}
+  var c3=celLimpio(($('#ddph')||{}).value);if(!c3.ok){toast(c3.msg);return}S.created[nm3.toLowerCase()]=[nm3,c3.v];a3.cl=nm3;a3.ph=c3.v;ddCerrar();ddCambio(a3,'Cliente creado y guardado ✓')}},true);
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-act="ddnew"]');if(!b)return;setTimeout(function(){var p=$('#ddp .ddmk .note');if(p)p.textContent=p.textContent.replace('escribe su celular y queda en la Base de Datos.','queda en la Base de Datos. El celular es opcional.');var i=$('#ddph');if(i)i.placeholder='Celular (opcional)'},0)});
+
+/* ===== Pestaña Clientes ===== */
+S.clq='';S.cdat=null;var CLCARGA=false;
+function clCargar(forzar){if(CLCARGA||(S.cdat&&!forzar))return;if(!TOK){S.cdat={clientes:[],top:[],err:'Sin conexión'};return}CLCARGA=true;
+ apiT({accion:'clientesDatos'}).then(function(r){CLCARGA=false;S.cdat=r.ok?r:{clientes:[],top:[],err:r.error||'No se pudo leer'};if(S.tab==='clientes')render(true)}).catch(function(){CLCARGA=false;S.cdat={clientes:[],top:[],err:'Sin conexión'};if(S.tab==='clientes')render(true)})}
+function cumpleProx(){var hoy=parse(TODAY_ISO),out=[];(S.cdat.clientes||[]).forEach(function(c){if(!c.b)return;var y=hoy.getFullYear(),f=new Date(y,c.b.m-1,c.b.d);if(f<hoy)f=new Date(y+1,c.b.m-1,c.b.d);var dd=Math.round((f-hoy)/864e5);if(dd<=30)out.push({c:c,dd:dd,edad:c.b.y?f.getFullYear()-c.b.y:0})});return out.sort(function(a,b){return a.dd-b.dd})}
+function clFiltrados(){var q=nrm(S.clq||''),dq=String(S.clq||'').replace(/\D/g,'');return (S.cdat.clientes||[]).filter(function(c){return !q||nrm(c.n).indexOf(q)>-1||nrm(c.e).indexOf(q)>-1||(dq.length>=3&&String(c.c).replace(/\D/g,'').indexOf(dq)>-1)})}
+function clFilas(){var l=clFiltrados(),max=150,h='';l.slice(0,max).forEach(function(c){var i=S.cdat.clientes.indexOf(c);
+  h+='<button type="button" class="clrow" data-act="cledit" data-i="'+i+'"><span class="cln"><b>'+esc(c.n)+'</b><small>'+[c.c?esc(c.c):'',c.e?esc(c.e):''].filter(Boolean).join(' · ')+'</small></span><span class="clb">'+(c.b||c.bt?'<small>Cumple</small>'+esc(nacTxt(c.b,c.bt)):'')+'</span><span class="clv">'+(c.v?'<small>'+c.v+(c.v===1?' vez':' veces')+'</small>'+money(c.p):'')+'</span></button>'});
+ if(!l.length)h='<p class="note" style="padding:14px">No hay clientes con «'+esc(S.clq)+'».</p>';else if(l.length>max)h+='<p class="note" style="padding:10px 14px">Mostrando '+max+' de '+l.length+'. Escribe en el buscador para encontrar más rápido.</p>';return h}
+function viewClientes(){if(!isAdmin())return '<div class="panel"><p class="note">Solo el administrador puede ver la base de clientes.</p></div>';
+ if(!S.cdat){clCargar();return '<div class="panel clp"><p class="note" style="padding:20px;text-align:center">Cargando la base de clientes…</p></div>'}
+ var d=S.cdat,cu=cumpleProx(),h='<div class="panel clp">';
+ if(d.err)h+='<div class="msg warn">'+esc(d.err)+' <button class="btn sm ghost" data-act="clrecarga">Reintentar</button></div>';
+ h+='<div class="clhd"><div class="clsearch"><input class="inp clq" placeholder="Buscar por nombre, celular o correo" value="'+esc(S.clq)+'" autocomplete="off" aria-label="Buscar cliente"></div><div class="clbtns"><button class="btn sm" data-act="clnuevo">+ Nuevo cliente</button><button class="btn sm ghost" data-act="clpegar">Pegar varios</button><button class="btn sm ghost" data-act="cldesc">Descargar</button><button class="btn sm ghost" data-act="clrecarga" aria-label="Actualizar">↻</button></div></div>';
+ h+='<div class="clgrid"><div class="clbox"><h4>Cumpleaños próximos <small>30 días</small></h4>'+(cu.length?cu.slice(0,15).map(function(x){return '<button type="button" class="clcu'+(x.dd===0?' hoy':'')+'" data-act="cledit" data-i="'+S.cdat.clientes.indexOf(x.c)+'"><b>'+esc(x.c.n)+'</b><span>'+(x.dd===0?'¡Hoy!':x.dd===1?'Mañana':'En '+x.dd+' días')+' · '+x.c.b.d+' '+MESL3[x.c.b.m-1]+(x.edad?' · cumple '+x.edad:'')+'</span></button>'}).join(''):'<p class="note">Nadie cumple años en los próximos 30 días.</p>')+'</div>';
+ h+='<div class="clbox"><h4>Top 10 clientes <small>según lo pagado</small></h4>'+((d.top||[]).length?'<ol class="cltop">'+d.top.map(function(t,k){return '<li><span class="ctn">'+(k+1)+'</span><span class="ctc"><b>'+esc(t.n)+'</b><small>'+t.v+' cita'+(t.v===1?'':'s')+' atendida'+(t.v===1?'':'s')+'</small></span><b class="ctp">'+money(t.p)+'</b></li>'}).join('')+'</ol>':'<p class="note">Aún no hay citas atendidas.</p>')+'</div></div>';
+ h+='<h4 class="clttl">Todos los clientes <small>'+(d.clientes||[]).length+'</small></h4><div class="cllist" id="cllist">'+clFilas()+'</div></div>';return h}
+var _render18=render;render=function(){if(S.tab==='clientes'&&!isAdmin())S.tab='hoy';return _render18.apply(this,arguments)};
+document.addEventListener('input',function(e){if(e.target.classList&&e.target.classList.contains('clq')){S.clq=e.target.value;var l=$('#cllist');if(l)l.innerHTML=clFilas()}});
+
+function clForm(c){c=c||{};return '<div id="clmod"><b class="svft" style="font-family:var(--display);font-size:24px">'+(c.n?'Editar cliente':'Nuevo cliente')+'</b>'+
+ '<label class="note" for="cfn">Nombre *</label><input class="inp" id="cfn" value="'+esc(c.n||'')+'" placeholder="Nombre y apellido" autocomplete="off">'+
+ '<label class="note" for="cfc">Celular (opcional)</label><input class="inp" id="cfc" inputmode="tel" value="'+esc(c.c||'')+'" placeholder="3001234567">'+
+ '<label class="note" for="cfe">Correo (opcional)</label><input class="inp" id="cfe" inputmode="email" autocapitalize="off" value="'+esc(c.e||'')+'" placeholder="nombre@correo.com">'+
+ '<span class="note">Cumpleaños (opcional)</span>'+cumpleHTML('cf',c.b)+(c.bt?'<p class="note" style="margin:0">En el Excel dice: «'+esc(c.bt)+'»</p>':'')+
+ (c.v?'<p class="note" style="margin:6px 0 0">'+c.v+' cita'+(c.v===1?'':'s')+' atendida'+(c.v===1?'':'s')+' · '+money(c.p)+' pagado</p>':'')+
+ '<div class="row2" style="margin-top:12px"><button class="btn ghost" data-act="close">Cancelar</button><button class="btn" data-act="clok"'+(c.n?' data-i="'+S.cdat.clientes.indexOf(c)+'"':'')+'>Guardar</button></div></div>'}
+function clErr(r){toast(r&&r.error?r.error:'No se pudo guardar. Revisa la conexión')}
+document.addEventListener('click',function(e){var t=e.target;if(!t.closest)return;var b=t.closest('[data-act^="cl"]');if(!b)return;var act=b.getAttribute('data-act');
+ if(['clnuevo','cledit','clok','clpegar','clpok','cldesc','clrecarga'].indexOf(act)<0)return;e.stopPropagation();
+ if(act==='clrecarga'){S.cdat=null;render(true);return}
+ if(act==='clnuevo'){modal(clForm());setTimeout(function(){var i=$('#cfn');if(i)i.focus()},250);return}
+ if(act==='cledit'){var c=S.cdat.clientes[+b.getAttribute('data-i')];if(c)modal(clForm(c));return}
+ if(act==='clok'){var idx=b.getAttribute('data-i'),old=idx!=null?S.cdat.clientes[+idx]:null,nm=($('#cfn').value||'').trim().replace(/\s+/g,' ');if(nm.length<2){toast('El nombre es obligatorio');return}
+  var cl=celLimpio($('#cfc').value);if(!cl.ok){toast(cl.msg);return}var co=($('#cfe').value||'').trim();if(!correoOk(co)){toast('Revisa el correo');return}var cu=cumpleLeer('cf');if(!cu.ok){toast(cu.msg);return}
+  var dup=S.cdat.clientes.some(function(x){return x!==old&&nrm(x.n)===nrm(nm)});if(dup){toast('Ya hay un cliente con ese nombre');return}
+  b.disabled=true;b.textContent='Guardando…';var nac=cu.v||(old&&old.bt&&!cu.v?old.bt:null);
+  var req=old?{accion:'guardarCliente',fila:old.f,viejo:old.n,nombre:nm,celular:cl.v,correo:co,nacimiento:nac}:{accion:'crearCliente',nombre:nm,celular:cl.v,correo:co,nacimiento:nac};
+  apiT(req).then(function(r){if(!r.ok){b.disabled=false;b.textContent='Guardar';clErr(r);return}
+   if(old){CL.forEach(function(x){if(nrm(x[0])===nrm(old.n)){x[0]=nm;x[1]=cl.v}});if(nrm(old.n)!==nrm(nm)){delete CLKNOWN[old.n.toLowerCase()]}old.n=nm;old.c=cl.v;old.e=co;old.b=cu.v;if(cu.v)old.bt=''}
+   else{S.cdat.clientes.push({f:r.fila,n:nm,c:cl.v,e:co,b:cu.v,bt:'',v:0,p:0});CL.push([nm,cl.v])}
+   CLKNOWN[nm.toLowerCase()]=1;closeOver();render(true);toast(old?'Cliente actualizado ✓':'Cliente creado ✓')}).catch(function(){b.disabled=false;b.textContent='Guardar';clErr()});return}
+ if(act==='clpegar'){modal('<div id="clmod"><b class="svft" style="font-family:var(--display);font-size:24px">Pegar varios clientes</b><p class="note" style="margin:6px 0">Copia las filas desde tu Excel y pégalas aquí. Orden de columnas: <b>Nombre · Celular · Correo · Cumpleaños</b> (solo el nombre es obligatorio). Uno por línea.</p><textarea class="inp" id="clpt" rows="8" placeholder="María Torres&#9;3203927778&#9;maria@correo.com&#9;27 jul, 1995"></textarea><p class="note clpv" style="margin:6px 0 0"></p><div class="row2" style="margin-top:12px"><button class="btn ghost" data-act="close">Cancelar</button><button class="btn" data-act="clpok">Agregar</button></div></div>');return}
+ if(act==='clpok'){var l=clParse(($('#clpt')||{}).value||'');if(!l.nuevos.length){toast(l.total?'Todos esos clientes ya están en la base':'Pega al menos un cliente');return}
+  b.disabled=true;b.textContent='Agregando…';apiT({accion:'importarClientes',lista:l.nuevos}).then(function(r){if(!r.ok){b.disabled=false;b.textContent='Agregar';clErr(r);return}
+   closeOver();S.cdat=null;render(true);toast(r.agregados+' cliente'+(r.agregados===1?'':'s')+' agregado'+(r.agregados===1?'':'s')+(r.repetidos?' · '+r.repetidos+' ya estaban':''))}).catch(function(){b.disabled=false;b.textContent='Agregar';clErr()});return}
+ if(act==='cldesc'){clDescargar();return}},true);
+function clParse(txt){var ya={};(S.cdat.clientes||[]).forEach(function(c){ya[nrm(c.n)]=1});var nuevos=[],total=0,rep=0;
+ txt.split(/\r?\n/).forEach(function(ln){if(!ln.trim())return;var p=ln.indexOf('\t')>-1?ln.split('\t'):(ln.indexOf(';')>-1?ln.split(';'):[ln]);var nm=String(p[0]||'').trim().replace(/\s+/g,' ');if(nm.length<2||/^nombre$/i.test(nm))return;total++;
+  if(ya[nrm(nm)]){rep++;return}ya[nrm(nm)]=1;nuevos.push([nm,String(p[1]||'').trim(),String(p[2]||'').trim(),String(p[3]||'').trim()])});return {nuevos:nuevos,total:total,rep:rep}}
+document.addEventListener('input',function(e){if(e.target.id!=='clpt')return;var l=clParse(e.target.value),v=$('.clpv');if(v)v.textContent=l.total?('Se agregarán '+l.nuevos.length+' cliente'+(l.nuevos.length===1?'':'s')+(l.rep?' · '+l.rep+' ya están en la base y se saltan':'')):''});
+function clDescargar(){var q=function(s){s=String(s==null?'':s);return /[;"\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
+ var rows=[['Nombre','Celular','Correo','Cumpleaños','Citas atendidas','Total pagado']].concat((S.cdat.clientes||[]).map(function(c){return [c.n,c.c,c.e,nacTxt(c.b,c.bt),c.v||0,c.p||0]}));
+ var csv='\ufeff'+rows.map(function(r){return r.map(q).join(';')}).join('\r\n'),blob=new Blob([csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+ a.href=url;a.download='Clientes Opalo '+TODAY_ISO+'.csv';document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(url);a.remove()},4000);toast('Descargando la base de clientes ('+(S.cdat.clientes||[]).length+')')}
+
 /* inicio */
 tick();festivos(TODAY.getFullYear());festivos(TODAY.getFullYear()+1);
 if(window.innerWidth>=900)setView(true);
@@ -2524,5 +2607,28 @@ span.cfs{padding:5px 12px!important}
 .ubadge.ut{position:static;display:inline-block;margin:0 6px 4px 0;font-size:10.5px}
 #main.cfgglow{animation:cfgf 1.8s ease}@keyframes cfgf{0%,100%{box-shadow:inset 0 0 0 0 transparent}25%,60%{box-shadow:inset 0 0 0 3px color-mix(in srgb,var(--brand) 70%,transparent),inset 0 0 40px color-mix(in srgb,var(--brand) 18%,transparent)}}
 .vista .vtt .stp[data-act="vst"]{cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .12s,filter .15s}.vista .vtt .stp[data-act="vst"]:active{transform:scale(.95)}.vista .vtt .stp[data-act="vst"]:hover{filter:brightness(1.12)}.vstp{z-index:400!important}
+.clp{display:grid;gap:14px}
+.clhd{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.clsearch{flex:1 1 260px}.clq{border-radius:99px!important;padding-left:16px!important}
+.clbtns{display:flex;flex-wrap:wrap;gap:6px}
+.clgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
+.clbox{border:1px solid var(--line);border-radius:16px;padding:12px;background:var(--bg2);display:grid;gap:6px;align-content:start;max-height:420px;overflow:auto}
+.clbox h4,.clttl{margin:0 0 4px;font-size:15px}.clbox h4 small,.clttl small{font-weight:500;color:var(--muted);font-size:12px;margin-left:6px}
+.clcu{display:flex;flex-direction:column;align-items:flex-start;gap:1px;text-align:left;border:1px solid transparent;background:transparent;color:var(--ink);font:inherit;padding:7px 9px;border-radius:10px;cursor:pointer}
+.clcu:hover{background:color-mix(in srgb,var(--brand) 8%,transparent)}.clcu span{font-size:12.5px;color:var(--muted)}
+.clcu.hoy{border-color:color-mix(in srgb,var(--brand) 55%,transparent);background:color-mix(in srgb,var(--brand) 12%,transparent)}.clcu.hoy span{color:var(--brand);font-weight:600}
+.cltop{list-style:none;margin:0;padding:0;display:grid;gap:4px}.cltop li{display:flex;align-items:center;gap:10px;padding:6px 4px;border-bottom:1px solid color-mix(in srgb,var(--line) 60%,transparent)}
+.ctn{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;background:color-mix(in srgb,var(--brand) 16%,transparent);color:var(--brand)}
+.cltop li:nth-child(-n+3) .ctn{background:var(--brand);color:var(--brand-ink)}
+.ctc{flex:1;min-width:0;display:flex;flex-direction:column}.ctc b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ctc small{color:var(--muted);font-size:12px}.ctp{flex:none;font-size:14px}
+.cllist{display:grid;border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.clrow{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:12px;align-items:center;text-align:left;border:0;border-bottom:1px solid color-mix(in srgb,var(--line) 60%,transparent);background:transparent;color:var(--ink);font:inherit;padding:10px 14px;cursor:pointer}
+.clrow:hover{background:color-mix(in srgb,var(--brand) 6%,transparent)}.clrow:last-child{border-bottom:0}
+.cln{min-width:0;display:flex;flex-direction:column}.cln b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cln small,.clb small,.clv small{display:block;color:var(--muted);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.clb,.clv{font-size:13px;text-align:right;white-space:nowrap}
+@media (max-width:560px){.clrow{grid-template-columns:minmax(0,1fr) auto}.clb{display:none}}
+#clmod{display:grid;gap:6px}#clmod .note{margin:4px 0 0}
+.cumf{display:grid;grid-template-columns:.8fr 1.4fr 1.1fr;gap:6px}
+.clmk{display:grid;gap:6px}.clmk .note{margin:2px 0 0}
+#clpt{font-family:inherit;min-height:150px;resize:vertical}
 </style>
 </body></html>
