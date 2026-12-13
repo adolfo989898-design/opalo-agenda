@@ -1850,7 +1850,7 @@ document.addEventListener('click',function(e){var t=e.target;if(!t.closest)retur
  if($('#vstp')&&!t.closest('#vstp')){vstCerrar();e.stopPropagation()}},true);
 var _closeOver17=closeOver;closeOver=function(){vstCerrar();return _closeOver17.apply(this,arguments)};
 
-var APPV='52';var _viewAvisos41=viewAvisos;viewAvisos=function(){return _viewAvisos41.apply(this,arguments)+'<p class="note" style="text-align:center;margin:18px 0 0;opacity:.6">Versión de la app: '+APPV+'</p>'};
+var APPV='53';var _viewAvisos41=viewAvisos;viewAvisos=function(){return _viewAvisos41.apply(this,arguments)+'<p class="note" style="text-align:center;margin:18px 0 0;opacity:.6">Versión de la app: '+APPV+'</p>'};
 /* ===== 13 dic: pestaña Clientes (base de datos, cumpleaños, top 10, descarga); crear cliente con solo el nombre ===== */
 ICON.clientes='<svg viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.3"/><path d="M3 19.5a6 6 0 0 1 12 0"/><circle cx="17" cy="9.5" r="2.5"/><path d="M15.5 14.2A5 5 0 0 1 21 19"/></svg>';
 var _tabList18=tabList;tabList=function(){var l=_tabList18();if(isAdmin()){var i=-1;l.forEach(function(t,k){if(t[0]==='equipo')i=k});l.splice(i+1,0,['clientes','Clientes'])}return l};
@@ -2203,63 +2203,106 @@ agCabecera=function(){var top=document.querySelector('.agtop'),c=$('#agth');
  var a=sc.getBoundingClientRect();c.style.top=Math.round(lim)+'px';c.style.left=Math.round(a.left)+'px';c.style.width=Math.round(a.width)+'px';c.firstChild.scrollLeft=sc.scrollLeft||0;c.classList.add('on')};
 window.addEventListener('resize',function(){var c=$('#agth');if(c)c._src=null});
 
-/* ===== 13 dic (lote 26): chat de contabilidad con IA en Informe ===== */
-S.chat=null;S.chatTxt='';S.chatPadre=null;
+/* ===== 13 dic (lote 27): burbuja de chat de contabilidad con IA ===== */
+S.cb={rt:0,who:null,open:false,msgs:[],llave:true,loaded:false,inflight:{},local:[],cambiar:false,padre:null,txt:'',unseen:0,seen:{}};
 function chatOk(){return isAdmin()||['anyi silva','lorena'].indexOf(nrm(S.user||''))>=0}
-function chatCargar(){if(!TOK||!chatOk())return;S.chat=S.chat||{msgs:[],llave:true,cargando:true};S.chat.cargando=true;
- apiT({accion:'chatLista'}).then(function(r){S.chat.cargando=false;if(r.ok){S.chat.msgs=r.mensajes||[];S.chat.llave=!!r.llave}else S.chat.err=r.error||'No se pudo cargar';chatPintar()}).catch(function(){S.chat.cargando=false;S.chat.err='Sin conexión';chatPintar()})}
-function chatHora(f){if(!f)return '';var d=f.slice(0,10),h=f.slice(11,16),hh=+h.slice(0,2),mm=h.slice(3);var t=((hh%12)||12)+':'+mm+' '+(hh<12?'am':'pm');return (d===TODAY_ISO?'Hoy':dlong(d))+' · '+t}
-function chatReg(g){return '<li'+(g.borrado?' class="ccdel"':'')+'><span class="cct '+(g.borrado?'del':(g.tipo==='Ingreso'?'in':'eg'))+'">'+(g.borrado?'Eliminado':esc(g.tipo))+'</span><b>'+esc(String(g.concepto||'').trim())+'</b><span>'+money(g.precio)+' · '+esc(g.medio)+' · '+esc(dlong(g.fecha))+'</span><small>'+esc(String(g.hoja||'').trim())+'</small></li>'}
-function chatMsgHtml(m){var cls=m.estado||'pendiente',h='<div class="ccm '+cls+'" data-id="'+esc(m.id)+'">';
- h+='<div class="ccyo"><div class="ccb">'+esc(m.texto).replace(/\n/g,'<br>')+'</div><small>'+(m.u&&m.u!=='admin'?esc(m.u)+' · ':'')+esc(chatHora(m.fecha))+(m.padre?' · respuesta':'')+'</small></div>';
- var ia='';
- if(cls==='pendiente')ia='<div class="ccb"><span class="ccdots"><i></i><i></i><i></i></span> Anotando en el Excel…</div>';
- else if(cls==='procesado'||cls==='corregido'||cls==='eliminado'){var vivos=(m.regs||[]).some(function(g){return !g.borrado});ia='<div class="ccb">'+(m.regs&&m.regs.length?'<span class="ccok">✓</span> '+esc(m.resp||'Anotado')+'<ul class="ccregs">'+m.regs.map(chatReg).join('')+'</ul>'+(cls==='procesado'&&vivos?'<button type="button" class="cclink" data-act="ccdesh" data-v="'+esc(m.id)+'">Deshacer</button>':''):esc(m.resp||'Listo'))+(cls==='corregido'?'<div class="ccmut cctag">Se corrigió más abajo</div>':cls==='eliminado'?'<div class="ccmut cctag">Lo eliminaste del Excel</div>':'')+'</div>'}
- else if(cls==='duda')ia='<div class="ccb"><b class="ccq">Tengo una duda</b> '+esc(m.resp)+'<div><button type="button" class="btn sm" data-act="ccresp" data-v="'+esc(m.id)+'">Responder</button></div></div>';
- else if(cls==='respondido')ia='<div class="ccb">'+esc(m.resp)+' <small class="ccmut">(ya respondida)</small></div>';
- else if(cls==='error')ia='<div class="ccb"><b class="ccerr">No se pudo anotar.</b> '+(/429|quota|RESOURCE_EXHAUSTED/i.test(m.resp)?'Se acabó el cupo gratis de la IA por hoy. Espera hasta mañana'+(isAdmin()?' o toca <b>Cambiar llave</b> (arriba) y pon una llave de otro proyecto.':' o pídele al administrador que cambie la llave.'):esc(m.resp))+'<div><button type="button" class="btn sm ghost" data-act="ccretry" data-v="'+esc(m.id)+'">Intentar otra vez</button></div></div>';
- else if(cls==='deshecho')ia='<div class="ccb ccmut">Deshecho: se quitó del Excel.</div>';
- return h+'<div class="ccia"><span class="ccav" aria-hidden="true">IA</span>'+ia+'</div></div>'}
-function chatHtml(){if(!chatOk())return '';if(!S.chat)setTimeout(chatCargar,0);var c=S.chat||{msgs:[],cargando:true,llave:true};
- var h='<div class="panel cchat" id="cchat"><div class="cchd"><div><b>Contabilidad con IA</b><small>Escribe ingresos o egresos como en el grupo de WhatsApp. La IA los anota en el Excel de contabilidad y te pregunta si algo no le queda claro. También puedes pedirle que elimine o corrija algo que ya anotó.</small></div>';
- var pend=c.msgs.filter(function(m){return m.estado==='pendiente'||m.estado==='duda'||m.estado==='error'}).length;h+='<div class="cchr">'+(pend?'<span class="ccpend">'+pend+' por revisar</span>':'')+(isAdmin()&&c.llave&&!c.cargando?'<button type="button" class="cclink" data-act="cckeyx">'+(S.chatCambiar?'Cancelar':'Cambiar llave')+'</button>':'')+'</div></div>';
- if(!isAdmin()&&!c.llave&&!c.cargando)h+='<div class="cckey">La IA todavía no está conectada. El administrador debe poner la llave de Gemini.</div>';
- if(isAdmin()&&(!c.llave||S.chatCambiar)&&!c.cargando){h+='<div class="cckey"><b>'+(c.llave?'Cambiar la llave de la IA':'Conecta la IA (gratis)')+'</b>'+(c.llave?'<p class="ccmut" style="margin:4px 0 0">Si se acabó el cupo del día, crea la llave en un <b>proyecto nuevo</b> (con otra llave del mismo proyecto el cupo sigue gastado).</p>':'')+'<ol><li>Abre <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> con tu cuenta de Google.</li><li>Toca <b>Create API key</b> y copia la llave.</li><li>Pégala aquí y toca Conectar.</li></ol><div class="ccrow"><input class="inp" id="cckey" type="password" autocomplete="off" placeholder="Pega aquí la llave de Gemini"><button type="button" class="btn sm" data-act="cckey">Conectar</button></div><small class="ccmut">La llave se guarda solo en tu servidor de Google, no en la app.</small></div>'}
- h+='<div class="ccl" id="ccl">';
- if(c.cargando&&!c.msgs.length)h+='<div class="ccvac">Cargando mensajes…</div>';
- else if(!c.msgs.length)h+='<div class="ccvac">Aún no hay mensajes. Prueba con algo como <i>“$90.000 publicidad sábado 12 dic”</i>.</div>';
- else{var vis=c.msgs.slice(-60);h+=vis.map(chatMsgHtml).join('')}
- h+='</div>';
- var pm=S.chatPadre&&c.msgs.filter(function(m){return m.id===S.chatPadre})[0];
- if(pm)h+='<div class="ccrep">Respondiendo a: <i>'+esc(pm.resp).slice(0,120)+'</i><button type="button" class="cclink" data-act="ccrespx">Cancelar</button></div>';
- h+='<div class="ccin"><textarea class="inp" id="cctx" rows="1" placeholder="'+(pm?'Escribe tu respuesta…':'Ej: $250.000 pago de clases de Luis')+'">'+esc(S.chatTxt)+'</textarea><button type="button" class="ccsend" data-act="ccsend" aria-label="Enviar"'+(c.enviando?' disabled':'')+'><svg viewBox="0 0 24 24"><path d="M4 12l16-8-6 16-2.5-6.5z"/></svg></button></div>';
+var CB_SPARK='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l1.9 5.6 5.6 1.9-5.6 1.9L12 17.5l-1.9-5.6-5.6-1.9 5.6-1.9z"/><path d="M19 14.5l.9 2.6 2.6.9-2.6.9-.9 2.6-.9-2.6-2.6-.9 2.6-.9z" opacity=".75"/></svg>';
+var CB_SEND='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h12M12 6l6 6-6 6"/></svg>';
+var CB_X='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+var CB_KEY='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M11 12l8-8M16 7l2 2M14 9l2 2"/></svg>';
+function cbHora(f){if(!f)return '';var d=f.slice(0,10),h=f.slice(11,16),hh=+h.slice(0,2),mm=h.slice(3);var t=((hh%12)||12)+':'+mm+' '+(hh<12?'am':'pm');return (d===TODAY_ISO?'':dlong(d)+' · ')+t}
+function cbAhora(){var d=new Date();return iso(TODAY)+'T'+('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)}
+function cbYo(){return isAdmin()?'Administrador':S.user}
+function cbReg(g){return '<li class="'+(g.borrado?'del':'')+'"><span class="cbt '+(g.borrado?'x':(g.tipo==='Ingreso'?'in':'eg'))+'">'+(g.borrado?'Eliminado':(g.tipo==='Ingreso'?'Ingreso':'Gasto'))+'</span><span class="cbc">'+esc(String(g.concepto||'').trim())+'<small>'+esc(g.medio)+' · '+esc(dlong(g.fecha))+' · '+esc(String(g.hoja||'').trim())+'</small></span><b>'+money(g.precio)+'</b></li>'}
+function cbPend(){var n=0;S.cb.msgs.forEach(function(m){if(m.estado==='duda'||m.estado==='error')n++});return n+S.cb.local.length}
+function cbVuelo(){return Object.keys(S.cb.inflight).length+S.cb.rt}
+function cbLista(){var srv=S.cb.msgs.slice(-60),out=srv.slice(),usados={};
+ Object.keys(S.cb.inflight).forEach(function(k){var f=S.cb.inflight[k];var dup=srv.some(function(m,i){if(usados[i]||m.estado!=='pendiente'||m.texto!==f.texto)return false;usados[i]=1;return true});if(!dup)out.push({id:k,fecha:f.fecha,u:f.u,texto:f.texto,estado:'pendiente',padre:f.padre,_tmp:1})});
+ return out.concat(S.cb.local)}
+function cbMsg(m){var c=m.estado||'pendiente',nw=!S.cb.seen[m.id+c];S.cb.seen[m.id+c]=1;var yo=!m.u||m.u===cbYo()||m.u==='admin'&&isAdmin();
+ var dim=['procesado','respondido','deshecho','eliminado','corregido'].indexOf(c)>=0;
+ var h='<div class="cbm '+c+(dim?' dim':'')+'" data-id="'+esc(m.id)+'">';
+ h+='<div class="cbme'+(nw&&!S.cb.seen['u'+m.id]?' nw':'')+'"><div class="cbb">'+esc(m.texto).replace(/\n/g,'<br>')+'</div><small>'+(yo?'':esc(m.u)+' · ')+esc(cbHora(m.fecha))+(m.padre?' · respuesta':'')+(c==='pendiente'?' <i class="cbclock"></i>':' <i class="cbtick"></i>')+'</small></div>';
+ S.cb.seen['u'+m.id]=1;
+ var ia='',cls='';
+ if(c==='pendiente'){cls='typing';ia='<span class="cbdots"><i></i><i></i><i></i></span>'}
+ else if(c==='procesado'||c==='corregido'||c==='eliminado'){var vivos=(m.regs||[]).some(function(g){return !g.borrado});
+  ia=esc(m.resp||'Listo')+(m.regs&&m.regs.length?'<ul class="cbregs">'+m.regs.map(cbReg).join('')+'</ul>':'')+(c==='procesado'&&vivos?'<button type="button" class="cblink" data-cb="desh" data-v="'+esc(m.id)+'">Deshacer</button>':'')+(c==='corregido'?'<span class="cbtag">Corregido más abajo</span>':c==='eliminado'?'<span class="cbtag">Eliminado del Excel</span>':'')}
+ else if(c==='duda'){cls='q';ia=esc(m.resp)+'<button type="button" class="cbchip" data-cb="resp" data-v="'+esc(m.id)+'">Responder</button>'}
+ else if(c==='respondido'){ia=esc(m.resp)}
+ else if(c==='error'||c==='lerr'){cls='err';var cupo=/429|quota|RESOURCE_EXHAUSTED/i.test(m.resp||'');ia=(cupo?'Se acabó el cupo gratis de la IA por hoy. '+(isAdmin()?'Cambia la llave (ícono de llave arriba) o espera hasta mañana.':'Pídele al administrador que cambie la llave.'):esc(m.resp||'No se pudo anotar'))+'<button type="button" class="cbchip" data-cb="retry" data-v="'+esc(m.id)+'">Reintentar</button>'}
+ else if(c==='deshecho'){ia='Deshecho: se quitó del Excel.'}
+ h+='<div class="cbia '+cls+(nw&&c!=='pendiente'?' nw':'')+'"><span class="cbav">'+CB_SPARK+'</span><div class="cbb">'+ia+'</div></div>';
  return h+'</div>'}
-function chatPintar(){var el=$('#cchat');if(!el)return;var l=$('#ccl'),abajo=!l||(l.scrollHeight-l.scrollTop-l.clientHeight<60),foco=document.activeElement&&document.activeElement.id==='cctx';
- el.outerHTML=chatHtml();l=$('#ccl');if(l&&abajo)l.scrollTop=l.scrollHeight;if(foco){var t=$('#cctx');if(t){t.focus();t.setSelectionRange(t.value.length,t.value.length)}}chatAuto()}
-function chatAuto(){var t=$('#cctx');if(!t)return;t.style.height='auto';t.style.height=Math.min(140,t.scrollHeight)+'px'}
-var _viewInforme26=viewInforme;viewInforme=function(){var h=_viewInforme26.apply(this,arguments);return chatOk()?h+chatHtml():h};
-var _render26=render;render=function(){var r=_render26.apply(this,arguments);var l=$('#ccl');if(l&&!l._ini){l._ini=1;l.scrollTop=l.scrollHeight}chatAuto();return r};
-function chatEnviar(){var t=$('#cctx'),txt=String(t?t.value:S.chatTxt).trim();if(!txt||!S.chat||S.chat.enviando)return;
- var padre=S.chatPadre;S.chat.enviando=true;S.chatTxt='';S.chatPadre=null;
- S.chat.msgs.push({id:'tmp'+Date.now(),fecha:iso(TODAY)+'T'+(function(){var d=new Date();return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)})(),texto:txt,estado:'pendiente',padre:padre||''});
- chatPintar();var l=$('#ccl');if(l)l.scrollTop=l.scrollHeight;
- apiT({accion:'chatEnviar',texto:txt,padre:padre||''}).then(function(r){S.chat.enviando=false;if(r.ok){S.chat.msgs=r.mensajes||[];S.chat.llave=!!r.llave;var u=S.chat.msgs[S.chat.msgs.length-1];if(u&&u.estado==='procesado'&&u.regs&&u.regs.length)toast(u.regs.every(function(g){return g.borrado})?'Eliminado del Excel ✓':'Anotado en el Excel ✓');else if(u&&u.estado==='duda')toast('La IA tiene una duda')}else{toast(r.error||'No se pudo enviar');chatCargar()}chatPintar();var l2=$('#ccl');if(l2)l2.scrollTop=l2.scrollHeight})
- .catch(function(){S.chat.enviando=false;toast('Sin conexión: el mensaje no se envió');S.chat.msgs.pop();S.chatTxt=txt;chatPintar()})}
-document.addEventListener('input',function(e){if(e.target.id==='cctx'){S.chatTxt=e.target.value;chatAuto()}});
-document.addEventListener('keydown',function(e){if(e.target.id==='cctx'&&e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();chatEnviar()}else if(e.target.id==='cckey'&&e.key==='Enter'){e.preventDefault();var b=document.querySelector('[data-act="cckey"]');if(b)b.click()}});
-document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-act^="cc"]');if(!b)return;var a=b.getAttribute('data-act'),v=b.getAttribute('data-v');
- if(['ccsend','ccresp','ccrespx','ccretry','ccdesh','cckey','cckeyx'].indexOf(a)<0)return;e.stopPropagation();
- if(a==='ccsend')chatEnviar();
- else if(a==='cckeyx'){S.chatCambiar=!S.chatCambiar;chatPintar();var kk=$('#cckey');if(kk)kk.focus()}
- else if(a==='ccresp'){S.chatPadre=v;chatPintar();var t=$('#cctx');if(t)t.focus()}
- else if(a==='ccrespx'){S.chatPadre=null;chatPintar()}
- else if(a==='ccretry'){b.disabled=true;b.textContent='Intentando…';apiT({accion:'chatReintentar',id:v}).then(function(r){if(r.ok){S.chat.msgs=r.mensajes||[]}else toast(r.error||'No se pudo');chatPintar()}).catch(function(){toast('Sin conexión');chatPintar()})}
- else if(a==='ccdesh'){var m=S.chat.msgs.filter(function(x){return x.id===v})[0];if(!m)return;
-  modal('<h3>¿Deshacer este registro?</h3><p class="note">Se borrará del Excel de contabilidad lo que la IA anotó con este mensaje:</p><ul class="ccregs">'+(m.regs||[]).map(chatReg).join('')+'</ul><div class="row2 foot"><button class="btn ghost" data-act="close">No</button><button class="btn" data-act="ccdeshok" data-v="'+esc(v)+'">Sí, deshacer</button></div>')}
- else if(a==='cckey'){var k=($('#cckey')||{}).value||'';if(k.trim().length<20){toast('Pega la llave completa');return}b.disabled=true;b.textContent='Probando…';
-  apiT({accion:'chatLlave',llave:k.trim()}).then(function(r){if(r.ok){toast('IA conectada ✓');S.chat.llave=true;S.chatCambiar=false;chatCargar()}else{b.disabled=false;b.textContent='Conectar';toast(r.error||'La llave no funcionó')}}).catch(function(){b.disabled=false;b.textContent='Conectar';toast('Sin conexión')})}},true);
-document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-act="ccdeshok"]');if(!b)return;e.stopPropagation();var v=b.getAttribute('data-v');b.disabled=true;b.textContent='Deshaciendo…';
- apiT({accion:'chatDeshacer',id:v}).then(function(r){closeOver();if(r.ok){S.chat.msgs=r.mensajes||[];toast(r.borradas?'Se quitó del Excel ✓':'No encontré filas para quitar')}else toast(r.error||'No se pudo deshacer');chatPintar()}).catch(function(){closeOver();toast('Sin conexión')})},true);
+function cbIntro(){var n=isAdmin()?'':(' '+String(S.user||'').split(' ')[0]);
+ var h='<div class="cbm intro"><div class="cbia"><span class="cbav">'+CB_SPARK+'</span><div class="cbb">Hola'+esc(n)+'. Escríbeme ingresos o gastos y los anoto en el Excel de contabilidad. También puedo <b>corregir</b> o <b>eliminar</b> lo que anoté.</div></div></div>';
+ if(!S.cb.llave&&S.cb.loaded){h+=isAdmin()?'<div class="cbm"><div class="cbia"><span class="cbav">'+CB_SPARK+'</span><div class="cbb cbkey"><b>Conéctame gratis con Gemini</b><ol><li>Abre <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a></li><li>Toca <b>Create API key</b> y copia la llave</li><li>Pégala aquí</li></ol><div class="cbkrow"><input id="cbkey" type="password" autocomplete="off" placeholder="Llave de Gemini"><button type="button" data-cb="key">Conectar</button></div></div></div></div>':'<div class="cbm"><div class="cbia"><span class="cbav">'+CB_SPARK+'</span><div class="cbb">Todavía no estoy conectada. El administrador debe poner la llave de Gemini.</div></div></div>'}
+ return h}
+function cbSug(){if(S.cb.msgs.length||S.cb.local.length||cbVuelo())return '';return '<div class="cbsug">'+['$90.000 publicidad hoy','$250.000 pago de clases de Luis','Corrige la última, eran 200 mil'].map(function(t){return '<button type="button" data-cb="sug">'+esc(t)+'</button>'}).join('')+'</div>'}
+function cbPanelHtml(){var pm=S.cb.padre&&S.cb.msgs.filter(function(m){return m.id===S.cb.padre})[0];
+ return '<header class="cbh"><span class="cbhi">'+CB_SPARK+'</span><div class="cbht"><b>Contabilidad</b><small>'+(cbVuelo()?'<i class="cblive"></i>Anotando '+cbVuelo()+' en segundo plano…':'Asistente IA · anota en tu Excel')+'</small></div>'+(isAdmin()&&S.cb.llave?'<button type="button" class="cbib" data-cb="keyx" aria-label="Cambiar llave de la IA" title="Cambiar llave">'+CB_KEY+'</button>':'')+'<button type="button" class="cbib" data-cb="close" aria-label="Cerrar">'+CB_X+'</button></header>'+
+ (S.cb.cambiar?'<div class="cbcambia"><b>Cambiar la llave</b><small>Si se acabó el cupo, créala en un <b>proyecto nuevo</b> de <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">AI Studio</a>.</small><div class="cbkrow"><input id="cbkey" type="password" autocomplete="off" placeholder="Pega la nueva llave"><button type="button" data-cb="key">Guardar</button></div></div>':'')+
+ '<div class="cbl" id="cbl">'+cbIntro()+cbLista().map(cbMsg).join('')+'</div>'+cbSug()+
+ (pm?'<div class="cbrep"><span>Respondiendo: <i>'+esc(String(pm.resp||'').slice(0,90))+'</i></span><button type="button" class="cblink" data-cb="respx">Cancelar</button></div>':'')+
+ '<div class="cbin"><textarea id="cbtx" rows="1" enterkeyhint="send" placeholder="'+(pm?'Escribe tu respuesta…':'Escribe un gasto o ingreso…')+'">'+esc(S.cb.txt)+'</textarea><button type="button" class="cbsend" data-cb="send" aria-label="Enviar">'+CB_SEND+'</button></div><small class="cbnote">La IA puede equivocarse. Revisa lo que anota.</small>'}
+function cbRoot(){var r=document.getElementById('cbroot');if(r)return r;r=document.createElement('div');r.id='cbroot';
+ r.innerHTML='<div id="cbback"></div><div id="cbpanel" role="dialog" aria-label="Chat de contabilidad"></div><div id="cbpeek" role="status"></div><button type="button" id="cbfab" aria-label="Abrir chat de contabilidad"><span class="cbring"></span>'+CB_SPARK+'<span class="cbbadge"></span></button>';
+ document.body.appendChild(r);return r}
+function cbPos(){var r=document.getElementById('cbroot');if(!r)return;var fab=$('#cbfab'),W=innerWidth,H=innerHeight,bottom=24,right=24;
+ var tb=document.querySelector('[data-act=tab]'),nav=tb&&(tb.closest('nav')||tb.parentElement);if(nav){var nr=nav.getBoundingClientRect();if(nr.top>H/2&&nr.width>0){bottom=H-nr.top+14;right=16}}
+ var f=[].slice.call(document.querySelectorAll('.fab')).filter(function(x){var c=x.getBoundingClientRect();return !x.classList.contains('hide')&&c.width>0&&getComputedStyle(x).display!=='none'})[0];
+ if(f){var fr=f.getBoundingClientRect();bottom=H-fr.top+12;right=Math.max(8,W-fr.right+2)}
+ fab.style.bottom=bottom+'px';fab.style.right=right+'px';var pk=$('#cbpeek');pk.style.bottom=(bottom+8)+'px';pk.style.right=(right+64)+'px';
+ var p=$('#cbpanel'),mob=W<700;r.classList.toggle('mob',mob);
+ if(mob){var vv=window.visualViewport,vh=vv?vv.height:H,ot=vv?vv.offsetTop:0,kb=H-vh>120,gap=kb?8:Math.max(44,Math.round(H*.07));p.style.top=(ot+gap)+'px';p.style.bottom='';p.style.left='8px';p.style.right='8px';p.style.height=(vh-gap-(kb?8:bottom-50>0?10:10))+'px'}
+ else{p.style.top='';p.style.left='';p.style.right=right+'px';p.style.bottom=(bottom+68)+'px';p.style.height=Math.min(620,H-bottom-100)+'px'}}
+function cbSync(){if(!TOK||!chatOk()){var r0=document.getElementById('cbroot');if(r0)r0.classList.add('off');return}
+ if(S.cb.who!==S.user){S.cb.who=S.user;S.cb.msgs=[];S.cb.local=[];S.cb.loaded=false;S.cb.open=false;S.cb.padre=null}
+ var r=cbRoot();r.classList.remove('off');if(!S.cb.loaded&&!S.cb.loading)cbCargar();
+ var fab=$('#cbfab');fab.classList.toggle('busy',cbVuelo()>0);var n=cbPend()+S.cb.unseen,b=fab.querySelector('.cbbadge');b.textContent=n>9?'9+':n||'';b.classList.toggle('on',n>0&&!S.cb.open);
+ r.classList.toggle('open',S.cb.open);cbPos()}
+function cbPintar(keepFocus){var p=$('#cbpanel');if(!p)return;var l=$('#cbl'),abajo=!l||(l.scrollHeight-l.scrollTop-l.clientHeight<80),foco=document.activeElement&&document.activeElement.id==='cbtx';
+ if(S.cb.open){p.innerHTML=cbPanelHtml();l=$('#cbl');if(l&&(abajo||keepFocus))l.scrollTop=l.scrollHeight;if(foco||keepFocus){var t=$('#cbtx');if(t){t.focus({preventScroll:true});t.setSelectionRange(t.value.length,t.value.length)}}cbAuto()}
+ cbSync()}
+function cbAuto(){var t=$('#cbtx');if(!t)return;t.style.height='auto';t.style.height=Math.min(120,t.scrollHeight)+'px'}
+function cbCargar(){if(!TOK||!chatOk())return;S.cb.loading=true;apiT({accion:'chatLista'}).then(function(r){S.cb.loading=false;if(r.ok){S.cb.msgs=r.mensajes||[];S.cb.llave=!!r.llave;S.cb.loaded=true}cbPintar()}).catch(function(){S.cb.loading=false;cbPintar()})}
+function cbAbrir(){S.cb.open=true;S.cb.unseen=0;$('#cbpeek').classList.remove('on');cbPintar();var l=$('#cbl');if(l)l.scrollTop=l.scrollHeight;cbCargar();setTimeout(function(){var t=$('#cbtx');if(t&&innerWidth>=700)t.focus()},260)}
+function cbCerrar(){S.cb.open=false;var t=$('#cbtx');if(t)t.blur();cbSync()}
+function cbPeek(html){if(S.cb.open)return;var pk=$('#cbpeek');pk.innerHTML=html;pk.classList.remove('on');void pk.offsetWidth;pk.classList.add('on');clearTimeout(window.CBPK);window.CBPK=setTimeout(function(){pk.classList.remove('on')},5200)}
+function cbResultado(m){if(!m)return;if(m.estado==='procesado'&&m.regs&&m.regs.length){var g=m.regs[0],del=m.regs.every(function(x){return x.borrado});cbPeek('<b>'+(del?'Eliminado':'✓ Anotado')+'</b> '+esc(String(g.concepto).trim())+' '+money(g.precio)+(m.regs.length>1?' y '+(m.regs.length-1)+' más':''))}
+ else if(m.estado==='duda')cbPeek('<b>Tengo una duda</b> '+esc(String(m.resp||'').slice(0,60)));else if(m.estado==='error')cbPeek('<b>No pude anotar</b> toca para ver');if(!S.cb.open&&m.estado==='procesado')S.cb.unseen++}
+function cbEnviar(texto,padre){texto=String(texto||'').trim();if(!texto)return;var k='t'+Date.now().toString(36)+Math.floor(Math.random()*1e4);
+ S.cb.inflight[k]={texto:texto,padre:padre||'',fecha:cbAhora(),u:cbYo()};cbPintar(true);
+ apiT({accion:'chatEnviar',texto:texto,padre:padre||''}).then(function(r){delete S.cb.inflight[k];
+  if(r.ok){S.cb.msgs=r.mensajes||[];S.cb.llave=!!r.llave;var mine=S.cb.msgs.filter(function(m){return m.texto===texto}).pop();if(mine)S.cb.seen['u'+mine.id]=1;cbResultado(mine)}
+  else{S.cb.local.push({id:k,fecha:cbAhora(),u:cbYo(),texto:texto,estado:'lerr',resp:r.error||'No se pudo enviar',padre:padre||''});cbResultado({estado:'error'})}
+  cbPintar()}).catch(function(){delete S.cb.inflight[k];S.cb.local.push({id:k,fecha:cbAhora(),u:cbYo(),texto:texto,estado:'lerr',resp:'Sin conexión. No se envió.',padre:padre||''});cbResultado({estado:'error'});cbPintar()})}
+function cbSend(){var t=$('#cbtx'),txt=String(t?t.value:S.cb.txt).trim();if(!txt)return;var padre=S.cb.padre;S.cb.txt='';S.cb.padre=null;if(t){t.value='';cbAuto()}cbEnviar(txt,padre)}
+document.addEventListener('input',function(e){if(e.target.id==='cbtx'){S.cb.txt=e.target.value;cbAuto()}});
+document.addEventListener('keydown',function(e){if(e.target.id==='cbtx'&&e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();cbSend()}else if(e.target.id==='cbkey'&&e.key==='Enter'){e.preventDefault();var b=document.querySelector('[data-cb="key"]');if(b)b.click()}else if(e.key==='Escape'&&S.cb.open&&!document.querySelector('#over .sheet-bg')){cbCerrar()}});
+document.addEventListener('click',function(e){var t=e.target;if(t.closest&&t.closest('#cbfab')){S.cb.open?cbCerrar():cbAbrir();return}
+ if(t.closest&&t.closest('#cbpeek')){cbAbrir();return}
+ if(t.id==='cbback'){cbCerrar();return}
+ var b=t.closest&&t.closest('[data-cb]');if(!b)return;var a=b.getAttribute('data-cb'),v=b.getAttribute('data-v');e.preventDefault();
+ if(a==='send'){cbSend();var x=$('#cbtx');if(x)x.focus({preventScroll:true})}
+ else if(a==='close')cbCerrar();
+ else if(a==='sug'){cbEnviar(b.textContent,'')}
+ else if(a==='resp'){S.cb.padre=v;cbPintar(true)}
+ else if(a==='respx'){S.cb.padre=null;cbPintar(true)}
+ else if(a==='keyx'){S.cb.cambiar=!S.cb.cambiar;cbPintar();var kk=$('#cbkey');if(kk)kk.focus()}
+ else if(a==='retry'){var loc=S.cb.local.filter(function(m){return m.id===v})[0];
+  if(loc){S.cb.local=S.cb.local.filter(function(m){return m.id!==v});cbEnviar(loc.texto,loc.padre);return}
+  var m=S.cb.msgs.filter(function(x){return x.id===v})[0];if(m){m.estado='pendiente';S.cb.rt++;cbPintar(true);
+   apiT({accion:'chatReintentar',id:v}).then(function(r){S.cb.rt=Math.max(0,S.cb.rt-1);if(r.ok){S.cb.msgs=r.mensajes||[];cbResultado(S.cb.msgs.filter(function(x){return x.id===v})[0])}else toast(r.error||'No se pudo');cbPintar()}).catch(function(){S.cb.rt=Math.max(0,S.cb.rt-1);toast('Sin conexión');cbCargar()})}}
+ else if(a==='desh'){var md=S.cb.msgs.filter(function(x){return x.id===v})[0];if(!md)return;
+  modal('<h3>¿Deshacer este registro?</h3><p class="note">Se borrará del Excel de contabilidad:</p><ul class="cbregs">'+(md.regs||[]).filter(function(g){return !g.borrado}).map(cbReg).join('')+'</ul><div class="row2 foot"><button class="btn ghost" data-act="close">No</button><button class="btn" data-cb="deshok" data-v="'+esc(v)+'">Sí, deshacer</button></div>')}
+ else if(a==='deshok'){b.disabled=true;b.textContent='Deshaciendo…';apiT({accion:'chatDeshacer',id:v}).then(function(r){closeOver();if(r.ok){S.cb.msgs=r.mensajes||[];toast(r.borradas?'Se quitó del Excel ✓':'No encontré filas para quitar')}else toast(r.error||'No se pudo deshacer');cbPintar()}).catch(function(){closeOver();toast('Sin conexión')})}
+ else if(a==='key'){var k=($('#cbkey')||{}).value||'';if(k.trim().length<20){toast('Pega la llave completa');return}b.disabled=true;b.textContent='Probando…';
+  apiT({accion:'chatLlave',llave:k.trim()}).then(function(r){if(r.ok){toast('IA conectada ✓');S.cb.llave=true;S.cb.cambiar=false;cbCargar()}else{b.disabled=false;b.textContent='Conectar';toast(r.error||'La llave no funcionó')}}).catch(function(){b.disabled=false;b.textContent='Conectar';toast('Sin conexión')})}},true);
+var _render27=render;render=function(){var r=_render27.apply(this,arguments);try{cbSync()}catch(e){}return r};
+addEventListener('resize',function(){if(document.getElementById('cbroot'))cbPos()});
+if(window.visualViewport){visualViewport.addEventListener('resize',function(){if(S.cb.open){cbPos();var l=$('#cbl');if(l)l.scrollTop=l.scrollHeight}});visualViewport.addEventListener('scroll',function(){if(S.cb.open)cbPos()})}
+setInterval(function(){if(S.cb.open&&TOK&&chatOk()&&!cbVuelo()&&document.visibilityState==='visible')cbCargar()},45000);
 
 /* inicio */
 tick();festivos(TODAY.getFullYear());festivos(TODAY.getFullYear()+1);
@@ -3042,5 +3085,96 @@ span.cfs{padding:5px 12px!important}
 .ccm.eliminado .ccregs li,.ccregs li.ccdel{text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--muted) 70%,transparent)}
 .cct.del{background:color-mix(in srgb,var(--muted) 18%,transparent);color:var(--muted);text-decoration:none}.cctag{font-size:11.5px;margin-top:6px}
 .cchr{display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex:none}.cchr .cclink{margin:0}
+/* lote 27: burbuja de chat */
+#cbroot.off{display:none}
+#cbfab{position:fixed;z-index:18;width:54px;height:54px;border-radius:50%;border:0;padding:0;display:grid;place-items:center;cursor:pointer;color:#2a1418;
+ background:radial-gradient(120% 120% at 30% 20%,#ffd9d5 0%,#f6a7a6 45%,#d9707a 100%);box-shadow:0 12px 30px rgba(0,0,0,.42),0 0 0 5px color-mix(in srgb,var(--brand) 14%,transparent);
+ transition:transform .35s cubic-bezier(.2,1.5,.4,1),box-shadow .3s,bottom .3s,right .3s;animation:cbPop .5s cubic-bezier(.2,1.5,.4,1) both}
+#cbfab:hover{transform:translateY(-2px) scale(1.04)}#cbfab:active{transform:scale(.92)}
+#cbfab>svg{width:26px;height:26px;fill:currentColor;transition:transform .45s cubic-bezier(.2,1.4,.4,1)}
+#cbroot.open #cbfab>svg{transform:rotate(90deg) scale(.9)}
+#cbfab .cbring{position:absolute;inset:-5px;border-radius:50%;opacity:0;transition:opacity .3s;background:conic-gradient(from 0deg,transparent 0 55%,#fff 75%,var(--brand) 100%);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2px));mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2px))}
+#cbfab.busy .cbring{opacity:1;animation:cbSpin 1s linear infinite}
+#cbfab.busy>svg{animation:cbTw 1.6s ease-in-out infinite}
+#cbfab .cbbadge{position:absolute;top:-3px;right:-3px;min-width:20px;height:20px;padding:0 5px;border-radius:99px;background:#e2525c;color:#fff;font:700 11px/20px system-ui,sans-serif;box-shadow:0 0 0 2px var(--bg,#120b0f);transform:scale(0);transition:transform .35s cubic-bezier(.2,1.6,.4,1)}
+#cbfab .cbbadge.on{transform:scale(1)}
+#cbpeek{position:fixed;z-index:18;max-width:min(260px,calc(100vw - 110px));padding:9px 13px;border-radius:16px 16px 4px 16px;background:var(--surface);color:var(--ink);border:1px solid color-mix(in srgb,var(--brand) 40%,var(--line));box-shadow:0 12px 30px rgba(0,0,0,.35);font-size:13px;line-height:1.35;cursor:pointer;opacity:0;transform:translateX(14px) scale(.9);transform-origin:right bottom;pointer-events:none;transition:opacity .3s,transform .4s cubic-bezier(.2,1.4,.4,1)}
+#cbpeek.on{opacity:1;transform:none;pointer-events:auto}#cbpeek b{color:var(--brand)}
+#cbback{position:fixed;inset:0;z-index:19;background:rgba(8,3,6,.45);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);opacity:0;pointer-events:none;transition:opacity .25s;display:none}
+#cbroot.mob #cbback{display:block}#cbroot.open #cbback{opacity:1;pointer-events:auto}
+#cbpanel{position:fixed;z-index:19;width:380px;display:flex;flex-direction:column;overflow:hidden;border-radius:22px;background:color-mix(in srgb,var(--surface) 96%,transparent);border:1px solid color-mix(in srgb,var(--brand) 22%,var(--line));box-shadow:0 30px 70px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.02) inset;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+ transform-origin:calc(100% - 27px) calc(100% + 40px);opacity:0;transform:translateY(16px) scale(.6);pointer-events:none;visibility:hidden;transition:opacity .2s,transform .22s ease-in,visibility 0s .22s}
+#cbroot.mob #cbpanel{width:auto;transform-origin:calc(100% - 35px) 100%}
+#cbroot.open #cbpanel{opacity:1;transform:none;pointer-events:auto;visibility:visible;transition:opacity .22s,transform .42s cubic-bezier(.2,1.25,.35,1),visibility 0s}
+.cbh{display:flex;align-items:center;gap:10px;padding:13px 12px 11px 15px;border-bottom:1px solid color-mix(in srgb,var(--line) 70%,transparent);background:linear-gradient(180deg,color-mix(in srgb,var(--brand) 9%,transparent),transparent)}
+.cbhi{width:32px;height:32px;border-radius:11px;display:grid;place-items:center;background:radial-gradient(120% 120% at 30% 20%,#ffd9d5,#f6a7a6 50%,#d9707a);color:#2a1418;flex:none}
+.cbhi svg{width:18px;height:18px;fill:currentColor}
+.cbht{flex:1;min-width:0}.cbht b{display:block;font-family:var(--display);font-size:19px;line-height:1.05}
+.cbht small{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:11.5px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cblive{width:7px;height:7px;border-radius:50%;background:var(--brand);flex:none;animation:cbBlink 1.1s ease-in-out infinite}
+.cbib{width:34px;height:34px;border-radius:50%;border:0;background:transparent;color:var(--muted);display:grid;place-items:center;cursor:pointer;flex:none;transition:background .2s,color .2s}
+.cbib:hover{background:color-mix(in srgb,var(--ink) 8%,transparent);color:var(--ink)}
+.cbib svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.cbcambia{margin:10px 12px 0;padding:10px 12px;border-radius:14px;border:1px dashed color-mix(in srgb,var(--brand) 45%,var(--line));font-size:12.5px;animation:cbIn .3s ease both}
+.cbcambia small{display:block;color:var(--muted);margin:2px 0 8px}.cbcambia a,.cbkey a{color:var(--brand)}
+.cbkrow{display:flex;gap:6px}.cbkrow input{flex:1;min-width:0;height:36px;border-radius:10px;border:1px solid var(--line);background:color-mix(in srgb,var(--ink) 5%,transparent);color:var(--ink);padding:0 10px;font:inherit;font-size:13px}
+.cbkrow button{height:36px;border-radius:10px;border:0;padding:0 12px;background:var(--brand);color:#2a1418;font-weight:700;cursor:pointer}
+.cbkey ol{margin:6px 0 8px 16px;padding:0;line-height:1.55}
+.cbl{flex:1;min-height:0;overflow-y:auto;padding:14px 12px 8px;display:flex;flex-direction:column;gap:10px;overscroll-behavior:contain;scroll-behavior:smooth}
+.cbm{display:flex;flex-direction:column;gap:6px}
+.cbme{align-self:flex-end;max-width:80%;display:flex;flex-direction:column;align-items:flex-end;gap:2px}
+.cbme .cbb{background:linear-gradient(135deg,#f9bdb9,var(--brand));color:#2a1418;border-radius:18px 18px 5px 18px;font-weight:500}
+.cbme small{font-size:10.5px;color:var(--muted);display:flex;align-items:center;gap:4px}
+.cbclock{width:9px;height:9px;border-radius:50%;border:1.5px solid var(--muted);position:relative;display:inline-block}
+.cbclock:after{content:'';position:absolute;left:3px;top:1px;width:1.5px;height:3.5px;background:var(--muted);transform-origin:bottom;animation:cbSpin 1.2s linear infinite}
+.cbtick{width:9px;height:5px;border-left:1.6px solid var(--brand);border-bottom:1.6px solid var(--brand);transform:rotate(-45deg) translateY(-1px);display:inline-block}
+.cbia{align-self:flex-start;max-width:88%;display:flex;gap:7px;align-items:flex-end}
+.cbav{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--brand) 18%,var(--surface));color:var(--brand)}
+.cbav svg{width:13px;height:13px;fill:currentColor}
+.cbia .cbb{background:color-mix(in srgb,var(--ink) 7%,var(--surface));border:1px solid color-mix(in srgb,var(--line) 80%,transparent);border-radius:18px 18px 18px 5px}
+.cbb{padding:8px 12px;font-size:13.5px;line-height:1.42;word-break:break-word}
+.cbia.typing .cbb{padding:11px 14px}
+.cbdots{display:inline-flex;gap:4px;align-items:center}.cbdots i{width:6px;height:6px;border-radius:50%;background:var(--muted);animation:cbDot 1.2s infinite ease-in-out}.cbdots i:nth-child(2){animation-delay:.15s}.cbdots i:nth-child(3){animation-delay:.3s}
+.cbia.q .cbb{border-color:color-mix(in srgb,#f0c27a 55%,var(--line));background:color-mix(in srgb,#f0c27a 10%,var(--surface))}
+.cbia.err .cbb{border-color:color-mix(in srgb,#f2a0a0 55%,var(--line));background:color-mix(in srgb,#f2a0a0 9%,var(--surface))}
+.cbm.dim{opacity:.55;transition:opacity .2s}.cbm.dim:hover{opacity:.95}
+.cbm.deshecho .cbme .cbb,.cbm.eliminado .cbme .cbb{text-decoration:line-through;text-decoration-color:rgba(42,20,24,.5)}
+.cbregs{list-style:none;margin:7px 0 2px;padding:0;display:flex;flex-direction:column;gap:5px}
+.cbregs li{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;padding:6px 8px;border-radius:11px;background:color-mix(in srgb,var(--ink) 6%,transparent);font-size:12.5px}
+.cbregs li.del{opacity:.7}.cbregs li.del .cbc,.cbregs li.del b{text-decoration:line-through}
+.cbc{display:flex;flex-direction:column;min-width:0;font-weight:600}.cbc small{font-weight:400;color:var(--muted);font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cbregs b{font-size:12.5px;white-space:nowrap}
+.cbt{font-size:10px;font-weight:700;padding:3px 7px;border-radius:99px}
+.cbt.in{background:rgba(120,200,150,.18);color:#7fd1a0}.cbt.eg{background:rgba(240,140,140,.16);color:#f2a0a0}.cbt.x{background:color-mix(in srgb,var(--muted) 18%,transparent);color:var(--muted)}
+:root[data-theme="light"] .cbt.in{color:#237a4b}:root[data-theme="light"] .cbt.eg{color:#b23b3b}
+.cbtag{display:block;font-size:11px;color:var(--muted);margin-top:4px}
+.cblink{display:inline-block;border:0;background:none;padding:0;margin-top:6px;color:var(--muted);font:inherit;font-size:11.5px;text-decoration:underline;cursor:pointer}
+.cbchip{display:inline-flex;margin:8px 0 0;height:28px;padding:0 12px;border-radius:99px;border:1px solid color-mix(in srgb,var(--brand) 50%,var(--line));background:transparent;color:var(--brand);font:inherit;font-size:12px;font-weight:600;align-items:center;cursor:pointer}
+.cbchip:hover{background:color-mix(in srgb,var(--brand) 12%,transparent)}
+.cbsug{display:flex;gap:6px;padding:0 12px 8px;overflow-x:auto;scrollbar-width:none}.cbsug::-webkit-scrollbar{display:none}
+.cbsug button{flex:none;height:30px;padding:0 12px;border-radius:99px;border:1px solid color-mix(in srgb,var(--brand) 35%,var(--line));background:color-mix(in srgb,var(--brand) 7%,transparent);color:var(--ink);font:inherit;font-size:12px;cursor:pointer;animation:cbIn .4s ease both}
+.cbsug button:nth-child(2){animation-delay:.06s}.cbsug button:nth-child(3){animation-delay:.12s}
+.cbrep{display:flex;gap:8px;align-items:center;justify-content:space-between;margin:0 12px 6px;padding:6px 10px;border-left:3px solid #f0c27a;border-radius:8px;background:color-mix(in srgb,#f0c27a 8%,transparent);font-size:11.5px;color:var(--muted);animation:cbIn .25s ease both}
+.cbrep span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cbrep .cblink{margin:0;flex:none}
+.cbin{display:flex;gap:8px;align-items:flex-end;padding:8px 10px 4px 12px}
+.cbin textarea{flex:1;resize:none;min-height:42px;max-height:120px;border-radius:21px;border:1px solid var(--line);background:color-mix(in srgb,var(--ink) 5%,transparent);color:var(--ink);padding:11px 15px;font:inherit;font-size:15px;line-height:1.3;outline:none;transition:border-color .2s,box-shadow .2s}
+.cbin textarea:focus{border-color:color-mix(in srgb,var(--brand) 60%,var(--line));box-shadow:0 0 0 3px color-mix(in srgb,var(--brand) 14%,transparent)}
+.cbsend{flex:none;width:42px;height:42px;border-radius:50%;border:0;display:grid;place-items:center;cursor:pointer;color:#2a1418;background:radial-gradient(120% 120% at 30% 20%,#ffd9d5,#f6a7a6 50%,#d9707a);transition:transform .2s cubic-bezier(.2,1.6,.4,1)}
+.cbsend:active{transform:scale(.86)}
+.cbsend svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;transform:rotate(-90deg)}
+.cbnote{display:block;text-align:center;font-size:10.5px;color:var(--muted);padding:2px 12px 10px}
+#cbroot.mob .cbnote{padding-bottom:max(10px,env(safe-area-inset-bottom))}
+.cbme.nw{animation:cbInR .38s cubic-bezier(.2,1.3,.4,1) both}.cbia.nw{animation:cbInL .42s cubic-bezier(.2,1.25,.4,1) both}
+.cbia.typing{animation:cbInL .3s ease both}
+@keyframes cbInR{from{opacity:0;transform:translate(18px,8px) scale(.92)}to{opacity:1;transform:none}}
+@keyframes cbInL{from{opacity:0;transform:translate(-14px,8px) scale(.94)}to{opacity:1;transform:none}}
+@keyframes cbIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes cbPop{from{opacity:0;transform:scale(.3)}to{opacity:1;transform:none}}
+@keyframes cbSpin{to{transform:rotate(360deg)}}
+@keyframes cbTw{0%,100%{transform:scale(1)}50%{transform:scale(.86) rotate(12deg)}}
+@keyframes cbBlink{0%,100%{opacity:.35}50%{opacity:1}}
+@keyframes cbDot{0%,80%,100%{opacity:.3;transform:translateY(0)}40%{opacity:1;transform:translateY(-3px)}}
+:root[data-theme="light"] #cbpanel{background:color-mix(in srgb,#fff 96%,transparent)}
+@media (prefers-reduced-motion:reduce){#cbfab,#cbpanel,.cbme.nw,.cbia.nw,#cbpeek{animation:none!important;transition:none!important}}
 </style>
 </body></html>
