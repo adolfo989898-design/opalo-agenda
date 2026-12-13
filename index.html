@@ -1850,7 +1850,7 @@ document.addEventListener('click',function(e){var t=e.target;if(!t.closest)retur
  if($('#vstp')&&!t.closest('#vstp')){vstCerrar();e.stopPropagation()}},true);
 var _closeOver17=closeOver;closeOver=function(){vstCerrar();return _closeOver17.apply(this,arguments)};
 
-var APPV='49';var _viewAvisos41=viewAvisos;viewAvisos=function(){return _viewAvisos41.apply(this,arguments)+'<p class="note" style="text-align:center;margin:18px 0 0;opacity:.6">Versión de la app: '+APPV+'</p>'};
+var APPV='50';var _viewAvisos41=viewAvisos;viewAvisos=function(){return _viewAvisos41.apply(this,arguments)+'<p class="note" style="text-align:center;margin:18px 0 0;opacity:.6">Versión de la app: '+APPV+'</p>'};
 /* ===== 13 dic: pestaña Clientes (base de datos, cumpleaños, top 10, descarga); crear cliente con solo el nombre ===== */
 ICON.clientes='<svg viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.3"/><path d="M3 19.5a6 6 0 0 1 12 0"/><circle cx="17" cy="9.5" r="2.5"/><path d="M15.5 14.2A5 5 0 0 1 21 19"/></svg>';
 var _tabList18=tabList;tabList=function(){var l=_tabList18();if(isAdmin()){var i=-1;l.forEach(function(t,k){if(t[0]==='equipo')i=k});l.splice(i+1,0,['clientes','Clientes'])}return l};
@@ -2202,6 +2202,61 @@ agCabecera=function(){var top=document.querySelector('.agtop'),c=$('#agth');
  if(c._src!==t){tb.tHead.innerHTML=t.tHead.innerHTML;c._src=t;var ths=t.tHead.querySelectorAll('th'),cs=tb.tHead.querySelectorAll('th');tb.style.width=t.getBoundingClientRect().width+'px';for(var k=0;k<ths.length&&k<cs.length;k++){var w=ths[k].getBoundingClientRect().width+'px';cs[k].style.width=w;cs[k].style.minWidth=w;cs[k].style.maxWidth=w}}
  var a=sc.getBoundingClientRect();c.style.top=Math.round(lim)+'px';c.style.left=Math.round(a.left)+'px';c.style.width=Math.round(a.width)+'px';c.firstChild.scrollLeft=sc.scrollLeft||0;c.classList.add('on')};
 window.addEventListener('resize',function(){var c=$('#agth');if(c)c._src=null});
+
+/* ===== 13 dic (lote 26): chat de contabilidad con IA en Informe ===== */
+S.chat=null;S.chatTxt='';S.chatPadre=null;
+function chatCargar(){if(!TOK||!isAdmin())return;S.chat=S.chat||{msgs:[],llave:true,cargando:true};S.chat.cargando=true;
+ apiT({accion:'chatLista'}).then(function(r){S.chat.cargando=false;if(r.ok){S.chat.msgs=r.mensajes||[];S.chat.llave=!!r.llave}else S.chat.err=r.error||'No se pudo cargar';chatPintar()}).catch(function(){S.chat.cargando=false;S.chat.err='Sin conexión';chatPintar()})}
+function chatHora(f){if(!f)return '';var d=f.slice(0,10),h=f.slice(11,16),hh=+h.slice(0,2),mm=h.slice(3);var t=((hh%12)||12)+':'+mm+' '+(hh<12?'am':'pm');return (d===TODAY_ISO?'Hoy':dlong(d))+' · '+t}
+function chatReg(g){return '<li'+(g.borrado?' class="ccdel"':'')+'><span class="cct '+(g.borrado?'del':(g.tipo==='Ingreso'?'in':'eg'))+'">'+(g.borrado?'Eliminado':esc(g.tipo))+'</span><b>'+esc(String(g.concepto||'').trim())+'</b><span>'+money(g.precio)+' · '+esc(g.medio)+' · '+esc(dlong(g.fecha))+'</span><small>'+esc(String(g.hoja||'').trim())+'</small></li>'}
+function chatMsgHtml(m){var cls=m.estado||'pendiente',h='<div class="ccm '+cls+'" data-id="'+esc(m.id)+'">';
+ h+='<div class="ccyo"><div class="ccb">'+esc(m.texto).replace(/\n/g,'<br>')+'</div><small>'+esc(chatHora(m.fecha))+(m.padre?' · respuesta':'')+'</small></div>';
+ var ia='';
+ if(cls==='pendiente')ia='<div class="ccb"><span class="ccdots"><i></i><i></i><i></i></span> Anotando en el Excel…</div>';
+ else if(cls==='procesado'||cls==='corregido'||cls==='eliminado'){var vivos=(m.regs||[]).some(function(g){return !g.borrado});ia='<div class="ccb">'+(m.regs&&m.regs.length?'<span class="ccok">✓</span> '+esc(m.resp||'Anotado')+'<ul class="ccregs">'+m.regs.map(chatReg).join('')+'</ul>'+(cls==='procesado'&&vivos?'<button type="button" class="cclink" data-act="ccdesh" data-v="'+esc(m.id)+'">Deshacer</button>':''):esc(m.resp||'Listo'))+(cls==='corregido'?'<div class="ccmut cctag">Se corrigió más abajo</div>':cls==='eliminado'?'<div class="ccmut cctag">Lo eliminaste del Excel</div>':'')+'</div>'}
+ else if(cls==='duda')ia='<div class="ccb"><b class="ccq">Tengo una duda</b> '+esc(m.resp)+'<div><button type="button" class="btn sm" data-act="ccresp" data-v="'+esc(m.id)+'">Responder</button></div></div>';
+ else if(cls==='respondido')ia='<div class="ccb">'+esc(m.resp)+' <small class="ccmut">(ya respondida)</small></div>';
+ else if(cls==='error')ia='<div class="ccb"><b class="ccerr">No se pudo anotar.</b> '+esc(m.resp)+'<div><button type="button" class="btn sm ghost" data-act="ccretry" data-v="'+esc(m.id)+'">Intentar otra vez</button></div></div>';
+ else if(cls==='deshecho')ia='<div class="ccb ccmut">Deshecho: se quitó del Excel.</div>';
+ return h+'<div class="ccia"><span class="ccav" aria-hidden="true">IA</span>'+ia+'</div></div>'}
+function chatHtml(){if(!isAdmin())return '';if(!S.chat)setTimeout(chatCargar,0);var c=S.chat||{msgs:[],cargando:true,llave:true};
+ var h='<div class="panel cchat" id="cchat"><div class="cchd"><div><b>Contabilidad con IA</b><small>Escribe ingresos o egresos como en el grupo de WhatsApp. La IA los anota en el Excel de contabilidad y te pregunta si algo no le queda claro. También puedes pedirle que elimine o corrija algo que ya anotó.</small></div>';
+ var pend=c.msgs.filter(function(m){return m.estado==='pendiente'||m.estado==='duda'||m.estado==='error'}).length;if(pend)h+='<span class="ccpend">'+pend+' por revisar</span>';h+='</div>';
+ if(!c.llave&&!c.cargando){h+='<div class="cckey"><b>Conecta la IA (gratis)</b><ol><li>Abre <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> con tu cuenta de Google.</li><li>Toca <b>Create API key</b> y copia la llave.</li><li>Pégala aquí y toca Conectar.</li></ol><div class="ccrow"><input class="inp" id="cckey" type="password" autocomplete="off" placeholder="Pega aquí la llave de Gemini"><button type="button" class="btn sm" data-act="cckey">Conectar</button></div><small class="ccmut">La llave se guarda solo en tu servidor de Google, no en la app.</small></div>'}
+ h+='<div class="ccl" id="ccl">';
+ if(c.cargando&&!c.msgs.length)h+='<div class="ccvac">Cargando mensajes…</div>';
+ else if(!c.msgs.length)h+='<div class="ccvac">Aún no hay mensajes. Prueba con algo como <i>“$90.000 publicidad sábado 12 dic”</i>.</div>';
+ else{var vis=c.msgs.slice(-60);h+=vis.map(chatMsgHtml).join('')}
+ h+='</div>';
+ var pm=S.chatPadre&&c.msgs.filter(function(m){return m.id===S.chatPadre})[0];
+ if(pm)h+='<div class="ccrep">Respondiendo a: <i>'+esc(pm.resp).slice(0,120)+'</i><button type="button" class="cclink" data-act="ccrespx">Cancelar</button></div>';
+ h+='<div class="ccin"><textarea class="inp" id="cctx" rows="1" placeholder="'+(pm?'Escribe tu respuesta…':'Ej: $250.000 pago de clases de Luis · o: corrige la última, eran 200 mil')+'">'+esc(S.chatTxt)+'</textarea><button type="button" class="ccsend" data-act="ccsend" aria-label="Enviar"'+(c.enviando?' disabled':'')+'><svg viewBox="0 0 24 24"><path d="M4 12l16-8-6 16-2.5-6.5z"/></svg></button></div>';
+ return h+'</div>'}
+function chatPintar(){var el=$('#cchat');if(!el)return;var l=$('#ccl'),abajo=!l||(l.scrollHeight-l.scrollTop-l.clientHeight<60),foco=document.activeElement&&document.activeElement.id==='cctx';
+ el.outerHTML=chatHtml();l=$('#ccl');if(l&&abajo)l.scrollTop=l.scrollHeight;if(foco){var t=$('#cctx');if(t){t.focus();t.setSelectionRange(t.value.length,t.value.length)}}chatAuto()}
+function chatAuto(){var t=$('#cctx');if(!t)return;t.style.height='auto';t.style.height=Math.min(140,t.scrollHeight)+'px'}
+var _viewInforme26=viewInforme;viewInforme=function(){var h=_viewInforme26.apply(this,arguments);return isAdmin()?h+chatHtml():h};
+var _render26=render;render=function(){var r=_render26.apply(this,arguments);var l=$('#ccl');if(l&&!l._ini){l._ini=1;l.scrollTop=l.scrollHeight}chatAuto();return r};
+function chatEnviar(){var t=$('#cctx'),txt=String(t?t.value:S.chatTxt).trim();if(!txt||!S.chat||S.chat.enviando)return;
+ var padre=S.chatPadre;S.chat.enviando=true;S.chatTxt='';S.chatPadre=null;
+ S.chat.msgs.push({id:'tmp'+Date.now(),fecha:iso(TODAY)+'T'+(function(){var d=new Date();return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)})(),texto:txt,estado:'pendiente',padre:padre||''});
+ chatPintar();var l=$('#ccl');if(l)l.scrollTop=l.scrollHeight;
+ apiT({accion:'chatEnviar',texto:txt,padre:padre||''}).then(function(r){S.chat.enviando=false;if(r.ok){S.chat.msgs=r.mensajes||[];S.chat.llave=!!r.llave;var u=S.chat.msgs[S.chat.msgs.length-1];if(u&&u.estado==='procesado'&&u.regs&&u.regs.length)toast(u.regs.every(function(g){return g.borrado})?'Eliminado del Excel ✓':'Anotado en el Excel ✓');else if(u&&u.estado==='duda')toast('La IA tiene una duda')}else{toast(r.error||'No se pudo enviar');chatCargar()}chatPintar();var l2=$('#ccl');if(l2)l2.scrollTop=l2.scrollHeight})
+ .catch(function(){S.chat.enviando=false;toast('Sin conexión: el mensaje no se envió');S.chat.msgs.pop();S.chatTxt=txt;chatPintar()})}
+document.addEventListener('input',function(e){if(e.target.id==='cctx'){S.chatTxt=e.target.value;chatAuto()}});
+document.addEventListener('keydown',function(e){if(e.target.id==='cctx'&&e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();chatEnviar()}else if(e.target.id==='cckey'&&e.key==='Enter'){e.preventDefault();var b=document.querySelector('[data-act="cckey"]');if(b)b.click()}});
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-act^="cc"]');if(!b)return;var a=b.getAttribute('data-act'),v=b.getAttribute('data-v');
+ if(['ccsend','ccresp','ccrespx','ccretry','ccdesh','cckey'].indexOf(a)<0)return;e.stopPropagation();
+ if(a==='ccsend')chatEnviar();
+ else if(a==='ccresp'){S.chatPadre=v;chatPintar();var t=$('#cctx');if(t)t.focus()}
+ else if(a==='ccrespx'){S.chatPadre=null;chatPintar()}
+ else if(a==='ccretry'){b.disabled=true;b.textContent='Intentando…';apiT({accion:'chatReintentar',id:v}).then(function(r){if(r.ok){S.chat.msgs=r.mensajes||[]}else toast(r.error||'No se pudo');chatPintar()}).catch(function(){toast('Sin conexión');chatPintar()})}
+ else if(a==='ccdesh'){var m=S.chat.msgs.filter(function(x){return x.id===v})[0];if(!m)return;
+  modal('<h3>¿Deshacer este registro?</h3><p class="note">Se borrará del Excel de contabilidad lo que la IA anotó con este mensaje:</p><ul class="ccregs">'+(m.regs||[]).map(chatReg).join('')+'</ul><div class="row2 foot"><button class="btn ghost" data-act="close">No</button><button class="btn" data-act="ccdeshok" data-v="'+esc(v)+'">Sí, deshacer</button></div>')}
+ else if(a==='cckey'){var k=($('#cckey')||{}).value||'';if(k.trim().length<20){toast('Pega la llave completa');return}b.disabled=true;b.textContent='Probando…';
+  apiT({accion:'chatLlave',llave:k.trim()}).then(function(r){if(r.ok){toast('IA conectada ✓');S.chat.llave=true;chatCargar()}else{b.disabled=false;b.textContent='Conectar';toast(r.error||'La llave no funcionó')}}).catch(function(){b.disabled=false;b.textContent='Conectar';toast('Sin conexión')})}},true);
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-act="ccdeshok"]');if(!b)return;e.stopPropagation();var v=b.getAttribute('data-v');b.disabled=true;b.textContent='Deshaciendo…';
+ apiT({accion:'chatDeshacer',id:v}).then(function(r){closeOver();if(r.ok){S.chat.msgs=r.mensajes||[];toast(r.borradas?'Se quitó del Excel ✓':'No encontré filas para quitar')}else toast(r.error||'No se pudo deshacer');chatPintar()}).catch(function(){closeOver();toast('Sin conexión')})},true);
 
 /* inicio */
 tick();festivos(TODAY.getFullYear());festivos(TODAY.getFullYear()+1);
@@ -2939,5 +2994,49 @@ span.cfs{padding:5px 12px!important}
 .wsec.cerr>.tscroll,.wsec.cerr>.empty{display:none}
 .wsec.cerr .whd{opacity:.85}
 .plgin{animation:plgIn .22s ease-out}@keyframes plgIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.cchat{margin-top:18px;padding:0;overflow:hidden}
+.cchd{display:flex;align-items:flex-start;gap:12px;justify-content:space-between;padding:14px 16px 10px;border-bottom:1px solid var(--line)}
+.cchd b{font-family:var(--display);font-size:19px;display:block}.cchd small{color:var(--muted);font-size:12.5px;display:block;margin-top:2px;max-width:560px}
+.ccpend{flex:none;font-size:11.5px;font-weight:700;padding:4px 9px;border-radius:99px;background:color-mix(in srgb,var(--brand) 22%,transparent);color:var(--brand);white-space:nowrap}
+.cckey{margin:12px 16px;padding:12px 14px;border:1px dashed color-mix(in srgb,var(--brand) 50%,var(--line));border-radius:12px;font-size:13px}
+.cckey ol{margin:6px 0 10px 18px;padding:0;line-height:1.6}.cckey a{color:var(--brand)}
+.ccrow{display:flex;gap:8px}.ccrow .inp{flex:1}
+.ccl{max-height:min(460px,58vh);overflow-y:auto;padding:12px 14px;display:flex;flex-direction:column;gap:14px;background:color-mix(in srgb,var(--brand) 3%,transparent)}
+.ccvac{color:var(--muted);font-size:13px;text-align:center;padding:24px 8px}
+.ccm{display:flex;flex-direction:column;gap:6px;transition:opacity .25s}
+.ccyo{align-self:flex-end;max-width:82%;display:flex;flex-direction:column;align-items:flex-end;gap:3px}
+.ccyo .ccb{background:color-mix(in srgb,var(--brand) 22%,var(--surface));border:1px solid color-mix(in srgb,var(--brand) 40%,transparent);border-radius:14px 14px 4px 14px}
+.ccyo small{font-size:11px;color:var(--muted)}
+.ccia{align-self:flex-start;max-width:88%;display:flex;gap:8px;align-items:flex-start}
+.ccav{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:10px;font-weight:800;letter-spacing:.3px;background:var(--surface);border:1px solid var(--line);color:var(--muted)}
+.ccia .ccb{background:var(--surface);border:1px solid var(--line);border-radius:14px 14px 14px 4px}
+.ccb{padding:9px 12px;font-size:13.5px;line-height:1.45;word-break:break-word}
+.ccb .btn{margin-top:8px}
+.ccregs{list-style:none;margin:8px 0 2px;padding:0;display:flex;flex-direction:column;gap:6px}
+.ccregs li{display:grid;grid-template-columns:auto 1fr;gap:1px 8px;align-items:center;padding:7px 9px;border-radius:10px;background:color-mix(in srgb,var(--ink) 4%,transparent);font-size:12.5px}
+.ccregs li b{font-size:13px}.ccregs li span:not(.cct){grid-column:2}.ccregs li small{grid-column:2;color:var(--muted);font-size:11px}
+.cct{grid-row:span 3;font-size:10.5px;font-weight:700;padding:3px 7px;border-radius:99px;align-self:start}
+.cct.in{background:rgba(120,200,150,.18);color:#7fd1a0}.cct.eg{background:rgba(240,140,140,.16);color:#f2a0a0}
+:root[data-theme="light"] .cct.in{color:#237a4b}:root[data-theme="light"] .cct.eg{color:#b23b3b}
+.ccok{color:#7fd1a0;font-weight:800}:root[data-theme="light"] .ccok{color:#237a4b}
+.ccq{color:#f0c27a}:root[data-theme="light"] .ccq{color:#a86a10}.ccerr{color:#f2a0a0}:root[data-theme="light"] .ccerr{color:#b23b3b}
+.ccmut{color:var(--muted)}
+.cclink{border:0;background:none;padding:0;margin-top:6px;color:var(--muted);font:inherit;font-size:12px;text-decoration:underline;cursor:pointer}
+.ccm.procesado,.ccm.respondido,.ccm.deshecho{opacity:.5}.ccm.procesado:hover,.ccm.respondido:hover,.ccm.deshecho:hover{opacity:.85}
+.ccm.deshecho .ccyo .ccb{text-decoration:line-through}
+.ccm.pendiente .ccyo .ccb,.ccm.duda .ccyo .ccb,.ccm.error .ccyo .ccb{box-shadow:0 0 0 2px color-mix(in srgb,var(--brand) 55%,transparent),0 0 18px color-mix(in srgb,var(--brand) 45%,transparent);animation:ccGlow 2.2s ease-in-out infinite}
+.ccm.duda .ccia .ccb{border-color:color-mix(in srgb,#f0c27a 60%,var(--line));box-shadow:0 0 14px rgba(240,194,122,.25)}
+.ccm.error .ccia .ccb{border-color:color-mix(in srgb,#f2a0a0 60%,var(--line))}
+@keyframes ccGlow{0%,100%{box-shadow:0 0 0 1px color-mix(in srgb,var(--brand) 45%,transparent),0 0 6px color-mix(in srgb,var(--brand) 25%,transparent)}50%{box-shadow:0 0 0 2px color-mix(in srgb,var(--brand) 70%,transparent),0 0 20px color-mix(in srgb,var(--brand) 55%,transparent)}}
+.ccdots{display:inline-flex;gap:3px;vertical-align:middle;margin-right:4px}.ccdots i{width:5px;height:5px;border-radius:50%;background:var(--muted);animation:ccDot 1s infinite}.ccdots i:nth-child(2){animation-delay:.15s}.ccdots i:nth-child(3){animation-delay:.3s}
+@keyframes ccDot{0%,100%{opacity:.25;transform:translateY(0)}50%{opacity:1;transform:translateY(-2px)}}
+.ccrep{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:8px 14px 0;font-size:12px;color:var(--muted)}.ccrep .cclink{margin:0}
+.ccin{display:flex;gap:8px;align-items:flex-end;padding:10px 12px 12px;border-top:1px solid var(--line)}
+.ccin textarea{flex:1;resize:none;min-height:42px;max-height:140px;line-height:1.4;padding-top:10px}
+.ccsend{flex:none;width:44px;height:44px;border-radius:50%;border:0;background:var(--brand);display:grid;place-items:center;cursor:pointer}
+.ccsend svg{width:20px;height:20px;fill:#2a1418;stroke:none}.ccsend:disabled{opacity:.5;cursor:default}
+.ccm.corregido,.ccm.eliminado{opacity:.42}.ccm.corregido:hover,.ccm.eliminado:hover{opacity:.85}
+.ccm.eliminado .ccregs li,.ccregs li.ccdel{text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--muted) 70%,transparent)}
+.cct.del{background:color-mix(in srgb,var(--muted) 18%,transparent);color:var(--muted);text-decoration:none}.cctag{font-size:11.5px;margin-top:6px}
 </style>
 </body></html>
