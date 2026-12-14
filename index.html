@@ -1850,7 +1850,7 @@ document.addEventListener('click',function(e){var t=e.target;if(!t.closest)retur
  if($('#vstp')&&!t.closest('#vstp')){vstCerrar();e.stopPropagation()}},true);
 var _closeOver17=closeOver;closeOver=function(){vstCerrar();return _closeOver17.apply(this,arguments)};
 
-var APPV='63';var _viewAvisos41=viewAvisos;viewAvisos=function(){return _viewAvisos41.apply(this,arguments)+'<p class="note" style="text-align:center;margin:18px 0 0;opacity:.6">Versión de la app: '+APPV+'</p>'};
+var APPV='64';var _viewAvisos41=viewAvisos;viewAvisos=function(){return _viewAvisos41.apply(this,arguments)+'<p class="note" style="text-align:center;margin:18px 0 0;opacity:.6">Versión de la app: '+APPV+'</p>'};
 /* ===== 13 dic: pestaña Clientes (base de datos, cumpleaños, top 10, descarga); crear cliente con solo el nombre ===== */
 ICON.clientes='<svg viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.3"/><path d="M3 19.5a6 6 0 0 1 12 0"/><circle cx="17" cy="9.5" r="2.5"/><path d="M15.5 14.2A5 5 0 0 1 21 19"/></svg>';
 var _tabList18=tabList;tabList=function(){var l=_tabList18();if(isAdmin()){var i=-1;l.forEach(function(t,k){if(t[0]==='equipo')i=k});l.splice(i+1,0,['clientes','Clientes'])}return l};
@@ -2242,9 +2242,9 @@ function cbCtx(an){try{var ws=isAdmin()?W.map(function(q){return q.n}):[S.user],
 function cbOtro(x){if(isAdmin())return null;var me=nrm(S.user);return W.filter(function(q){var n=nrm(q.n),f=n.split(' ')[0];return n!==me&&(x.indexOf(n)>=0||(f.length>2&&new RegExp('\\b'+f+'\\b').test(x)))})[0]||null}
 function cbLocal(t){var x=nrm(t).replace(/[\u00bf?\u00a1!.,]/g,' ').replace(/\s+/g,' ').trim();var ot=cbOtro(x);
  if(/aconsej|consej|mejor|como |por que|recomien|idea|ayud|estrateg|aument|subir|atraer/.test(x))return null;
- var seg=/^(y )?(para )?(hoy|manana|pasado manana)$/.exec(x);if(seg&&S.cb.ultLocal){x=S.cb.ultLocal.replace(/\b(hoy|pasado manana|manana)\b/,seg[3])}if(ot&&/cita|agenda|cliente|horario|gan|llev|vend|tiene|hizo|atend/.test(x))return 'Solo puedes ver tus propias citas y datos. La informaci\u00f3n de '+ot.n+' solo la puede ver el administrador.';if(/agend|apart|reserv|cancel|mueve|cambia|corrig|elimin|borra|\$|\d{2,}/.test(x))return null;
- if(!/^(y )?(cuantas|que|cuales|mis|dime|muestrame|ver|lista)\b.{0,25}\bcitas?\b|^(y )?((hoy|manana|pasado manana) )?(tengo|tenemos|hay|tiene)( alguna| algunas)? citas?\b|\bcitas? (de|para) (hoy|manana|pasado manana)$|proxima cita|siguiente cita/.test(x))return null;S.cb.ultLocal=x;
- var off=/pasado manana/.test(x)?2:/manana/.test(x)?1:0;if(/\b(lunes|martes|miercoles|jueves|viernes|sabado|domingo|semana|ayer|\d)/.test(x))return null;
+ var seg=/^(y )?(para )?(el )?(hoy|manana|pasado manana|lunes|martes|miercoles|jueves|viernes|sabado|domingo)$/.exec(x);if(seg&&S.cb.ultLocal){x=S.cb.ultLocal.replace(/\b(el )?(hoy|pasado manana|manana|lunes|martes|miercoles|jueves|viernes|sabado|domingo)\b/,seg[4])}if(ot&&/cita|agenda|cliente|horario|gan|llev|vend|tiene|hizo|atend/.test(x))return 'Solo puedes ver tus propias citas y datos. La informaci\u00f3n de '+ot.n+' solo la puede ver el administrador.';if(/agend|apart|reserv|cancel|mueve|cambia|corrig|elimin|borra|\$|\d{2,}/.test(x))return null;
+ if(!/^(y )?(cuantas|que|cuales|mis|dime|muestrame|ver|lista)\b.{0,25}\bcitas?\b|^(y )?((hoy|manana|pasado manana) )?(tengo|tenemos|hay|tiene)( alguna| algunas)? citas?\b|\bcitas? (de|para) (el )?(hoy|manana|pasado manana|lunes|martes|miercoles|jueves|viernes|sabado|domingo)$|proxima cita|siguiente cita/.test(x))return null;S.cb.ultLocal=x;
+ var off=/pasado manana/.test(x)?2:/manana/.test(x)?1:0,dsem=/\b(lunes|martes|miercoles|jueves|viernes|sabado|domingo)\b/.exec(x);if(/\b(semana|ayer|\d)/.test(x))return null;if(dsem){var ix=['domingo','lunes','martes','miercoles','jueves','viernes','sabado'].indexOf(dsem[1]);off=(ix-TODAY.getDay()+7)%7}
  var w=isAdmin()?null:S.user;if(isAdmin())W.forEach(function(q){var n=nrm(q.n),f=n.split(' ')[0];if(x.indexOf(n)>=0||(f.length>2&&new RegExp('\\b'+f+'\\b').test(x)))w=q.n});
  var vale=function(a){return (!w||a.w===w)&&!frees(a)&&a.st!=='No disponible'&&a.sv!==ND};
  if(/proxima cita|siguiente cita/.test(x)){var ahora=new Date(),mins=ahora.getHours()*60+ahora.getMinutes();
@@ -2252,9 +2252,13 @@ function cbLocal(t){var x=nrm(t).replace(/[\u00bf?\u00a1!.,]/g,' ').replace(/\s+
   if(!nx)return 'No hay citas próximas'+(w&&isAdmin()?' para '+w:'')+'.';
   return 'Tu próxima cita'.replace('Tu',w&&!isAdmin()?'Tu':'La')+': '+(dayDiff(nx.d)===0?'hoy':dayDiff(nx.d)===1?'mañana':dlong(nx.d))+' a las '+tl(nx.t)+' · '+(nx.sv||'')+(nx.cl?' · '+nx.cl.trim():'')+(isAdmin()?' · con '+nx.w:'')+'.'}
  var d=iso(addDays(TODAY,off)),cs=APPS.filter(function(a){return a.d===d&&vale(a)}).sort(function(a,b){return a.t-b.t});
- var dia=off===0?'hoy':off===1?'mañana':'pasado mañana',quien=isAdmin()?(w?w+' tiene':'Hay'):'Tienes';
+ var dia=off===0?'hoy':off===1?'mañana':off===2&&!dsem?'pasado mañana':'el '+dlong(d),quien=isAdmin()?(w?w+' tiene':'Hay'):'Tienes';
  if(!cs.length)return (isAdmin()?(w?w+' no tiene':'No hay'):'No tienes')+' citas para '+dia+'.';
  var med=cs.filter(function(a){return a.st==='Medio agendado'}).length;
+ var verLista=/^(y )?(que|cuales|dime cuales|muestrame|mostrar|ver|lista|dime que)\b|\b(cuales son|que citas|muestrame|mostrar|ver las|lista de|detalle)\b/.test(x);
+ if(isAdmin()&&!w&&!verLista){var por={};cs.forEach(function(a){var o=por[a.w]=por[a.w]||{n:0,m:0};o.n++;if(a.st==='Medio agendado')o.m++});
+  var ws=Object.keys(por).sort(function(a,b){return por[b].n-por[a].n});
+  return 'Hay '+cs.length+' cita'+(cs.length>1?'s':'')+' '+dia+':\n'+ws.map(function(k){var o=por[k];return '\u2022 '+k+': '+o.n+(o.m?' ('+o.m+' medio agendada'+(o.m>1?'s':'')+')':'')}).join('\n')+'\nSi quieres verlas, pregúntame «¿qué citas hay '+dia+'?» o por una persona.'}
  return quien+' '+cs.length+' cita'+(cs.length>1?'s':'')+' '+dia+(med?' ('+med+' medio agendada'+(med>1?'s':'')+')':'')+':\n'+cs.map(function(a){return '• '+tl(a.t)+' · '+(a.sv||'')+(a.cl?' · '+a.cl.trim():'')+(isAdmin()&&!w?' · '+a.w:'')+(a.st==='Medio agendado'?' (medio)':'')+(a.sid?' #'+a.sid:'')}).join('\n')}
 /* ---------- citas propuestas por la IA ---------- */
 function cbMin(h){var m=/^(\d{1,2}):(\d{2})/.exec(String(h||''));return m?(+m[1])*60+(+m[2]):null}
@@ -2425,10 +2429,10 @@ function cbResultado(m){if(!m)return;if(m.estado==='procesado'&&m.regs&&m.regs.l
 var CBAC=null;function cbSonido(t){try{if(!S.cb.open&&t!=='notif')return;CBAC=CBAC||new (window.AudioContext||window.webkitAudioContext)();var ac=CBAC;if(ac.state==='suspended')ac.resume();var n=ac.currentTime+.01;
  var out=ac.createGain();out.gain.value=1;var lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=t==='typ'?2600:3800;lp.connect(out);out.connect(ac.destination);
  function nota(f,f2,ini,dur,vol,tipo){var o=ac.createOscillator(),g=ac.createGain();o.type=tipo||'sine';o.frequency.setValueAtTime(f,n+ini);if(f2)o.frequency.exponentialRampToValueAtTime(f2,n+ini+dur*.6);g.gain.setValueAtTime(0,n+ini);g.gain.linearRampToValueAtTime(vol,n+ini+.008);g.gain.exponentialRampToValueAtTime(.0001,n+ini+dur);o.connect(g);g.connect(lp);o.start(n+ini);o.stop(n+ini+dur+.03)}
- if(t==='out')nota(520,980,0,.09,.05);
- else if(t==='typ'){nota(1180,1320,0,.045,.018);nota(1320,1480,.075,.045,.015);nota(1250,1400,.15,.05,.012)}
- else if(t==='notif'){nota(880,0,0,.18,.05,'sine');nota(1319,0,.12,.32,.045,'sine');nota(2637,0,.12,.16,.006)}
- else{nota(660,740,0,.11,.06,'triangle');nota(990,1040,.075,.2,.055,'triangle');nota(1980,0,.075,.12,.008)}}catch(e){}}
+ if(t==='out')nota(520,980,0,.11,.17);
+ else if(t==='typ'){nota(1180,1320,0,.05,.07);nota(1320,1480,.08,.05,.06);nota(1250,1400,.16,.06,.05)}
+ else if(t==='notif'){nota(880,0,0,.22,.2,'triangle');nota(1319,0,.13,.38,.18,'triangle');nota(2637,0,.13,.2,.025)}
+ else{nota(660,740,0,.13,.2,'triangle');nota(990,1040,.08,.24,.18,'triangle');nota(1980,0,.08,.14,.025)}}catch(e){}}
 function cbDesbloquear(){try{CBAC=CBAC||new (window.AudioContext||window.webkitAudioContext)();if(CBAC.state==='suspended')CBAC.resume();var b=CBAC.createBuffer(1,1,22050),src=CBAC.createBufferSource();src.buffer=b;src.connect(CBAC.destination);src.start(0)}catch(e){}}
 ['pointerdown','touchend','keydown'].forEach(function(ev){document.addEventListener(ev,function(){if(!CBAC||CBAC.state!=='running')cbDesbloquear()},{passive:true,capture:true})});
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&CBAC&&CBAC.state!=='running')try{CBAC.resume()}catch(e){}});
