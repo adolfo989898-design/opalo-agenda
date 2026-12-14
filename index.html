@@ -1850,7 +1850,7 @@ document.addEventListener('click',function(e){var t=e.target;if(!t.closest)retur
  if($('#vstp')&&!t.closest('#vstp')){vstCerrar();e.stopPropagation()}},true);
 var _closeOver17=closeOver;closeOver=function(){vstCerrar();return _closeOver17.apply(this,arguments)};
 
-var APPV='62';var _viewAvisos41=viewAvisos;viewAvisos=function(){return _viewAvisos41.apply(this,arguments)+'<p class="note" style="text-align:center;margin:18px 0 0;opacity:.6">Versión de la app: '+APPV+'</p>'};
+var APPV='63';var _viewAvisos41=viewAvisos;viewAvisos=function(){return _viewAvisos41.apply(this,arguments)+'<p class="note" style="text-align:center;margin:18px 0 0;opacity:.6">Versión de la app: '+APPV+'</p>'};
 /* ===== 13 dic: pestaña Clientes (base de datos, cumpleaños, top 10, descarga); crear cliente con solo el nombre ===== */
 ICON.clientes='<svg viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.3"/><path d="M3 19.5a6 6 0 0 1 12 0"/><circle cx="17" cy="9.5" r="2.5"/><path d="M15.5 14.2A5 5 0 0 1 21 19"/></svg>';
 var _tabList18=tabList;tabList=function(){var l=_tabList18();if(isAdmin()){var i=-1;l.forEach(function(t,k){if(t[0]==='equipo')i=k});l.splice(i+1,0,['clientes','Clientes'])}return l};
@@ -2243,7 +2243,7 @@ function cbOtro(x){if(isAdmin())return null;var me=nrm(S.user);return W.filter(f
 function cbLocal(t){var x=nrm(t).replace(/[\u00bf?\u00a1!.,]/g,' ').replace(/\s+/g,' ').trim();var ot=cbOtro(x);
  if(/aconsej|consej|mejor|como |por que|recomien|idea|ayud|estrateg|aument|subir|atraer/.test(x))return null;
  var seg=/^(y )?(para )?(hoy|manana|pasado manana)$/.exec(x);if(seg&&S.cb.ultLocal){x=S.cb.ultLocal.replace(/\b(hoy|pasado manana|manana)\b/,seg[3])}if(ot&&/cita|agenda|cliente|horario|gan|llev|vend|tiene|hizo|atend/.test(x))return 'Solo puedes ver tus propias citas y datos. La informaci\u00f3n de '+ot.n+' solo la puede ver el administrador.';if(/agend|apart|reserv|cancel|mueve|cambia|corrig|elimin|borra|\$|\d{2,}/.test(x))return null;
- if(!/^(y )?(cuantas|que|cuales|mis|dime|muestrame|ver|lista)\b.{0,25}\bcitas?\b|^(tengo|hay) citas|\bcitas? (de|para) (hoy|manana|pasado manana)$|proxima cita|siguiente cita/.test(x))return null;S.cb.ultLocal=x;
+ if(!/^(y )?(cuantas|que|cuales|mis|dime|muestrame|ver|lista)\b.{0,25}\bcitas?\b|^(y )?((hoy|manana|pasado manana) )?(tengo|tenemos|hay|tiene)( alguna| algunas)? citas?\b|\bcitas? (de|para) (hoy|manana|pasado manana)$|proxima cita|siguiente cita/.test(x))return null;S.cb.ultLocal=x;
  var off=/pasado manana/.test(x)?2:/manana/.test(x)?1:0;if(/\b(lunes|martes|miercoles|jueves|viernes|sabado|domingo|semana|ayer|\d)/.test(x))return null;
  var w=isAdmin()?null:S.user;if(isAdmin())W.forEach(function(q){var n=nrm(q.n),f=n.split(' ')[0];if(x.indexOf(n)>=0||(f.length>2&&new RegExp('\\b'+f+'\\b').test(x)))w=q.n});
  var vale=function(a){return (!w||a.w===w)&&!frees(a)&&a.st!=='No disponible'&&a.sv!==ND};
@@ -2462,7 +2462,18 @@ function cbNombres(){var t=$('#cbtx'),v=t.value,box=$('#cbnames');if(t.selection
  var h='<span>¿Te refieres a…?</span>'+res.map(function(b){return '<button type="button" data-cb="nom" data-n="'+esc(b[0].trim())+'" data-f="'+esc(usado)+'">'+esc(b[0].trim())+'<small>'+esc(b[1]||'')+'</small></button>'}).join('');
  if(box._h!==h){box.innerHTML=h;box._h=h}box.hidden=false}
 /* ---------- deslizar para cerrar el chat y quitar avisos ---------- */
-var CBSW=null;
+var CBSW=null,CBH=null,CBWH={v:0,t:0};
+function cbHCerrar(pn){pn.style.transition='transform .22s ease,opacity .22s ease';pn.style.transform='translateX(105%)';pn.style.opacity='0';setTimeout(function(){cbCerrar();pn.style.transition='';pn.style.transform='';pn.style.opacity='';cbVV()},210)}
+document.addEventListener('pointerdown',function(e){if(e.pointerType==='mouse'||!S.cb.open)return;var pn=e.target.closest&&e.target.closest('#cbpanel');if(!pn||e.target.closest('textarea,input,#cbcambia,#cbmenu,#over'))return;CBH={x:e.clientX,y:e.clientY,on:false,dx:0,pn:pn}},true);
+document.addEventListener('pointermove',function(e){if(!CBH)return;var dx=e.clientX-CBH.x,dy=e.clientY-CBH.y;
+ if(!CBH.on){if(Math.abs(dy)>14&&Math.abs(dy)>Math.abs(dx)){CBH=null;return}if(dx>14&&dx>Math.abs(dy)*1.4){CBH.on=true;CBSW=null}else return}
+ CBH.dx=Math.max(0,dx);CBH.pn.style.transition='none';CBH.pn.style.transform='translateX('+CBH.dx+'px)';CBH.pn.style.opacity=String(Math.max(.35,1-CBH.dx/700))},{passive:true});
+function cbHFin(){if(!CBH)return;var h=CBH;CBH=null;if(!h.on)return;window.CBHT=Date.now();if(h.dx>90)cbHCerrar(h.pn);else{h.pn.style.transition='transform .22s ease,opacity .22s ease';h.pn.style.transform='';h.pn.style.opacity='';setTimeout(function(){h.pn.style.transition='';cbVV()},240)}}
+document.addEventListener('pointerup',cbHFin);document.addEventListener('pointercancel',cbHFin);
+document.addEventListener('click',function(e){if(window.CBHT&&Date.now()-window.CBHT<350){e.stopPropagation();e.preventDefault()}},true);
+document.addEventListener('wheel',function(e){if(!S.cb.open)return;var pn=e.target.closest&&e.target.closest('#cbpanel');if(!pn||Math.abs(e.deltaX)<=Math.abs(e.deltaY)*1.5)return;var n=Date.now();if(n-CBWH.t>260)CBWH.v=0;CBWH.t=n;CBWH.v+=-e.deltaX;
+ if(CBWH.v>0){pn.style.transition='none';pn.style.transform='translateX('+Math.min(160,CBWH.v)+'px)';clearTimeout(CBWH.k);CBWH.k=setTimeout(function(){if(S.cb.open){pn.style.transition='transform .2s ease';pn.style.transform='';setTimeout(function(){pn.style.transition=''},220)}CBWH.v=0},280)}
+ if(CBWH.v>150){CBWH.v=-1e9;clearTimeout(CBWH.k);cbHCerrar(pn);setTimeout(function(){CBWH.v=0},500)}},{passive:true});
 function cbKeyCerrar(){var c=$('#cbcambia');if(c){c.style.transition='';c.style.transform='';c.style.opacity=''}S.cb.cambiar=false;cbBits()}
 document.addEventListener('pointerdown',function(e){var h=e.target.closest&&e.target.closest('#cbpanel .cbh');if(h&&S.cb.open&&$('#cbroot').classList.contains('mob')&&!e.target.closest('button')){CBSW={k:'chat',y:e.clientY,dy:0}}
  var p=e.target.closest&&e.target.closest('#push.show');if(p){CBSW={k:'push',y:e.clientY,dy:0,el:p}}
@@ -3540,5 +3551,6 @@ html.cbsobre #over .sheet-bg{position:fixed;z-index:26}
 :root[data-theme="light"] #cbroot .cbblk{color:#b23a43}:root[data-theme="light"] #cbroot .cbwarn{color:#8a5a00}
 :root[data-theme="light"] #cbroot #cbcambia,:root[data-theme="light"] #cbroot #cbmenu{background:#fff;color:#3d2328}:root[data-theme="light"] #cbroot #cbmenu[hidden],:root[data-theme="light"] #cbroot #cbcambia[hidden]{display:none}
 #cbmenu[hidden]{display:none!important}
+#cbpanel .cbl{touch-action:pan-y}
 </style>
 </body></html>
