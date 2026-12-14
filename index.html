@@ -1850,7 +1850,7 @@ document.addEventListener('click',function(e){var t=e.target;if(!t.closest)retur
  if($('#vstp')&&!t.closest('#vstp')){vstCerrar();e.stopPropagation()}},true);
 var _closeOver17=closeOver;closeOver=function(){vstCerrar();return _closeOver17.apply(this,arguments)};
 
-var APPV='66';var _viewAvisos41=viewAvisos;viewAvisos=function(){return _viewAvisos41.apply(this,arguments)+'<p class="note" style="text-align:center;margin:18px 0 0;opacity:.6">Versión de la app: '+APPV+'</p>'};
+var APPV='67';var _viewAvisos41=viewAvisos;viewAvisos=function(){return _viewAvisos41.apply(this,arguments)+'<p class="note" style="text-align:center;margin:18px 0 0;opacity:.6">Versión de la app: '+APPV+'</p>'};
 /* ===== 13 dic: pestaña Clientes (base de datos, cumpleaños, top 10, descarga); crear cliente con solo el nombre ===== */
 ICON.clientes='<svg viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.3"/><path d="M3 19.5a6 6 0 0 1 12 0"/><circle cx="17" cy="9.5" r="2.5"/><path d="M15.5 14.2A5 5 0 0 1 21 19"/></svg>';
 var _tabList18=tabList;tabList=function(){var l=_tabList18();if(isAdmin()){var i=-1;l.forEach(function(t,k){if(t[0]==='equipo')i=k});l.splice(i+1,0,['clientes','Clientes'])}return l};
@@ -2236,7 +2236,7 @@ function cbCtx(an){try{var ws=isAdmin()?W.map(function(q){return q.n}):[S.user],
  L.push('HORARIOS (próximos 7 días):');ws.forEach(function(w){var p=[];for(var i=0;i<7;i++){var d=iso(addDays(TODAY,i)),s=effSched(w,d);p.push(d.slice(5)+' '+(s.on?hhmm(s.from)+'-'+hhmm(s.to):'no trabaja'))}L.push(w+': '+p.join(', '))});
  var sv=SERV.filter(function(s){return s.n!==ND&&(isAdmin()||svActivo(S.user,s.n))}).map(function(s){return s.n});L.push('SERVICIOS: '+sv.slice(0,140).join(' | '));
  var cs=APPS.filter(function(a){return a.d>=ini&&a.d<=fin&&ws.indexOf(a.w)>=0}).sort(function(a,b){return a.d<b.d?-1:a.d>b.d?1:a.t-b.t});
- L.push('CITAS ('+ini+' a '+fin+'):');cs.slice(an?-1400:0,an?undefined:320).forEach(function(a){L.push('#'+(a.sid||'L'+a.id)+' '+a.d+' '+hhmm(a.t)+'-'+hhmm(a.t+a.dur)+' | '+a.w+' | '+a.st+' | '+(a.sv||'')+(a.pr?' $'+a.pr:'')+' | '+(a.cl||'-'))});
+ L.push('CITAS ('+ini+' a '+fin+'):');cs.slice(an?-1400:0,an?undefined:320).forEach(function(a){L.push('#'+(a.sid||'L'+a.id)+' '+a.d+' '+hhmm(a.t)+'-'+hhmm(a.t+a.dur)+' | '+a.w+' | '+a.st+' | '+(a.sv||'')+(a.pr?' $'+a.pr:'')+' | '+(a.cl||'-')+(a.cf?' | '+a.cf:'')+(pagoDe(a)?' | pagos: pre '+(a.pre||0)+' efectivo '+(a.cash||0)+' transf '+(a.tra||0):'')+(String(a.notas||'').trim()?' | notas: '+String(a.notas).trim().replace(/\s+/g,' ').slice(0,80):''))});
  return {yo:cbYo(),analisis:!!an,agenda:an?L.join('\n').slice(-45000):L.join('\n').slice(0,14000)}}catch(e){return {}}}
 /* ---------- respuestas instantáneas (sin IA) ---------- */
 function cbOtro(x){if(isAdmin())return null;var me=nrm(S.user);return W.filter(function(q){var n=nrm(q.n),f=n.split(' ')[0];return n!==me&&(x.indexOf(n)>=0||(f.length>2&&new RegExp('\\b'+f+'\\b').test(x)))})[0]||null}
@@ -2307,7 +2307,7 @@ function cbBorrarCard(m){var c=(m.regs||[])[0]||{},a=cbBuscarCita(c.id),est=m.es
 function cbBorrar(id){var m=S.cb.msgs.filter(function(x){return x.id===id})[0];if(!m)return;var a=cbBuscarCita((m.regs[0]||{}).id);if(!a||!lpPuede(a)){toast('No se puede eliminar esa cita');return}
  var txt=(a.cl||'Sin cliente').trim()+' \u00b7 '+dlong(a.d)+' '+tl(a.t);APPS=APPS.filter(function(q){return q.id!==a.id});render(true);vigilarCambio();if(TOK)setTimeout(encolar,0);toast('Cita eliminada \u2713');
  cbMarcar(id,'agendado','\u2713 Cita eliminada: '+txt+'.')}
-function cbCitaCard(m){if(((m.regs||[])[0]||{}).tipo==='borrar')return cbBorrarCard(m);var c=(m.regs||[])[0]||{},est=m.estado,vivo=est==='propuesta',v=cbValida(c,!vivo);
+function cbCitaCard(m){var tp=((m.regs||[])[0]||{}).tipo;if(tp==='borrar')return cbBorrarCard(m);if(tp==='editar')return cbEditarCard(m);var c=(m.regs||[])[0]||{},est=m.estado,vivo=est==='propuesta',v=cbValida(c,!vivo);
  var dd=v.d?((dayDiff(v.d)===0?'Hoy ':dayDiff(v.d)===1?'Mañana ':'')+dlong(v.d)):'—';
  var ag=est==='agendado'&&v.d&&v.t!=null?APPS.filter(function(q){return q.d===v.d&&q.t===v.t&&(!v.w||q.w===v.w)&&mine(q)&&q.st!=='Cancelado'})[0]:null;
  var h='<div class="cbcita'+(vivo?'':' hecha')+(ag?' tap" data-cb="vercita" data-v="'+ag.id+'" title="Ver la cita':'')+'"><div class="cbct"><span class="cbcd">'+esc(dd)+'</span><span class="cbch">'+(v.t!=null?esc(tr(v.t,v.t+v.dur)):'—')+'</span></div><dl>';
@@ -2316,6 +2316,42 @@ function cbCitaCard(m){if(((m.regs||[])[0]||{}).tipo==='borrar')return cbBorrarC
   h+='<div class="cbcb">'+(v.blk.length?'<button type="button" class="cbok" data-cb="resp" data-v="'+esc(m.id)+'">Responder</button>':'<button type="button" class="cbok" data-cb="agendar" data-v="'+esc(m.id)+'">'+(v.warn.length?'Agendar igual':'Agendar')+'</button>')+'<button type="button" class="cbgh" data-cb="formu" data-v="'+esc(m.id)+'">Formulario</button><button type="button" class="cbgh" data-cb="descartar" data-v="'+esc(m.id)+'">Descartar</button></div>'}
  else h+='<span class="cbtag">'+(est==='agendado'?'✓ Agendada':'Descartada')+'</span>';
  return h+'</div>'}
+
+/* ---------- editar una cita desde el chat ---------- */
+function cbNum(x){if(x===''||x==null)return null;var n=Number(String(x).replace(/[^\d.-]/g,''));return isFinite(n)?Math.max(0,Math.round(n)):null}
+function cbCambios(a,cam){cam=cam||{};var r={ch:[],blk:[],warn:[],nuevo:{}},pon=function(k,et,antes,despues,txtA,txtD){if(String(antes)===String(despues))return;r.nuevo[k]=despues;r.ch.push([et,txtA==null?antes:txtA,txtD==null?despues:txtD])};
+ if(cam.estado){var e=ESTADOS.filter(function(x){return nrm(x)===nrm(cam.estado)})[0]||ESTADOS.filter(function(x){return nrm(x).indexOf(nrm(cam.estado).slice(0,5))===0})[0];if(/re ?agend/.test(nrm(cam.estado)))e='Re agendó';if(/no lleg/.test(nrm(cam.estado)))e='No llegó';if(e)pon('st','Estado',a.st,e);else r.blk.push('No conozco el estado «'+cam.estado+'».')}
+ if(cam.confirmacion!=null&&cam.confirmacion!==''){var cf=/no/i.test(cam.confirmacion)?'No confirmó':/confirm|si|sí/i.test(cam.confirmacion)?'Confirmó':'';pon('cf','Confirmación',a.cf||'',cf,a.cf||'Sin marcar',cf||'Sin marcar')}
+ if(cam.notas!=null&&String(cam.notas).trim()){var vie=String(a.notas||'').trim(),nn=String(cam.notas).trim(),mod=String(cam.notas_modo||'agregar');var fin=mod==='reemplazar'||!vie?nn:vie+'. '+nn;pon('notas','Notas',vie,fin,vie||'(sin notas)',fin)}
+ var pg=[['pre','Pre pago','pre'],['cash','Efectivo','efectivo'],['tra','Transferencia','transferencia']],hayPago=false;
+ pg.forEach(function(q){var v=cbNum(cam[q[2]]);if(v!=null&&v!==(a[q[0]]||0)){hayPago=true;pon(q[0],q[1],a[q[0]]||0,v,money(a[q[0]]||0),money(v))}});
+ if(hayPago&&!pagosOk())r.blk.push('Solo el administrador puede registrar pagos.');
+ var w2=a.w;if(cam.trabajador&&isAdmin()){var fw=cbFindW(cam.trabajador);if(fw){w2=fw;pon('w','Atiende',a.w,fw)}else r.blk.push('No encuentro a «'+cam.trabajador+'» en el equipo.')}
+ var d2=a.d;if(cam.fecha&&/^\d{4}-\d{2}-\d{2}$/.test(cam.fecha)){d2=cam.fecha;pon('d','Fecha',a.d,d2,dlong(a.d),dlong(d2))}
+ var t2=a.t;if(cam.hora){var mi=cbMin(cam.hora);if(mi!=null){t2=mi;pon('t','Hora',a.t,mi,tl(a.t),tl(mi))}}
+ var sv2=a.sv;if(cam.servicio){var so=cbFindSv(cam.servicio,w2);if(so){sv2=so.n;pon('sv','Servicio',a.sv||'',so.n)}else r.blk.push('No encuentro el servicio «'+cam.servicio+'».')}
+ if(cam.cliente&&String(cam.cliente).trim()){var fc=cbFindCl(cam.cliente);if(fc.k)pon('cl','Cliente',(a.cl||'').trim(),fc.k[0]);else if(fc.many)r.blk.push('Hay varias clientes que coinciden con «'+cam.cliente+'»: '+fc.many.map(function(b){return b[0]}).join(', ')+'.');else r.blk.push('No encuentro a «'+cam.cliente+'» en la Base de Datos.')}
+ if(('d' in r.nuevo)||('t' in r.nuevo)||('w' in r.nuevo)||('sv' in r.nuevo)){var du=('sv' in r.nuevo||'w' in r.nuevo)?durDe2(w2,sv2):a.dur;r.nuevo.dur=du;var st0=a.st;a.st='Cancelado';try{var inf=slotInfo(w2,d2,t2,du)}finally{a.st=st0}
+  var mm={busy:'Esa hora ya está ocupada',nd:'Ese espacio está como No disponible',cross:'Se cruza con otra cita',brk:'Cae en el descanso',out:'Está fuera del horario de '+w2,past:'Esa hora ya pasó'}[inf&&inf.k];if(mm)r.warn.push(mm+(inf.a?' ('+nameOf(inf.a)+')':'')+'.')}
+ if(!r.ch.length&&!r.blk.length)r.blk.push('La cita ya tiene esos datos, no hay nada que cambiar.');
+ return r}
+function cbEditarCard(m){var c=(m.regs||[])[0]||{},a=cbBuscarCita(c.id),est=m.estado,vivo=est==='propuesta',puede=a&&lpPuede(a);
+ var h='<div class="cbcita editar'+(vivo?'':' hecha')+(a&&mine(a)?' tap" data-cb="vercita" data-v="'+a.id+'" title="Ver la cita':'')+'">';
+ if(a)h+='<div class="cbct"><span class="cbcd">'+esc((dayDiff(a.d)===0?'Hoy ':dayDiff(a.d)===1?'Mañana ':'')+dlong(a.d))+'</span><span class="cbch">'+esc(tr(a.t,a.t+a.dur))+'</span></div><div class="cbsub">'+esc((a.cl||'Sin cliente').trim())+' · '+esc(a.sv||'')+(isAdmin()?' · '+esc(a.w):'')+'</div>';
+ if(!a){h+='<ul class="cbblk"><li>No encuentro esa cita en la agenda.</li></ul>'}
+ else if(vivo){var r=cbCambios(a,c.cambios);
+  h+='<ul class="cbchg">'+r.ch.map(function(x){return '<li><span>'+esc(x[0])+'</span><s>'+esc(String(x[1]))+'</s><i>→</i><b>'+esc(String(x[2]))+'</b></li>'}).join('')+'</ul>';
+  if(!puede)r.blk.push('Solo puedes cambiar tus propias citas.');
+  if(r.blk.length)h+='<ul class="cbblk">'+r.blk.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul>';
+  if(r.warn.length)h+='<ul class="cbwarn">'+r.warn.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul>';
+  h+='<div class="cbcb">'+(!r.blk.length?'<button type="button" class="cbok" data-cb="editok" data-v="'+esc(m.id)+'">'+(r.warn.length?'Guardar igual':'Sí, guardar')+'</button>':'<button type="button" class="cbok" data-cb="resp" data-v="'+esc(m.id)+'">Responder</button>')+'<button type="button" class="cbgh" data-cb="descartar" data-v="'+esc(m.id)+'">No</button></div>'}
+ if(!vivo)h+='<span class="cbtag">'+(est==='agendado'?'✓ Cambios guardados':'No se cambió')+'</span>';
+ return h+'</div>'}
+function cbEditar(id){var m=S.cb.msgs.filter(function(x){return x.id===id})[0];if(!m)return;var c=m.regs[0]||{},a=cbBuscarCita(c.id);if(!a||!lpPuede(a)){toast('No se puede cambiar esa cita');return}
+ var r=cbCambios(a,c.cambios);if(r.blk.length){toast(r.blk[0]);return}
+ Object.keys(r.nuevo).forEach(function(k){a[k]=r.nuevo[k]});
+ render(true);vigilarCambio();if(TOK)setTimeout(encolar,0);toast('Cita actualizada ✓');
+ cbMarcar(id,'agendado','✓ Cita de '+((a.cl||'Sin cliente').trim())+' actualizada: '+r.ch.map(function(x){return x[0].toLowerCase()+' '+x[2]}).join(', ')+'.')}
 /* ---------- un mensaje: burbuja propia + respuesta ---------- */
 function cbSugs(){var b=isAdmin()?['\u00bfCu\u00e1ntas citas hay hoy?','Agendar una cita','Hazme un informe de esta semana']:['\u00bfCu\u00e1ntas citas tengo hoy?','\u00bfCu\u00e1l es mi pr\u00f3xima cita?','Agendar una cita'];
  var f=cbFrecuentes().filter(function(t){return b.map(nrm).indexOf(nrm(t))<0});return f.slice(0,2).concat(b).slice(0,4)}
@@ -2341,7 +2377,7 @@ function cbTexto(t){t=String(t||'');var dPref=/\bma\u00f1ana\b/i.test(t)&&!/\bho
   else{if(lista){h+='</div>';lista=false}h+='<p class="cbp">'+esc(x)+'</p>'}});
  if(lista)h+='</div>';return h}
 function cbPartes(m){if(m.estado==='sug')return {cls:'cbm sugs',me:'<div class="cbme" hidden></div>',ia:'<div class="cbia sugb"><span class="cbav">'+CB_SPARK+'</span><div class="cbb"><span class="cbsugt">\u00bfEn qu\u00e9 te ayudo?</span>'+cbSugs().map(function(t){return '<button type="button" class="cbsbtn" data-cb="sug" data-t="'+esc(t)+'">'+esc(t)+'</button>'}).join('')+'</div></div>'};
- var c=m.estado||'pendiente',yo=cbMio(m),esCita=(m.regs||[]).length&&(m.regs[0].tipo==='cita'||m.regs[0].tipo==='borrar');
+ var c=m.estado||'pendiente',yo=cbMio(m),esCita=(m.regs||[]).length&&(m.regs[0].tipo==='cita'||m.regs[0].tipo==='borrar'||m.regs[0].tipo==='editar');
  var dim=['procesado','respondido','deshecho','eliminado','corregido','agendado','descartado'].indexOf(c)>=0;
  var pq=m.padre&&S.cb.msgs.filter(function(x){return x.id===m.padre})[0],qt=pq?String(pq.resp||pq.texto||'').replace(/#[A-Z]?\d{2,6}\b/g,'').replace(/\s+/g,' ').trim():'';
  var me='<div class="cbme"><div class="cbb">'+(pq?'<div class="cbq" data-cb="irmsg" data-v="'+esc(cbKey(pq.id))+'"><b>Asistente</b><span>'+esc(qt.length>110?qt.slice(0,110)+'\u2026':qt)+'</span></div>':'')+esc(m.texto).replace(/\n/g,'<br>')+'<span class="cbmeta">'+(yo?'':esc(m.u==='admin'?'Administrador':m.u)+' · ')+esc(cbHora(m.fecha))+(c==='pendiente'?'<i class="cbclock"></i>':'<i class="cbtick"></i>')+'</span></div></div>';
@@ -2538,7 +2574,8 @@ document.addEventListener('contextmenu',function(e){if(e.target.closest&&e.targe
 /* ---------- acciones ---------- */
 function cbMarcar(id,est,resp){var m=S.cb.msgs.filter(function(x){return x.id===id})[0];if(m){m.estado=est;if(resp)m.resp=resp}cbPintar();
  return apiT({accion:'chatMarcar',id:id,estado:est,resp:resp||''}).then(function(r){if(r.ok){cbAplicar(r);cbPintar()}}).catch(function(){})}
-function cbRevisar(m){if(m&&m.estado==='propuesta'&&(m.regs||[]).length&&m.regs[0].tipo==='borrar'){var bb=cbBuscarCita(m.regs[0].id);if(!bb)cbMarcar(m.id,'duda','No encuentro esa cita en la agenda. \u00bfMe dices el cliente, el d\u00eda o la hora?');else if(!lpPuede(bb))cbMarcar(m.id,'duda','Solo puedes eliminar tus propias citas.');return}
+function cbRevisar(m){if(m&&m.estado==='propuesta'&&(m.regs||[]).length&&m.regs[0].tipo==='editar'){var ee=cbBuscarCita(m.regs[0].id);if(!ee)cbMarcar(m.id,'duda','No encuentro esa cita en la agenda. \u00bfMe dices el cliente, el d\u00eda o la hora?');else if(!lpPuede(ee))cbMarcar(m.id,'duda','Solo puedes cambiar tus propias citas.');return}
+if(m&&m.estado==='propuesta'&&(m.regs||[]).length&&m.regs[0].tipo==='borrar'){var bb=cbBuscarCita(m.regs[0].id);if(!bb)cbMarcar(m.id,'duda','No encuentro esa cita en la agenda. \u00bfMe dices el cliente, el d\u00eda o la hora?');else if(!lpPuede(bb))cbMarcar(m.id,'duda','Solo puedes eliminar tus propias citas.');return}
  if(!m||m.estado!=='propuesta'||!(m.regs||[]).length||m.regs[0].tipo!=='cita')return;var v=cbValida(m.regs[0]);if(v.blk.length)cbMarcar(m.id,'duda',v.blk.join(' '))}
 function cbAgendar(id){var m=S.cb.msgs.filter(function(x){return x.id===id})[0];if(!m)return;var v=cbValida(m.regs[0]);if(v.blk.length){toast(v.blk[0]);return}
  if(v.nuevo&&!clBuscar(v.cl))S.created[v.cl.toLowerCase()]=[v.cl,v.ph];
@@ -2582,6 +2619,7 @@ document.addEventListener('click',function(e){var t=e.target;
  else if(a==='limok'){var q=b.getAttribute('data-q');b.disabled=true;apiT({accion:'chatLimpiar',quien:q}).then(function(r){closeOver();if(r.ok){S.cb.local=[];cbAplicar(r);S.cb.pintado=false;$('#cbmsgs').innerHTML='';toast(isAdmin()?'Historial eliminado':'Chat limpio')}else toast(r.error||'No se pudo');cbPintar()}).catch(function(){closeOver();toast('Sin conexión')})}
  else if(a==='agendar')cbAgendar(v);
  else if(a==='borrarok')cbBorrar(v);
+ else if(a==='editok')cbEditar(v);
  else if(a==='formu')cbFormu(v);
  else if(a==='descartar')cbMarcar(v,'descartado','Descartada.');
  else if(a==='retry'){var loc=S.cb.local.filter(function(m){return m.id===v})[0];
@@ -3597,5 +3635,12 @@ html.cbsobre #over .sheet-bg{position:fixed;z-index:26}
 @media (hover:hover) and (pointer:fine){.cbia{position:relative}.cbrb{display:grid;place-items:center;position:absolute;right:-34px;top:50%;margin-top:-14px;width:28px;height:28px;border-radius:50%;border:0;padding:0;background:color-mix(in srgb,var(--ink) 10%,transparent);color:var(--ink);cursor:pointer;opacity:0;transition:opacity .15s}.cbrb svg{width:15px;height:15px;fill:currentColor}.cbm:hover .cbrb{opacity:.85}}
 #cbmsgs>.cbm.flash .cbb{animation:cbFlash 1.2s ease}
 @keyframes cbFlash{0%,100%{filter:none}25%,60%{filter:brightness(1.35) drop-shadow(0 0 6px rgba(240,150,160,.7))}}
+
+.cbsub{font-size:13px;color:var(--muted);margin:-2px 0 8px}
+.cbchg{list-style:none;margin:4px 0 8px;padding:0;display:grid;gap:6px}
+.cbchg li{display:grid;grid-template-columns:auto 1fr;gap:2px 8px;align-items:baseline;padding:7px 9px;border-radius:10px;background:color-mix(in srgb,var(--brand) 9%,transparent)}
+.cbchg li span{grid-column:1/-1;font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.cbchg s{color:var(--muted);font-size:13.5px}.cbchg i{display:none}.cbchg b{grid-column:1/-1;font-size:15px}
+.cbchg s:empty{display:none}
 </style>
 </body></html>
