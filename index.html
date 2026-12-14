@@ -1865,7 +1865,7 @@ document.addEventListener('click',function(e){var t=e.target;if(!t.closest)retur
  if($('#vstp')&&!t.closest('#vstp')){vstCerrar();e.stopPropagation()}},true);
 var _closeOver17=closeOver;closeOver=function(){vstCerrar();return _closeOver17.apply(this,arguments)};
 
-var APPV='75';var _viewAvisos41=viewAvisos;viewAvisos=function(){return _viewAvisos41.apply(this,arguments)+'<p class="note" style="text-align:center;margin:18px 0 0;opacity:.6">Versión de la app: '+APPV+'</p>'};
+var APPV='76';var _viewAvisos41=viewAvisos;viewAvisos=function(){return _viewAvisos41.apply(this,arguments)+'<p class="note" style="text-align:center;margin:18px 0 0;opacity:.6">Versión de la app: '+APPV+'</p>'};
 /* ===== 13 dic: pestaña Clientes (base de datos, cumpleaños, top 10, descarga); crear cliente con solo el nombre ===== */
 ICON.clientes='<svg viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.3"/><path d="M3 19.5a6 6 0 0 1 12 0"/><circle cx="17" cy="9.5" r="2.5"/><path d="M15.5 14.2A5 5 0 0 1 21 19"/></svg>';
 var _tabList18=tabList;tabList=function(){var l=_tabList18();if(isAdmin()){var i=-1;l.forEach(function(t,k){if(t[0]==='equipo')i=k});l.splice(i+1,0,['clientes','Clientes'])}return l};
@@ -2824,6 +2824,35 @@ if(window.visualViewport){visualViewport.addEventListener('resize',function(){if
 setInterval(function(){if(S.cb.open&&TOK&&chatOk()&&!cbVuelo()&&document.visibilityState==='visible')cbCargar()},30000);
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'&&TOK&&chatOk()&&S.cb.loaded)cbCargar()});
 
+/* ===== 14 dic v76: bloques "No disponible" robustos (unir, editar desde/hasta) ===== */
+[300,360,420,480,540,600,720].forEach(function(m){if(DURS.indexOf(m)<0)DURS.push(m)});
+function ndEs(a){return a&&a.st==='No disponible'}
+/* une bloques No disponible del mismo día y persona que se tocan o se cruzan */
+function ndUnir(w,d){var l=APPS.filter(function(a){return a.w===w&&a.d===d&&ndEs(a)}).sort(function(x,y){return x.t-y.t||(y.sid?1:0)-(x.sid?1:0)});
+ if(l.length<2)return false;var cambio=false,cur=l[0],quitar=[];
+ for(var i=1;i<l.length;i++){var b=l[i];if(b.t<=cur.t+cur.dur){var fin=Math.max(cur.t+cur.dur,b.t+b.dur);
+   if(b.sid&&!cur.sid){var t0=cur.t;quitar.push(cur);b.t=t0;b.dur=fin-t0;cur=b}else{cur.dur=fin-cur.t;quitar.push(b)}cambio=true}else cur=b}
+ if(quitar.length)APPS=APPS.filter(function(a){return quitar.indexOf(a)<0});return cambio}
+function ndCruce(w,d,t,du,ign){return APPS.filter(function(a){return a.w===w&&a.d===d&&!frees(a)&&!ndEs(a)&&a.id!==ign&&t<a.t+a.dur&&a.t<t+du})[0]}
+function ndOpts(sel,desde,hasta){var o='';for(var m=desde;m<=hasta;m+=30)o+='<option value="'+m+'"'+(m===sel?' selected':'')+'>'+tl(m)+'</option>';if(sel%30)o+='<option value="'+sel+'" selected>'+tl(sel)+'</option>';return o}
+function ndModal(a){var ok=canBlock(a);
+ var h='<h3>No disponible</h3><div><div class="row"><span>Atiende</span><b>'+esc(a.w)+'</b></div><div class="row"><span>Día</span><b>'+dlabel(a.d)+'</b></div>'+(ok?'':'<div class="row"><span>Horario</span><b>'+tr(a.t,a.t+a.dur)+'</b></div>')+'</div>';
+ if(ok){h+='<div class="inl2"><div class="field" style="margin:0"><label for="ndde">Desde</label><select class="inp" id="ndde">'+ndOpts(a.t,300,1410)+'</select></div><div class="field" style="margin:0"><label for="ndha">Hasta</label><select class="inp" id="ndha">'+ndOpts(a.t+a.dur,330,1440)+'</select></div></div>'+
+  '<div class="row2"><button class="btn" data-act="ndok" data-v="'+a.id+'">Guardar</button><button class="btn ghost" data-act="rmblock" data-v="'+a.id+'">Quitar bloqueo</button></div>'}
+ h+='<button class="btn ghost" data-act="close">Cerrar</button>';modal(h)}
+var _sheetND76=sheet;sheet=function(id){var a=find(id);if(a&&ndEs(a)&&mine(a))return ndModal(a);return _sheetND76(id)};
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-act="ndok"]');if(!b)return;e.stopPropagation();
+ var a=find(+b.getAttribute('data-v'));if(!a||!canBlock(a))return;var de=+$('#ndde').value,ha=+$('#ndha').value;
+ if(!(ha>de)){toast('La hora final debe ser después de la inicial');return}
+ var cx=ndCruce(a.w,a.d,de,ha-de,a.id);if(cx){toast('En ese horario hay una cita ('+tl(cx.t)+'). Muévela primero o ajusta el horario');return}
+ a.t=de;a.dur=ha-de;ndUnir(a.w,a.d);closeOver();ddCambio(a,'No disponible: '+tr(de,ha))},true);
+/* marcar una fila como No disponible pega el bloque con el de al lado */
+var _ddCambio76=ddCambio;ddCambio=function(a,txt){var ws={};APPS.forEach(function(q){if(q.d===S.date&&ndEs(q))ws[q.w]=1});for(var w in ws)ndUnir(w,S.date);return _ddCambio76(a,txt)};
+/* al guardar desde el formulario, también se unen */
+var _gGuardarND76=gGuardar;gGuardar=function(){var w=G&&G.w,d=G&&G.d,r=_gGuardarND76.apply(this,arguments);
+ if(w&&d&&ndUnir(w,d)){render(true);if(TOK)setTimeout(encolar,0)}return r};
+
+
 /* inicio */
 tick();festivos(TODAY.getFullYear());festivos(TODAY.getFullYear()+1);
 if(window.innerWidth>=900)setView(true);
@@ -2831,6 +2860,7 @@ if(window.innerWidth>=900)setView(true);
  if(t&&me){mostrarCargando('Abriendo la agenda…');entrar({token:t,usuario:me})}else loginView()})();
 
 })();
+
 
 </script><style>
 html,body{height:100%}
