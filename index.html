@@ -1850,7 +1850,7 @@ document.addEventListener('click',function(e){var t=e.target;if(!t.closest)retur
  if($('#vstp')&&!t.closest('#vstp')){vstCerrar();e.stopPropagation()}},true);
 var _closeOver17=closeOver;closeOver=function(){vstCerrar();return _closeOver17.apply(this,arguments)};
 
-var APPV='57';var _viewAvisos41=viewAvisos;viewAvisos=function(){return _viewAvisos41.apply(this,arguments)+'<p class="note" style="text-align:center;margin:18px 0 0;opacity:.6">Versión de la app: '+APPV+'</p>'};
+var APPV='58';var _viewAvisos41=viewAvisos;viewAvisos=function(){return _viewAvisos41.apply(this,arguments)+'<p class="note" style="text-align:center;margin:18px 0 0;opacity:.6">Versión de la app: '+APPV+'</p>'};
 /* ===== 13 dic: pestaña Clientes (base de datos, cumpleaños, top 10, descarga); crear cliente con solo el nombre ===== */
 ICON.clientes='<svg viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.3"/><path d="M3 19.5a6 6 0 0 1 12 0"/><circle cx="17" cy="9.5" r="2.5"/><path d="M15.5 14.2A5 5 0 0 1 21 19"/></svg>';
 var _tabList18=tabList;tabList=function(){var l=_tabList18();if(isAdmin()){var i=-1;l.forEach(function(t,k){if(t[0]==='equipo')i=k});l.splice(i+1,0,['clientes','Clientes'])}return l};
@@ -2217,10 +2217,11 @@ function cbHora(f){if(!f)return '';var d=f.slice(0,10),h=f.slice(11,16),hh=+h.sl
 function cbAhora(){var d=new Date();return iso(TODAY)+'T'+('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)}
 function cbCid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8)}
 function cbReg(g){return '<li class="'+(g.borrado?'del':'')+'"><span class="cbt '+(g.borrado?'x':(g.tipo==='Ingreso'?'in':'eg'))+'">'+(g.borrado?'Eliminado':(g.tipo==='Ingreso'?'Ingreso':'Gasto'))+'</span><span class="cbc">'+esc(String(g.concepto||'').trim())+'<small>'+esc(g.medio)+' · '+esc(dlong(g.fecha))+' · '+esc(String(g.hoja||'').trim())+'</small></span><b>'+money(g.precio)+'</b></li>'}
-function cbPend(){var n=0;S.cb.msgs.forEach(function(m){if(m.estado==='duda'||m.estado==='error'||m.estado==='propuesta')n++});return n+S.cb.local.length}
+function cbPend(){var n=0;cbPropios().forEach(function(m){if(m.estado==='duda'||m.estado==='error'||m.estado==='propuesta')n++});return n+S.cb.local.length}
 function cbVuelo(){return Object.keys(S.cb.inflight).length+S.cb.rt}
 function cbKey(id){return String(id||'').replace(/^M/,'')}
-function cbLista(){var out=S.cb.msgs.slice(-80),ks={};out.forEach(function(m){ks[cbKey(m.id)]=1});
+function cbPropios(){return isAdmin()?S.cb.msgs.filter(cbMio):S.cb.msgs}
+function cbLista(){var out=cbPropios().slice(-80),ks={};out.forEach(function(m){ks[cbKey(m.id)]=1});
  Object.keys(S.cb.inflight).forEach(function(k){if(!ks[k]){var f=S.cb.inflight[k];out.push({id:'M'+k,fecha:f.fecha,u:f.u,texto:f.texto,estado:'pendiente',padre:f.padre})}});
  out=out.concat(S.cb.local);if(S.cb.sugOn&&!cbVuelo())out.push({id:'Msug',estado:'sug'});return out}
 /* ---------- datos de la agenda para la IA ---------- */
@@ -2234,8 +2235,10 @@ function cbCtx(an){try{var ws=isAdmin()?W.map(function(q){return q.n}):[S.user],
  return {yo:cbYo(),analisis:!!an,agenda:an?L.join('\n').slice(-45000):L.join('\n').slice(0,14000)}}catch(e){return {}}}
 /* ---------- respuestas instantáneas (sin IA) ---------- */
 function cbOtro(x){if(isAdmin())return null;var me=nrm(S.user);return W.filter(function(q){var n=nrm(q.n),f=n.split(' ')[0];return n!==me&&(x.indexOf(n)>=0||(f.length>2&&new RegExp('\\b'+f+'\\b').test(x)))})[0]||null}
-function cbLocal(t){var x=nrm(t);var ot=cbOtro(x);if(ot&&/cita|agenda|cliente|horario|gan|llev|vend|tiene|hizo|atend/.test(x))return 'Solo puedes ver tus propias citas y datos. La informaci\u00f3n de '+ot.n+' solo la puede ver el administrador.';if(/agend|apart|reserv|cancel|mueve|cambia|corrig|elimin|borra|\$|\d{2,}/.test(x))return null;
- if(!/(cuantas|que|cuales|mis|ver|tengo|hay)\b.*\bcitas?\b|\bcitas?\b.*\b(hoy|manana)\b|proxima cita|siguiente cita/.test(x))return null;
+function cbLocal(t){var x=nrm(t).replace(/[\u00bf?\u00a1!.,]/g,' ').replace(/\s+/g,' ').trim();var ot=cbOtro(x);
+ if(/aconsej|consej|mejor|como |por que|recomien|idea|ayud|estrateg|aument|subir|atraer/.test(x))return null;
+ var seg=/^(y )?(para )?(hoy|manana|pasado manana)$/.exec(x);if(seg&&S.cb.ultLocal){x=S.cb.ultLocal.replace(/\b(hoy|pasado manana|manana)\b/,seg[3])}if(ot&&/cita|agenda|cliente|horario|gan|llev|vend|tiene|hizo|atend/.test(x))return 'Solo puedes ver tus propias citas y datos. La informaci\u00f3n de '+ot.n+' solo la puede ver el administrador.';if(/agend|apart|reserv|cancel|mueve|cambia|corrig|elimin|borra|\$|\d{2,}/.test(x))return null;
+ if(!/^(y )?(cuantas|que|cuales|mis|dime|muestrame|ver|lista)\b.{0,25}\bcitas?\b|^(tengo|hay) citas|\bcitas? (de|para) (hoy|manana|pasado manana)$|proxima cita|siguiente cita/.test(x))return null;S.cb.ultLocal=x;
  var off=/pasado manana/.test(x)?2:/manana/.test(x)?1:0;if(/\b(lunes|martes|miercoles|jueves|viernes|sabado|domingo|semana|ayer|\d)/.test(x))return null;
  var w=isAdmin()?null:S.user;if(isAdmin())W.forEach(function(q){var n=nrm(q.n),f=n.split(' ')[0];if(x.indexOf(n)>=0||(f.length>2&&new RegExp('\\b'+f+'\\b').test(x)))w=q.n});
  var vale=function(a){return (!w||a.w===w)&&!frees(a)&&a.st!=='No disponible'&&a.sv!==ND};
@@ -2293,6 +2296,18 @@ function cbCitaCard(m){if(((m.regs||[])[0]||{}).tipo==='borrar')return cbBorrarC
 /* ---------- un mensaje: burbuja propia + respuesta ---------- */
 function cbSugs(){var b=isAdmin()?['\u00bfCu\u00e1ntas citas hay hoy?','Agendar una cita','Hazme un informe de esta semana']:['\u00bfCu\u00e1ntas citas tengo hoy?','\u00bfCu\u00e1l es mi pr\u00f3xima cita?','Agendar una cita'];
  var f=cbFrecuentes().filter(function(t){return b.map(nrm).indexOf(nrm(t))<0});return f.slice(0,2).concat(b).slice(0,4)}
+function cb12(h,m){h=+h;return ((h%12)||12)+':'+m+' '+(h<12?'am':'pm')}
+function cbTexto(t){t=String(t||'').replace(/,?\s*#[A-Z]?\d{2,6}\b/g,'').replace(/\s*\((Agendado|Confirmado)\)/g,'').replace(/\(\s*\)/g,'')
+  .replace(/\b(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})\b(?!\s*[ap]\.?\s?m)/gi,function(_,a,b,c,d){return cb12(a,b).replace(/ (am|pm)$/,'')+' - '+cb12(c,d)})
+  .replace(/\b([01]?\d|2[0-3]):([0-5]\d)\b(?!\s*[ap]\.?\s?m)(?!\s*-)/gi,function(_,a,b){return cb12(a,b)});
+ var L=t.split('\n'),h='',lista=false;
+ L.forEach(function(l){var x=l.trim();if(!x){return}
+  var mm=/^[\u2022\u00b7*-]\s*(.+)$/.exec(x);
+  if(mm){var tq=/^(\d{1,2}:\d{2}(?:\s*[ap]m)?(?:\s*-\s*\d{1,2}:\d{2}(?:\s*[ap]m)?)?)\s*[\u00b7:\-\u2013]?\s*(.*)$/i.exec(mm[1]),tm=!!tq,p=tm?[tq[1]].concat(tq[2].split(/\s+\u00b7\s+|:\s+/)):[mm[1]];
+   if(!lista){h+='<div class="cbls">';lista=true}
+   h+=tm?'<div class="cbli"><b>'+esc(p[0])+'</b><span>'+esc(p.slice(1).join(' \u00b7 '))+'</span></div>':'<div class="cbli txt"><i></i><span>'+esc(mm[1])+'</span></div>'}
+  else{if(lista){h+='</div>';lista=false}h+='<p class="cbp">'+esc(x)+'</p>'}});
+ if(lista)h+='</div>';return h}
 function cbPartes(m){if(m.estado==='sug')return {cls:'cbm sugs',me:'<div class="cbme" hidden></div>',ia:'<div class="cbia sugb"><span class="cbav">'+CB_SPARK+'</span><div class="cbb"><span class="cbsugt">\u00bfEn qu\u00e9 te ayudo?</span>'+cbSugs().map(function(t){return '<button type="button" class="cbsbtn" data-cb="sug" data-t="'+esc(t)+'">'+esc(t)+'</button>'}).join('')+'</div></div>'};
  var c=m.estado||'pendiente',yo=cbMio(m),esCita=(m.regs||[]).length&&(m.regs[0].tipo==='cita'||m.regs[0].tipo==='borrar');
  var dim=['procesado','respondido','deshecho','eliminado','corregido','agendado','descartado'].indexOf(c)>=0;
@@ -2301,9 +2316,9 @@ function cbPartes(m){if(m.estado==='sug')return {cls:'cbm sugs',me:'<div class="
  if(c==='pendiente'){cls='typing';ia='<span class="cbdots"><i></i><i></i><i></i></span>'}
  else if(esCita&&(c==='propuesta'||c==='agendado'||c==='descartado')){ia=esc(m.resp||'')+cbCitaCard(m)}
  else if(c==='procesado'||c==='corregido'||c==='eliminado'){var vivos=(m.regs||[]).some(function(g){return !g.borrado});
-  ia=esc(m.resp||'Listo').replace(/\n/g,'<br>')+(m.regs&&m.regs.length?'<ul class="cbregs">'+m.regs.map(cbReg).join('')+'</ul>':'')+(c==='procesado'&&vivos?'<button type="button" class="cblink" data-cb="desh" data-v="'+esc(m.id)+'">Deshacer</button>':'')+(c==='corregido'?'<span class="cbtag">Corregido más abajo</span>':c==='eliminado'?'<span class="cbtag">Eliminado del Excel</span>':'')}
- else if(c==='duda'){cls='q';ia=esc(m.resp)+'<button type="button" class="cbchip" data-cb="resp" data-v="'+esc(m.id)+'">Responder</button>'}
- else if(c==='respondido'){ia=esc(m.resp)}
+  ia=cbTexto(m.resp||'Listo')+(m.regs&&m.regs.length?'<ul class="cbregs">'+m.regs.map(cbReg).join('')+'</ul>':'')+(c==='procesado'&&vivos?'<button type="button" class="cblink" data-cb="desh" data-v="'+esc(m.id)+'">Deshacer</button>':'')+(c==='corregido'?'<span class="cbtag">Corregido más abajo</span>':c==='eliminado'?'<span class="cbtag">Eliminado del Excel</span>':'')}
+ else if(c==='duda'){cls='q';ia=cbTexto(m.resp)+'<button type="button" class="cbchip" data-cb="resp" data-v="'+esc(m.id)+'">Responder</button>'}
+ else if(c==='respondido'){ia=cbTexto(m.resp)}
  else if(c==='error'||c==='lerr'){cls='err';var cupo=/429|quota|RESOURCE_EXHAUSTED/i.test(m.resp||''),lim=/LIMITE/.test(m.resp||'');
   ia=(lim?'Llegaste al límite de mensajes de hoy. Mañana se renueva.':cupo?'Se acabó el cupo gratis de la IA por hoy. '+(isAdmin()?'Cambia la llave (menú ⋮) o espera hasta mañana.':'Avísale al administrador.'):esc(m.resp||'No se pudo'))+(lim?'':'<button type="button" class="cbchip" data-cb="retry" data-v="'+esc(m.id)+'">Reintentar</button>')}
  else if(c==='deshecho'){ia='Deshecho: se quitó del Excel.'}
@@ -2312,7 +2327,7 @@ function cbPartes(m){if(m.estado==='sug')return {cls:'cbm sugs',me:'<div class="
 /* ---------- esqueleto fijo (se construye una vez) ---------- */
 function cbRoot(){var r=document.getElementById('cbroot');if(r)return r;r=document.createElement('div');r.id='cbroot';
  r.innerHTML='<div id="cbpanel" role="dialog" aria-label="Asistente Ópalo"><header class="cbh"><button type="button" class="cbib cbbk" data-cb="close" aria-label="Volver">'+CB_BACK+'</button><span class="cbhi">'+CB_SPARK+'</span><div class="cbht"><b>Asistente Ópalo</b><small id="cbsub">en línea</small></div><span id="cblim"></span><button type="button" class="cbib" data-cb="menu" aria-label="Más opciones">'+CB_DOTS+'</button><button type="button" class="cbib cbxd" data-cb="close" aria-label="Cerrar">'+CB_X+'</button><div id="cbmenu" hidden></div></header>'+
- '<div id="cbcambia" hidden></div><div class="cbl" id="cbl"><div id="cbintro"></div><div id="cbmsgs"></div></div>'+
+ '<div id="cbcambia" hidden></div><div class="cbl" id="cbl"><div id="cbintro"></div><div id="cbmsgs"></div><div id="cbeq" hidden></div></div>'+
  '<div class="cbbot"><div id="cbnames" hidden></div><div id="cbquick"></div><div id="cbrep" hidden></div><div class="cbin" id="cbin2"><div class="cbpill"><textarea id="cbtx" rows="1" enterkeyhint="send" autocomplete="off" autocapitalize="sentences" placeholder="Escribe un mensaje\u2026"></textarea></div><button type="button" id="cbsend" data-cb="send" aria-label="Enviar">'+CB_SEND+'</button></div></div></div>'+
  '<div id="cbpeek" role="status"></div><button type="button" id="cbfab" aria-label="Abrir asistente"><span class="cbrip"></span><span class="cbring"></span>'+CB_SPARK+'<span class="cbbadge"></span></button>';
  document.body.appendChild(r);
@@ -2323,7 +2338,15 @@ function cbIntroHtml(){var n=isAdmin()?'':(' '+String(S.user||'').split(' ')[0])
  var h='<div class="cbm intro"><div class="cbia"><span class="cbav">'+CB_SPARK+'</span><div class="cbb">Hola'+esc(n)+'. Puedo <b>agendar citas</b> y responder preguntas de la agenda'+(S.cb.conta?', y anotar <b>ingresos o gastos</b> en la contabilidad':'')+'.</div></div></div>';
  if(!S.cb.llave&&S.cb.loaded)h+='<div class="cbm"><div class="cbia"><span class="cbav">'+CB_SPARK+'</span><div class="cbb'+(isAdmin()?' cbkey':'')+'">'+(isAdmin()?'<b>Conéctame gratis con Gemini</b><ol><li>Abre <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a></li><li>Toca <b>Create API key</b> y copia la llave</li><li>Pégala aquí</li></ol><div class="cbkrow"><input id="cbkey" type="password" autocomplete="off" placeholder="Llave de Gemini"><button type="button" data-cb="key">Conectar</button></div>':'Todavía no estoy conectada. El administrador debe poner la llave de Gemini.')+'</div></div></div>';
  return h}
-function cbLista2(){var l=$('#cbl');if(!l)return;var cont=$('#cbmsgs'),abajo=l.scrollHeight-l.scrollTop-l.clientHeight<90;
+function cbEquipo(){var g={},orden=[];S.cb.msgs.forEach(function(m){if(cbMio(m))return;var u=m.u||'?';if(!g[u]){g[u]=[];orden.push(u)}g[u].push(m)});
+ S.cb.eqOpen=S.cb.eqOpen||{};var h='<div class="cbeqtop"><button type="button" class="cbchip" data-cb="eqx">\u2190 Volver a mi chat</button><span>Chats del equipo</span></div>';
+ if(!orden.length)h+='<div class="cbeqv">Todav\u00eda nadie del equipo ha escrito.</div>';
+ orden.sort(function(a,b){var x=g[a][g[a].length-1].fecha,y=g[b][g[b].length-1].fecha;return x<y?1:-1}).forEach(function(u){var l=g[u],ab=!!S.cb.eqOpen[u],ul=l[l.length-1];
+  h+='<div class="cbeqs'+(ab?' ab':'')+'"><button type="button" class="cbeqh" data-cb="eqtog" data-v="'+esc(u)+'" aria-expanded="'+ab+'"><span class="cbeqa">'+esc(u.charAt(0))+'</span><span class="cbeqn"><b>'+esc(u)+'</b><small>'+esc(String(ul.texto||'').slice(0,40))+' \u00b7 '+esc(cbHora(ul.fecha))+'</small></span><em>'+l.length+'</em><i class="cbeqc"></i></button>';
+  if(ab)h+='<div class="cbeqm">'+l.slice(-40).map(function(m){var p=cbPartes(m);return '<div class="'+p.cls+'">'+p.me+p.ia+'</div>'}).join('')+'</div>';
+  h+='</div>'});return h}
+function cbLista2(){var l=$('#cbl');if(!l)return;var eq=$('#cbeq');if(S.cb.equipo&&isAdmin()){eq.innerHTML=cbEquipo();eq.hidden=false;$('#cbmsgs').hidden=true;$('#cbintro').hidden=true;$('#cbpanel').classList.add('eqm');return}
+ eq.hidden=true;$('#cbmsgs').hidden=false;$('#cbintro').hidden=false;$('#cbpanel').classList.remove('eqm');var cont=$('#cbmsgs'),abajo=l.scrollHeight-l.scrollTop-l.clientHeight<90;
  var ih=cbIntroHtml(),ie=$('#cbintro');if(ie._h!==ih){ie.innerHTML=ih;ie._h=ih}
  var items=cbLista(),keep={},prev=null,nuevos=false;
  items.forEach(function(m){var k=cbKey(m.id),p=cbPartes(m),el=cont.querySelector('[data-k="'+k+'"]');if(el&&el._sale){el.remove();el=null}keep[k]=1;
@@ -2346,7 +2369,7 @@ function cbBits(){var p=$('#cbpanel');if(!p)return;
  if(re._h!==rh){re.innerHTML=rh;re._h=rh;re.hidden=!pm}
  var ca=$('#cbcambia'),chh=!(S.cb.cambiar&&isAdmin())?'':S.cb.cambiar==='claude'?'<b>Llave de Claude Haiku</b><small>'+(S.cb.claude?'Conectada \u2713. Haiku responde los informes y an\u00e1lisis; Gemini lo sencillo. ':'')+'Cr\u00e9ala en <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com</a> (necesita saldo cargado).</small><div class="cbkrow"><input id="cbkey" type="password" autocomplete="off" placeholder="sk-ant-\u2026"><button type="button" data-cb="key">Guardar</button></div>':'<b>Llave de Gemini</b><small>Si se acab\u00f3 el cupo, cr\u00e9ala en un <b>proyecto nuevo</b> de <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">AI Studio</a>.</small><div class="cbkrow"><input id="cbkey" type="password" autocomplete="off" placeholder="Pega la nueva llave"><button type="button" data-cb="key">Guardar</button></div>';
  if(ca._h!==chh){ca.innerHTML=chh;ca._h=chh;ca.hidden=!chh}
- var mn=$('#cbmenu'),mh=S.cb.menu?'<button type="button" data-cb="nueva">Nueva cita con formulario</button>'+(isAdmin()?'<button type="button" data-cb="keyx">Llave de Gemini (gratis)</button><button type="button" data-cb="keyc">Llave de Claude Haiku'+(S.cb.claude?' \u2713':'')+'</button>':'')+'<button type="button" data-cb="limpiar" class="rojo">'+(isAdmin()?'Eliminar historial…':'Limpiar chat')+'</button>':'';
+ var mn=$('#cbmenu'),mh=S.cb.menu?'<button type="button" data-cb="nueva">Nueva cita con formulario</button>'+(isAdmin()?'<button type="button" data-cb="eq">Ver chats del equipo</button>':'')+(isAdmin()?'<button type="button" data-cb="keyx">Llave de Gemini (gratis)</button><button type="button" data-cb="keyc">Llave de Claude Haiku'+(S.cb.claude?' \u2713':'')+'</button>':'')+'<button type="button" data-cb="limpiar" class="rojo">'+(isAdmin()?'Eliminar historial…':'Limpiar chat')+'</button>':'';
  if(mn._h!==mh){mn.innerHTML=mh;mn._h=mh;mn.hidden=!mh}
  var tx=$('#cbtx');$('#cbin2').classList.toggle('lleno',!!tx.value.trim());$('#cbquick').hidden=true;
  var ph=pm?'Escribe tu respuesta\u2026':'Escribe un mensaje\u2026';if(tx.placeholder!==ph)tx.placeholder=ph}
@@ -2414,6 +2437,20 @@ function cbNombres(){var t=$('#cbtx'),v=t.value,box=$('#cbnames');if(t.selection
  if(!res||(res.length===1&&nrm(res[0][0])===nrm(usado))){box.hidden=true;box._h='';return}
  var h='<span>¿Te refieres a…?</span>'+res.map(function(b){return '<button type="button" data-cb="nom" data-n="'+esc(b[0].trim())+'" data-f="'+esc(usado)+'">'+esc(b[0].trim())+'<small>'+esc(b[1]||'')+'</small></button>'}).join('');
  if(box._h!==h){box.innerHTML=h;box._h=h}box.hidden=false}
+/* ---------- deslizar para cerrar el chat y quitar avisos ---------- */
+var CBSW=null;
+document.addEventListener('pointerdown',function(e){var h=e.target.closest&&e.target.closest('#cbpanel .cbh');if(h&&S.cb.open&&$('#cbroot').classList.contains('mob')&&!e.target.closest('button')){CBSW={k:'chat',y:e.clientY,dy:0}}
+ var p=e.target.closest&&e.target.closest('#push.show');if(p){CBSW={k:'push',y:e.clientY,dy:0,el:p}}});
+document.addEventListener('pointermove',function(e){if(!CBSW)return;var dy=e.clientY-CBSW.y;CBSW.dy=dy;
+ if(CBSW.k==='chat'){var pn=$('#cbpanel');pn.style.transition='none';pn.style.transform='translateY('+Math.max(0,dy)+'px)';pn.style.opacity=String(Math.max(.4,1-Math.max(0,dy)/600))}
+ else{CBSW.el.style.transition='none';CBSW.el.style.transform='translateY('+Math.min(0,dy)+'px)'}},{passive:true});
+function cbSwFin(){if(!CBSW)return;var w=CBSW;CBSW=null;
+ if(w.k==='chat'){var pn=$('#cbpanel');pn.style.transition='transform .25s ease,opacity .25s ease';
+  if(w.dy>110){pn.style.transform='translateY(100%)';pn.style.opacity='0';setTimeout(function(){cbCerrar();pn.style.transition='';pn.style.transform='';pn.style.opacity='';cbVV()},230)}
+  else{pn.style.transform='';pn.style.opacity='';setTimeout(function(){pn.style.transition='';cbVV()},260)}}
+ else{var el=w.el;el.style.transition='transform .25s ease';if(w.dy<-30){el.style.transform='translateY(-160%)';setTimeout(function(){el.classList.remove('show');el.style.transform='';el.style.transition=''},250);try{clearTimeout(pt)}catch(x){}}
+  else{el.style.transform='';setTimeout(function(){el.style.transition=''},260)}}}
+document.addEventListener('pointerup',cbSwFin);document.addEventListener('pointercancel',cbSwFin);
 /* ---------- mover la burbuja (dejar presionado) ---------- */
 function cbPosGuardada(){try{var o=JSON.parse(localStorage.getItem('opalo_cbpos')||'null');return o&&(o.s==='l'||o.s==='r')&&o.y>0?o:null}catch(e){return null}}
 var CBD=null;
@@ -2463,6 +2500,8 @@ document.addEventListener('click',function(e){var t=e.target;
  else if(a==='resp'){S.cb.padre=v;cbBits();var x=$('#cbtx');x.focus()}
  else if(a==='respx'){S.cb.padre=null;cbBits()}
  else if(a==='keyx'||a==='keyc'){var w2=a==='keyc'?'claude':'gemini';S.cb.menu=false;S.cb.cambiar=S.cb.cambiar===w2?false:w2;cbBits();var kk=$('#cbkey');if(kk)kk.focus()}
+ else if(a==='eq'||a==='eqx'){S.cb.menu=false;S.cb.equipo=a==='eq';cbBits();cbLista2();var lq=$('#cbl');lq.scrollTop=a==='eq'?0:lq.scrollHeight}
+ else if(a==='eqtog'){S.cb.eqOpen=S.cb.eqOpen||{};S.cb.eqOpen[v]=!S.cb.eqOpen[v];var lt=$('#cbl').scrollTop;cbLista2();$('#cbl').scrollTop=lt}
  else if(a==='nueva'){S.cb.menu=false;cbCerrar();abrirNueva({})}
  else if(a==='limpiar'){S.cb.menu=false;cbBits();cbLimpiar()}
  else if(a==='limok'){var q=b.getAttribute('data-q');b.disabled=true;apiT({accion:'chatLimpiar',quien:q}).then(function(r){closeOver();if(r.ok){S.cb.local=[];cbAplicar(r);S.cb.pintado=false;$('#cbmsgs').innerHTML='';toast(isAdmin()?'Historial eliminado':'Chat limpio')}else toast(r.error||'No se pudo');cbPintar()}).catch(function(){closeOver();toast('Sin conexión')})}
@@ -3420,5 +3459,30 @@ body.cbsolo .fab{visibility:hidden!important;pointer-events:none!important;anima
 @media (prefers-reduced-motion:reduce){#cbmsgs>.nw .cbme,#cbmsgs>.nw .cbia,.cbia.nw,.cbia.nw .cbb>*,.cbsbtn{animation:none!important}}
 .cbme .cbb{display:flow-root}.cbmeta{margin:7px 0 -2px 10px}
 .cbok.rojo{background:linear-gradient(135deg,#f2a0a0,#d65c66);color:#2a1418}.cbcita.borrar{border-color:color-mix(in srgb,#f2a0a0 45%,var(--line))}
+/* lote 32: citas ordenadas, chats del equipo, gestos */
+.cbp{margin:0 0 4px}.cbp:last-child{margin-bottom:0}
+.cbls{display:flex;flex-direction:column;gap:6px;margin:6px 0 4px}
+.cbli{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:center;padding:8px 10px;border-radius:12px;background:color-mix(in srgb,var(--brand) 8%,color-mix(in srgb,var(--ink) 4%,transparent));border:1px solid color-mix(in srgb,var(--brand) 16%,transparent)}
+.cbli b{font-size:13.5px;font-weight:800;color:var(--brand);white-space:nowrap;padding:3px 8px;border-radius:99px;background:color-mix(in srgb,var(--brand) 14%,transparent)}
+.cbli span{font-size:15px;line-height:1.3}
+.cbli.txt{grid-template-columns:8px 1fr;background:transparent;border:0;padding:2px 0}.cbli.txt i{width:6px;height:6px;border-radius:50%;background:var(--brand);margin-top:1px}
+.cbia .cbb:has(.cbls){min-width:min(270px,70vw)}
+#cbroot.mob .cbh{touch-action:none;cursor:grab}
+#cbroot.mob .cbh:before{content:'';position:absolute;top:5px;left:50%;width:38px;height:4px;margin-left:-19px;border-radius:4px;background:color-mix(in srgb,var(--muted) 45%,transparent)}
+#push{touch-action:none;cursor:grab}
+#push.show:after{content:'';position:absolute;bottom:5px;left:50%;width:34px;height:4px;margin-left:-17px;border-radius:4px;background:color-mix(in srgb,var(--muted) 40%,transparent)}
+.cbeqtop{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 2px 10px}.cbeqtop .cbchip{margin:0}.cbeqtop span{font-weight:700;font-size:15px}
+.cbeqv{color:var(--muted);text-align:center;padding:30px 10px}
+.cbeqs{border-radius:16px;background:var(--surface);border:1px solid color-mix(in srgb,var(--line) 80%,transparent);margin-bottom:8px;overflow:hidden}
+.cbeqh{width:100%;display:flex;align-items:center;gap:10px;padding:11px 12px;border:0;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.cbeqa{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#2a1418;background:radial-gradient(120% 120% at 30% 20%,#ffe0dc,#f6a7a6 50%,#d9707a);flex:none}
+.cbeqn{flex:1;min-width:0;display:flex;flex-direction:column}.cbeqn b{font-size:15.5px}.cbeqn small{color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cbeqh em{font-style:normal;font-size:11.5px;font-weight:700;color:var(--muted);padding:2px 8px;border-radius:99px;background:color-mix(in srgb,var(--ink) 7%,transparent)}
+.cbeqc{width:9px;height:9px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);transition:transform .25s;margin:0 4px 4px}
+.cbeqs.ab .cbeqc{transform:rotate(-135deg);margin-bottom:-2px}
+.cbeqm{display:flex;flex-direction:column;gap:8px;padding:6px 10px 12px;border-top:1px solid color-mix(in srgb,var(--line) 60%,transparent);animation:cbTxt .3s ease both}
+.cbeqm .cbcb,.cbeqm .cblink,.cbeqm .cbchip{display:none}
+#cbpanel.eqm .cbbot{display:none}
+#cbmsgs[hidden],#cbintro[hidden],#cbeq[hidden]{display:none!important}
 </style>
 </body></html>
