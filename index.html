@@ -495,7 +495,7 @@ function viewTeam(){if(S.teamW)return viewSched(S.teamW,true);
 function tOpts(sel){var o='';for(var t=360;t<=1260;t+=30)o+='<option value="'+t+'"'+(t===sel?' selected':'')+'>'+tl(t)+'</option>';return o}
 function viewSched(n,adm){var h='';if(adm)h+='<button class="btn sm ghost" data-act="tback" style="margin-bottom:10px">‹ Equipo</button>';
  h+='<h4 style="margin-top:0">'+(adm?esc(n):'Mi horario')+'</h4>';
- if(adm){var w=wc(n);h+='<div class="field"><label for="pp">Comisión normal %</label><input class="inp" id="pp" type="number" min="0" max="100" value="'+w.p+'"></div><div class="field"><span class="lbl">Acceso a la app · usuario '+esc(USR[n]||'')+'</span><button class="btn sm ghost" data-act="resetpin" data-v="'+esc(n)+'">Olvidó su PIN: darle un código nuevo</button></div>'+(esCentral()?'<label class="chk admchk"><input type="checkbox" class="admperm" data-u="'+esc(USR[n]||'')+'"'+(w.adm?' checked':'')+'> Permiso de administrador <small>(ve y maneja todo, menos dar permisos y tu chat)</small></label>':'')+'<div class="row2" style="margin:8px 0 14px"><button class="btn sm ghost" data-act="renusr" data-v="'+esc(USR[n]||'')+'" data-n="'+esc(n)+'">Cambiar nombre</button>'+(!w.adm||esCentral()?'<button class="btn sm ghost danger" data-act="delusr" data-v="'+esc(USR[n]||'')+'" data-n="'+esc(n)+'">Eliminar usuario</button>':'')+'</div>'}
+ if(adm){var w=wc(n);h+='<div class="field"><label for="pp">Comisión normal %</label><input class="inp" id="pp" type="number" min="0" max="100" value="'+w.p+'"></div><div class="field"><span class="lbl">Acceso a la app · usuario '+esc(USR[n]||'')+'</span><button class="btn sm ghost" data-act="resetpin" data-v="'+esc(n)+'">Olvidó su PIN: darle un código nuevo</button></div>'+'<div class="field"><label class="lbl" for="jefe_'+esc(USR[n]||'')+'">A cargo de <small>(esa persona ve y maneja su agenda, su horario y su informe)</small></label><select class="inp jefesel" id="jefe_'+esc(USR[n]||'')+'" data-u="'+esc(USR[n]||'')+'"><option value="">Nadie (solo el administrador)</option>'+W.filter(function(q){return q.n!==n}).map(function(q){return '<option'+(w.jefe===q.n?' selected':'')+'>'+esc(q.n)+'</option>'}).join('')+'</select></div>'+(esCentral()?'<label class="chk admchk"><input type="checkbox" class="admperm" data-u="'+esc(USR[n]||'')+'"'+(w.adm?' checked':'')+'> Permiso de administrador <small>(ve y maneja todo, menos dar permisos y tu chat)</small></label>':'')+'<div class="row2" style="margin:8px 0 14px"><button class="btn sm ghost" data-act="renusr" data-v="'+esc(USR[n]||'')+'" data-n="'+esc(n)+'">Cambiar nombre</button>'+(!w.adm||esCentral()?'<button class="btn sm ghost danger" data-act="delusr" data-v="'+esc(USR[n]||'')+'" data-n="'+esc(n)+'">Eliminar usuario</button>':'')+'</div>'}
  h+='<span class="lbl">Días y horas de trabajo</span>';
  DORD.forEach(function(d){var s=SCH[n][d];h+='<div class="sch'+(s.on?'':' off')+'"><label class="chk"><input type="checkbox" class="sc" data-w="'+esc(n)+'" data-d="'+d+'" data-f="on"'+(s.on?' checked':'')+'> '+DIAS[d]+'</label><select class="inp sc" data-w="'+esc(n)+'" data-d="'+d+'" data-f="from" aria-label="Desde">'+tOpts(s.from)+'</select><select class="inp sc" data-w="'+esc(n)+'" data-d="'+d+'" data-f="to" aria-label="Hasta">'+tOpts(s.to)+'</select></div>'});
  h+='<h4>Descansos del día</h4><div class="spbox'+(BRK[n].length?'':' off')+'"><p class="note" style="margin:0 0 8px">'+(BRK[n].length?'En estas horas no se agenda, salvo que lo confirmes.':'Sin descansos. Agrega uno, por ejemplo el almuerzo.')+'</p>';
@@ -517,7 +517,7 @@ function render(keep){if(!S.user){loginView();return}
  if(!$('#main'))shell();
  $('#sub').textContent=subText();$('#who').textContent=S.user;tabsHtml();
  var m=$('#main'),sc=m.scrollTop;
- m.innerHTML=S.tab==='nueva'?'<div class="npanel"><div class="nhead"><button data-act="nback" aria-label="Volver">‹</button><span>Volver a '+({hoy:'Citas',agenda:'Agenda'}[S.back]||'Citas')+'</span></div>'+viewNueva()+'</div>':({hoy:viewHoy,agenda:viewAgenda,informe:viewInforme,avisos:viewAvisos,equipo:viewTeam,horario:function(){return viewSched(S.user,false)},clientes:function(){return viewClientes()}})[S.tab]();
+ m.innerHTML=S.tab==='nueva'?'<div class="npanel"><div class="nhead"><button data-act="nback" aria-label="Volver">‹</button><span>Volver a '+({hoy:'Citas',agenda:'Agenda'}[S.back]||'Citas')+'</span></div>'+viewNueva()+'</div>':({hoy:viewHoy,agenda:viewAgenda,informe:viewInforme,avisos:viewAvisos,equipo:viewTeam,horario:function(){if(!GEST().length)return viewSched(S.user,false);var ops=[S.user].concat(GEST());if(ops.indexOf(S.horW)<0)S.horW=S.user;return '<div class="chips" style="margin-bottom:10px">'+ops.map(function(n){return '<button class="chip" data-act="horw" data-v="'+esc(n)+'" aria-pressed="'+(S.horW===n)+'">'+esc(n)+'</button>'}).join('')+'</div>'+viewSched(S.horW,false)},clientes:function(){return viewClientes()}})[S.tab]();
  if(S.tab==='nueva')updForm();
  if(S.tab==='hoy'||S.tab==='agenda'){updSearch();try{clrSync($('#sq'))}catch(x){}}
  if(typeof fabUpd==='function')fabUpd();if(typeof temaIcon==='function')temaIcon();
@@ -761,7 +761,7 @@ function aplicarCfg(cfg){
  CL.length=0;cfg.clientes.forEach(function(c){CL.push([c[0],c[1]])});CLKNOWN={};CL.forEach(function(c){CLKNOWN[c[0].toLowerCase()]=1});
  Object.keys(S.created).forEach(function(k){if(CLKNOWN[k])delete S.created[k]});
  var keep={};SERV.forEach(function(s){keep[s.n]=s});SERV.length=0;cfg.servicios.forEach(function(n){SERV.push(keep[n]||{n:n,pr:precioDe(n),d:durDe(n)})});SVKNOWN={};SERV.forEach(function(s){SVKNOWN[s.n]=1});
- W.length=0;USR={};ADMS=cfg.admins||[];cfg.trabajadores.forEach(function(t,i){W.push({n:t.nombre,p:Math.round(t.com*1000)/10,c:COLORS[i%COLORS.length],adm:!!t.adm});USR[t.nombre]=t.usuario});WKNOWN={};W.forEach(function(w){WKNOWN[w.n]=w.p});
+ W.length=0;USR={};ADMS=cfg.admins||[];cfg.trabajadores.forEach(function(t,i){W.push({n:t.nombre,p:Math.round(t.com*1000)/10,c:COLORS[i%COLORS.length],adm:!!t.adm,jefe:t.jefe||''});USR[t.nombre]=t.usuario});WKNOWN={};W.forEach(function(w){WKNOWN[w.n]=w.p});
  var hs=cfg.horarios||{};W.forEach(function(w){var n=w.n,h=hs[n];
   if(!SCH[n]){SCH[n]=[];for(var d=0;d<7;d++)SCH[n].push({on:d!==0,from:510,to:1110});SPEC[n]=[];BRK[n]=[];DUR[n]={}}
   if(h){if(h.sch&&h.sch.length===7)SCH[n]=h.sch;SPEC[n]=h.spec||[];BRK[n]=h.brk||[];DUR[n]=h.dur||{}}
@@ -786,7 +786,7 @@ function avisoBanner(av){var b=document.getElementById('avb');if(!av||av.ok||!is
 function sync(forzar){if(!TOK||!API)return Promise.resolve();
  return apiT({accion:'sync',hash:forzar?'':HASH,cfgHash:forzar?'':CFGH}).then(function(r){netBanner(false);if(!r.ok){toast(r.error);return}avisoBanner(r.aviso);
   if(!puedeMezclar()&&!forzar)return;
-  if(r.yo&&ME){var rolV=ME.rol;ME.central=!!r.yo.central;var gst0=JSON.stringify(ME.gest||[]);ME.gest=r.yo.gestiona||[];if(JSON.stringify(ME.gest)!==gst0){ls('opalo_me',JSON.stringify(ME));setTimeout(function(){render(true)},0)}if(r.yo.nombre)ME.nombre=r.yo.nombre;if(r.yo.rol&&r.yo.rol!==rolV){ME.rol=r.yo.rol;ls('opalo_me',JSON.stringify(ME));toast(r.yo.rol==='admin'?'Ahora tienes permisos de administrador':'Tus permisos cambiaron');setTimeout(function(){location.reload()},1200);return}ls('opalo_me',JSON.stringify(ME))}
+  if(r.yo&&ME){var rolV=ME.rol;ME.central=!!r.yo.central;var gst0=JSON.stringify(ME.gest||[]);ME.gest=r.yo.gestiona||[];if(ME.gest.length&&S.gestIni!==S.user){S.gestIni=S.user;S.worker=S.user;S.infW=S.user;S.horW=S.user;setTimeout(function(){render(true)},0)}if(JSON.stringify(ME.gest)!==gst0){ls('opalo_me',JSON.stringify(ME));setTimeout(function(){render(true)},0)}if(r.yo.nombre)ME.nombre=r.yo.nombre;if(r.yo.rol&&r.yo.rol!==rolV){ME.rol=r.yo.rol;ls('opalo_me',JSON.stringify(ME));toast(r.yo.rol==='admin'?'Ahora tienes permisos de administrador':'Tus permisos cambiaron');setTimeout(function(){location.reload()},1200);return}ls('opalo_me',JSON.stringify(ME))}
   var cambio=false;if(r.cfg){aplicarCfg(r.cfg);CFGH=r.cfgHash;cambio=true}
   var nv=[];if(r.citas){nv=aplicarCitas(r.citas);HASH=r.hash;cambio=true}
   if(r.cfg||r.citas)try{ls('opalo_cache_'+ME.usuario,JSON.stringify({citas:r.citas||null,cfg:r.cfg||null}))}catch(e){}
@@ -1868,7 +1868,7 @@ document.addEventListener('click',function(e){var t=e.target;if(!t.closest)retur
  if($('#vstp')&&!t.closest('#vstp')){vstCerrar();e.stopPropagation()}},true);
 var _closeOver17=closeOver;closeOver=function(){vstCerrar();return _closeOver17.apply(this,arguments)};
 
-var APPV='78';var _viewAvisos41=viewAvisos;viewAvisos=function(){return _viewAvisos41.apply(this,arguments)+'<p class="note" style="text-align:center;margin:18px 0 0;opacity:.6">Versión de la app: '+APPV+'</p>'};
+var APPV='79';var _viewAvisos41=viewAvisos;viewAvisos=function(){return _viewAvisos41.apply(this,arguments)+'<p class="note" style="text-align:center;margin:18px 0 0;opacity:.6">Versión de la app: '+APPV+'</p>'};
 /* ===== 13 dic: pestaña Clientes (base de datos, cumpleaños, top 10, descarga); crear cliente con solo el nombre ===== */
 ICON.clientes='<svg viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.3"/><path d="M3 19.5a6 6 0 0 1 12 0"/><circle cx="17" cy="9.5" r="2.5"/><path d="M15.5 14.2A5 5 0 0 1 21 19"/></svg>';
 var _tabList18=tabList;tabList=function(){var l=_tabList18();if(isAdmin()){var i=-1;l.forEach(function(t,k){if(t[0]==='equipo')i=k});l.splice(i+1,0,['clientes','Clientes'])}return l};
@@ -2451,7 +2451,7 @@ function cbClientes(){var l=clBase().slice();Object.keys(S.created).forEach(func
 function cbFindCl(n){var k=clBuscar(n);if(k)return {k:k};var tk=nrm(n).split(/\s+/).filter(Boolean);if(!tk.length)return {none:1};
  var c=cbClientes().filter(function(b){var y=nrm(b[0]);return tk.every(function(t){return y.indexOf(t)>=0})});if(c.length===1)return {k:c[0]};if(c.length>1)return {many:c.slice(0,5)};return {none:1}}
 function cbValida(c,hist){c=c||{};var v={blk:[],warn:[],st:/medio/i.test(c.estado||'')?'Medio agendado':'Agendado',notas:String(c.notas||'').trim()};
- v.w=(isAdmin()||hist)?(cbFindW(c.trabajador)||(hist?c.trabajador:null)):S.user;if(!v.w)v.blk.push(c.trabajador?'No encuentro a «'+c.trabajador+'» en el equipo.':'Falta quién atiende.');
+ v.w=(isAdmin()||hist)?(cbFindW(c.trabajador)||(hist?c.trabajador:null)):((c.trabajador&&cbFindW(c.trabajador)&&puedeW(cbFindW(c.trabajador)))?cbFindW(c.trabajador):S.user);if(!v.w)v.blk.push(c.trabajador?'No encuentro a «'+c.trabajador+'» en el equipo.':'Falta quién atiende.');
  v.d=/^\d{4}-\d{2}-\d{2}$/.test(c.fecha||'')?c.fecha:null;if(!v.d)v.blk.push('Falta el día.');
  v.t=cbMin(c.hora);if(v.t==null)v.blk.push('Falta la hora.');
  v.svo=c.servicio?cbFindSv(c.servicio,v.w):null;v.sv=v.svo?v.svo.n:NOSV;
@@ -2495,7 +2495,7 @@ function cbCambios(a,cam){cam=cam||{};var r={ch:[],blk:[],warn:[],nuevo:{}},pon=
  var pg=[['pre','Pre pago','pre'],['cash','Efectivo','efectivo'],['tra','Transferencia','transferencia']],hayPago=false;
  pg.forEach(function(q){var v=cbNum(cam[q[2]]);if(v!=null&&v!==(a[q[0]]||0)){hayPago=true;pon(q[0],q[1],a[q[0]]||0,v,money(a[q[0]]||0),money(v))}});
  if(hayPago&&!pagosOk())r.blk.push('Solo el administrador puede registrar pagos.');
- var w2=a.w;if(cam.trabajador&&isAdmin()){var fw=cbFindW(cam.trabajador);if(fw){w2=fw;pon('w','Atiende',a.w,fw)}else r.blk.push('No encuentro a «'+cam.trabajador+'» en el equipo.')}
+ var w2=a.w;if(cam.trabajador&&(isAdmin()||GEST().length)){var fw=cbFindW(cam.trabajador);if(fw&&!puedeW(fw)){r.blk.push('No puedes pasar citas a '+fw+'.')}else if(fw){w2=fw;pon('w','Atiende',a.w,fw)}else r.blk.push('No encuentro a «'+cam.trabajador+'» en el equipo.')}
  var d2=a.d;if(cam.fecha&&/^\d{4}-\d{2}-\d{2}$/.test(cam.fecha)){d2=cam.fecha;pon('d','Fecha',a.d,d2,dlong(a.d),dlong(d2))}
  var t2=a.t;if(cam.hora){var mi=cbMin(cam.hora);if(mi!=null){t2=mi;pon('t','Hora',a.t,mi,tl(a.t),tl(mi))}}
  var sv2=a.sv;if(cam.servicio){var so=cbFindSv(cam.servicio,w2);if(so){sv2=so.n;pon('sv','Servicio',a.sv||'',so.n)}else r.blk.push('No encuentro el servicio «'+cam.servicio+'».')}
@@ -2863,6 +2863,62 @@ var _vi78=viewInforme;viewInforme=function(){if(!GEST().length)return _vi78.appl
  if(S.infW!==u0){var nn=esc(S.infW);h=h.replace(/Tu comisión/g,'Comisión de '+nn).replace(/Te llevas/g,'Se lleva '+nn).replace(/Tu global del día/g,'Global de '+nn).replace(/Tu global acumulado/g,'Global acumulado de '+nn).replace(/Te corresponde/g,'Le corresponde a '+nn).replace(/>Tuyo</gi,'>De '+nn+'<').replace(/Aquí solo ves tus propios pagos\./g,'Pagos de las citas de '+nn+'.')}
  return ch+h};
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-act="infw"]');if(!b)return;e.stopPropagation();S.infW=b.getAttribute('data-v');render(true)},true);
+
+/* ===== v79: a cargo de, pasar citas desde el chat, notas de voz ===== */
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-act="horw"]');if(!b)return;e.stopPropagation();S.horW=b.getAttribute('data-v');render(true)},true);
+document.addEventListener('change',function(e){var c=e.target.closest&&e.target.closest('select.jefesel');if(!c)return;var uu=c.getAttribute('data-u'),v=c.value;c.disabled=true;
+ apiT({accion:'gestionUsuario',op:'jefe',usuario:uu,jefe:v}).then(function(r){c.disabled=false;if(!r.ok){toast(r.error);sync(true);return}toast(v?'Ahora queda a cargo de '+v+' ✓':'Ya no está a cargo de nadie');sync(true)}).catch(function(){c.disabled=false;toast('Sin conexión')})});
+/* pasar una cita a otra persona = la misma cita con otra trabajadora (sin duplicar) */
+function cbPasarW(a,w){var c={};for(var x in a)if(x!=='sid'&&x!=='v'&&x!=='_q')c[x]=a[x];c.id=NEXT++;c.w=w;c.av=1;c.r24=false;c.r1=false;APPS=APPS.filter(function(z){return z!==a});APPS.push(c);return c}
+var _cbEditar79=cbEditar;cbEditar=function(id){var m=S.cb.msgs.filter(function(x){return x.id===id})[0];if(!m)return _cbEditar79(id);var c=m.regs[0]||{},a=cbBuscarCita(c.id);
+ if(!a||!c.cambios||!c.cambios.trabajador)return _cbEditar79(id);if(!lpPuede(a)){toast('No se puede cambiar esa cita');return}
+ var r=cbCambios(a,c.cambios);if(r.blk.length){toast(r.blk[0]);return}var nw=r.nuevo.w;delete r.nuevo.w;Object.keys(r.nuevo).forEach(function(k){a[k]=r.nuevo[k]});var b=nw?cbPasarW(a,nw):a;
+ S.date=b.d;S.glowId=b.id;S.glowPend=true;render(true);vigilarCambio();if(TOK)setTimeout(encolar,0);toast(nw?'Cita pasada a '+nw+' ✓':'Cita actualizada ✓');
+ if(nw&&!isPast(b.d,b.t))setTimeout(function(){notifyApp(b,'Nueva cita',S.user)},900);
+ cbMarcar(id,'agendado','✓ '+(nw?'Cita de '+((b.cl||'sin cliente').trim())+' pasada a '+nw+', '+dlong(b.d)+' '+tl(b.t)+'.':'Cambios guardados.'))};
+/* si la IA propone agendar una cita que ya existe (mismo cliente, día y hora) con otra persona, se pasa la existente en vez de duplicarla */
+var _cbAgendar79=cbAgendar;cbAgendar=function(id){var m=S.cb.msgs.filter(function(x){return x.id===id})[0];if(!m)return _cbAgendar79(id);var v=cbValida(m.regs[0]);
+ if(!v.blk.length&&v.cl){var ex=APPS.filter(function(a){return a.d===v.d&&a.t===v.t&&a.w!==v.w&&!frees(a)&&a.st!=='No disponible'&&nrm(a.cl||'')===nrm(v.cl)&&puedeW(a.w)})[0];
+  if(ex){var w0=ex.w,b=cbPasarW(ex,v.w);if(v.svo&&b.sv!==v.sv){b.sv=v.sv;b.pr=v.svo.pr;b.dur=v.dur}S.date=b.d;S.glowId=b.id;S.glowPend=true;render(true);vigilarCambio();if(TOK)setTimeout(encolar,0);toast('Cita pasada a '+v.w+' ✓');
+   if(!isPast(b.d,b.t))setTimeout(function(){notifyApp(b,'Nueva cita',S.user)},900);
+   cbMarcar(id,'agendado','✓ Cita de '+(b.cl||'').trim()+' pasada de '+w0+' a '+v.w+', '+dlong(b.d)+' '+tl(b.t)+' (no se duplicó).');return}}
+ return _cbAgendar79(id)};
+/* ---------- notas de voz tipo WhatsApp: mantener presionado = grabar, soltar = enviar, deslizar a la izquierda = cancelar, toque corto = grabar sin sostener ---------- */
+var VZ={};
+function vzOk(){return !!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&window.MediaRecorder)}
+if(vzOk())document.documentElement.classList.add('cbmicok');
+function vzMime(){var c=['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/aac','audio/ogg;codecs=opus'];try{for(var i=0;i<c.length;i++)if(MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(c[i]))return c[i]}catch(e){}return ''}
+function vzBar(){var b=$('#cbrec');if(!b){var p=$('#cbin2');if(!p)return null;b=document.createElement('div');b.id='cbrec';b.innerHTML='<button type="button" class="vzdel" data-vz="del" aria-label="Borrar nota de voz"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button><i class="vzdot"></i><b class="vztm">0:00</b><span class="vzhint">‹ desliza para cancelar</span><span class="vzsub">Transcribiendo…</span>';p.appendChild(b)}return b}
+function vzUI(st){var b=vzBar(),m=$('#cbmic');if(!b)return;b.className=st?'on '+st:'';if(m){if(!m._ico)m._ico=m.innerHTML;var lk=st==='lock';if(lk!==m.classList.contains('lock'))m.innerHTML=lk?CB_SEND:m._ico;m.setAttribute('aria-label',lk?'Enviar nota de voz':'Mantén presionado para grabar una nota de voz');m.classList.toggle('on',st==='rec');m.classList.toggle('lock',lk)}if(!st)b.style.transform=''}
+function vzTick(){var b=$('#cbrec');if(!b||!VZ.t0)return;var s2=Math.floor((Date.now()-VZ.t0)/1000);b.querySelector('.vztm').textContent=Math.floor(s2/60)+':'+('0'+s2%60).slice(-2)}
+function vzSoltar(){try{if(VZ.st)VZ.st.getTracks().forEach(function(t){t.stop()})}catch(e){}VZ.st=null}
+function vzStart(){if(VZ.on)return;VZ.on=true;VZ.send=null;VZ.ch=[];VZ.t0=Date.now();vzUI('rec');vzTick();clearInterval(VZ.tm);VZ.tm=setInterval(vzTick,250);
+ navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}}).then(function(st){
+  if(!VZ.on||VZ.send===false){try{st.getTracks().forEach(function(t){t.stop()})}catch(e){}VZ.on=false;vzUI('');return}
+  VZ.st=st;VZ.lv=0;VZ.an=null;try{var AC=window.AudioContext||window.webkitAudioContext;if(AC){var ac=VZ.ac=VZ.ac||new AC();if(ac.state==='suspended')ac.resume();var src=ac.createMediaStreamSource(st),an=ac.createAnalyser();an.fftSize=1024;src.connect(an);VZ.an=an;VZ.src=src;var buf=new Float32Array(an.fftSize);clearInterval(VZ.lt);VZ.lt=setInterval(function(){try{an.getFloatTimeDomainData(buf);var q=0;for(var i=0;i<buf.length;i++)q+=buf[i]*buf[i];if(Math.sqrt(q/buf.length)>0.012)VZ.lv++}catch(e){}},100)}}catch(e){VZ.an=null}var mm=vzMime(),r;try{r=mm?new MediaRecorder(st,{mimeType:mm}):new MediaRecorder(st)}catch(e){r=new MediaRecorder(st)}VZ.rec=r;VZ.mime=(r.mimeType||mm||'audio/webm');VZ.t0=Date.now();
+  r.ondataavailable=function(ev){if(ev.data&&ev.data.size)VZ.ch.push(ev.data)};r.onstop=vzListo;r.onerror=function(){VZ.send=false;vzListo()};r.start(300);
+  clearTimeout(VZ.max);VZ.max=setTimeout(function(){vzFin(true)},180000);
+  if(VZ.send===true)setTimeout(function(){vzFin(true)},50)
+ }).catch(function(e){VZ.on=false;clearInterval(VZ.tm);vzUI('');toast(e&&(e.name==='NotAllowedError'||e.name==='SecurityError')?'Permite el micrófono para grabar notas de voz (Ajustes del celular)':'No pude usar el micrófono')})}
+function vzFin(send){VZ.send=!!send;clearInterval(VZ.tm);clearTimeout(VZ.max);if(VZ.rec&&VZ.rec.state!=='inactive'){try{VZ.rec.requestData()}catch(e){}try{VZ.rec.stop()}catch(e){vzListo()}}else if(!VZ.rec){if(!send){VZ.on=false;vzUI('')}}}
+function vzListo(){var dur=Date.now()-(VZ.t0||Date.now()),send=VZ.send,ch=VZ.ch||[],mime=VZ.mime||'audio/webm';VZ.rec=null;VZ.on=false;vzSoltar();
+ if(!send){vzUI('');return}clearInterval(VZ.lt);try{if(VZ.src)VZ.src.disconnect()}catch(e){}var oyo=!VZ.an||VZ.lv>=3;var blob=new Blob(ch,{type:mime});if(!oyo){vzUI('');toast('No se escuchó tu voz. Habla más cerca del celular e intenta de nuevo');return}
+ if(dur<800||blob.size<1200){vzUI('');toast('Mantén presionado el micrófono para grabar');return}
+ vzUI('sub');var fr=new FileReader();fr.onload=function(){var b64=String(fr.result||'').split(',')[1]||'';
+  apiT({accion:'chatExtra',op:'voz',audio:b64,mime:mime}).then(function(r){vzUI('');if(!r||!r.ok){toast((r&&r.error)||'No pude entender la nota de voz');return}
+   if(!r.texto){toast('No se entendió la nota de voz, intenta de nuevo');return}var padre=S.cb.padre;S.cb.padre=null;var rp=$('#cbrep');if(rp)rp.hidden=true;cbEnviar(r.texto,padre)})
+  .catch(function(){vzUI('');toast('Sin conexión: no se pudo enviar la nota de voz')})};fr.onerror=function(){vzUI('');toast('No se pudo leer el audio')};fr.readAsDataURL(blob)}
+cbMic=function(){};
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('#cbmic,[data-vz="del"]');if(!b)return;e.stopPropagation();e.preventDefault()},true);
+document.addEventListener('pointerdown',function(e){var d=e.target.closest&&e.target.closest('[data-vz="del"]');if(d){e.preventDefault();vzFin(false);return}
+ var m=e.target.closest&&e.target.closest('#cbmic');if(!m||!vzOk())return;e.preventDefault();
+ if(m.classList.contains('lock')){vzFin(true);return}if(VZ.on)return;
+ VZ.down=Date.now();VZ.x0=e.clientX;VZ.hold=true;try{m.setPointerCapture(e.pointerId)}catch(x){}vzStart()},true);
+document.addEventListener('pointermove',function(e){if(!VZ.hold)return;var dx=e.clientX-VZ.x0,b=$('#cbrec');if(b&&dx<0)b.style.transform='translateX('+Math.max(dx,-120)+'px)';if(dx<-90){VZ.hold=false;vzFin(false)}},true);
+function vzUp(){if(!VZ.hold)return;VZ.hold=false;var b=$('#cbrec');if(b)b.style.transform='';
+ if(Date.now()-VZ.down<450){if(VZ.on){vzUI('lock');VZ.send=null}return}
+ if(VZ.rec)vzFin(true);else VZ.send=true}
+document.addEventListener('pointerup',vzUp,true);document.addEventListener('pointercancel',function(){if(VZ.hold){VZ.hold=false;if(VZ.on)vzUI('lock')}},true);
 
 /* inicio */
 tick();festivos(TODAY.getFullYear());festivos(TODAY.getFullYear()+1);
@@ -3889,5 +3945,11 @@ html.cbsobre #over .sheet-bg{position:fixed;z-index:26}
 .btn.danger{color:#e46a74;border-color:color-mix(in srgb,#e46a74 45%,transparent)}
 .pinbtn{display:inline-grid;place-items:center;width:32px;height:32px;padding:0!important}.pinbtn svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 body:has(#over .sheet-bg) #cbfab{opacity:0;pointer-events:none}
+.cbin{position:relative}#cbrec{display:none;position:absolute;left:0;right:58px;top:50%;height:46px;margin-top:-23px;border-radius:24px;align-items:center;gap:10px;padding:0 14px 0 6px;background:var(--surface,#1d1216);border:1px solid color-mix(in srgb,var(--ink) 12%,transparent);z-index:3;transition:transform .12s}
+#cbrec.on{display:flex}#cbrec .vzdel{display:none;width:36px;height:36px;border:0;border-radius:50%;background:transparent;color:#e0606c;place-items:center;cursor:pointer}#cbrec .vzdel svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#cbrec.lock .vzdel{display:grid}#cbrec .vzdot{width:10px;height:10px;border-radius:50%;background:#e0606c;animation:vzP 1s ease-in-out infinite;flex:none;margin-left:8px}#cbrec.lock .vzdot{margin-left:0}
+@keyframes vzP{50%{opacity:.25}}#cbrec .vztm{font-variant-numeric:tabular-nums;font-size:15px;min-width:38px}#cbrec .vzhint{color:var(--muted);font-size:13px;margin-left:auto;white-space:nowrap}#cbrec.lock .vzhint{display:none}
+#cbrec .vzsub{display:none;color:var(--muted);font-size:14px}#cbrec.sub .vzsub{display:inline}#cbrec.sub .vztm,#cbrec.sub .vzhint,#cbrec.sub .vzdot{display:none}#cbrec.sub{padding-left:16px}
+#cbmic{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}#cbmic.lock{background:#e0606c;color:#fff;animation:none}
 </style>
 </body></html>
