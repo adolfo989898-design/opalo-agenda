@@ -1850,7 +1850,7 @@ document.addEventListener('click',function(e){var t=e.target;if(!t.closest)retur
  if($('#vstp')&&!t.closest('#vstp')){vstCerrar();e.stopPropagation()}},true);
 var _closeOver17=closeOver;closeOver=function(){vstCerrar();return _closeOver17.apply(this,arguments)};
 
-var APPV='70';var _viewAvisos41=viewAvisos;viewAvisos=function(){return _viewAvisos41.apply(this,arguments)+'<p class="note" style="text-align:center;margin:18px 0 0;opacity:.6">Versión de la app: '+APPV+'</p>'};
+var APPV='71';var _viewAvisos41=viewAvisos;viewAvisos=function(){return _viewAvisos41.apply(this,arguments)+'<p class="note" style="text-align:center;margin:18px 0 0;opacity:.6">Versión de la app: '+APPV+'</p>'};
 /* ===== 13 dic: pestaña Clientes (base de datos, cumpleaños, top 10, descarga); crear cliente con solo el nombre ===== */
 ICON.clientes='<svg viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.3"/><path d="M3 19.5a6 6 0 0 1 12 0"/><circle cx="17" cy="9.5" r="2.5"/><path d="M15.5 14.2A5 5 0 0 1 21 19"/></svg>';
 var _tabList18=tabList;tabList=function(){var l=_tabList18();if(isAdmin()){var i=-1;l.forEach(function(t,k){if(t[0]==='equipo')i=k});l.splice(i+1,0,['clientes','Clientes'])}return l};
@@ -2307,10 +2307,12 @@ var CB_ICO_WA='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 
 function cbNomCorto(n){n=String(n||'').trim().split(/\s+/)[0]||'';return n.charAt(0).toUpperCase()+n.slice(1).toLowerCase()}
 function cbPhone(n,a){var p=(a&&a.ph)||phoneOf(n)||'';var c=cbClientes().filter(function(b){return nrm(b[0])===nrm(n)})[0];if(!p&&c)p=c[1];return String(p||'').replace(/\D/g,'').slice(-10)}
 /* categorías para retoques y regresos */
-var CB_CAT=[{k:'micro',re:/micro|blading|pigment|retoque micro/,min:30,max:60,tipo:'retoque',n:'micropigmentación'},
- {k:'pest',re:/pesta|lifting|lash|laminad/,min:42,max:75,tipo:'regreso',n:'pestañas'},
- {k:'cejas',re:/henna|ceja|perfilad|diseño|diseno|depilacion de cejas/,min:15,max:35,tipo:'regreso',n:'cejas'},
- {k:'unas',re:/uña|una|gel|acril|semi|manicur|pedicur|polygel|press/,min:18,max:35,tipo:'regreso',n:'uñas'},
+var CB_CAT=[{k:'micro',re:/micro|blading|pigment/,min:180,max:240,tipo:'retoque',n:'micropigmentación'},
+ {k:'depcejas',re:/depilacion de ceja|depilacion ceja|ceja.*depila|perfilad|diseño de ceja|diseno de ceja/,min:20,max:32,tipo:'regreso',n:'depilación de cejas'},
+ {k:'henna',re:/henna/,min:30,max:45,tipo:'regreso',n:'henna'},
+ {k:'laminado',re:/laminad|lifting/,min:30,max:45,tipo:'regreso',n:'laminado'},
+ {k:'pest',re:/pesta|lash|extension/,min:15,max:25,tipo:'regreso',n:'pestañas'},
+ {k:'unas',re:/uña|\bunas?\b|gel|acril|semi|manicur|pedicur|polygel|press/,min:20,max:32,tipo:'regreso',n:'uñas'},
  {k:'depi',re:/depila|cera|bozo|axila/,min:21,max:45,tipo:'regreso',n:'depilación'}];
 function cbCat(sv){var x=nrm(sv||'');if(!x||/asesor|curso|clase/.test(x))return null;for(var i=0;i<CB_CAT.length;i++)if(CB_CAT[i].re.test(x))return CB_CAT[i];return null}
 function cbHecha(a){return a.cl&&a.d<=TODAY_ISO&&a.st!=='No disponible'&&!frees(a)&&a.st!=='Medio agendado'}
