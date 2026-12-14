@@ -1850,7 +1850,7 @@ document.addEventListener('click',function(e){var t=e.target;if(!t.closest)retur
  if($('#vstp')&&!t.closest('#vstp')){vstCerrar();e.stopPropagation()}},true);
 var _closeOver17=closeOver;closeOver=function(){vstCerrar();return _closeOver17.apply(this,arguments)};
 
-var APPV='69';var _viewAvisos41=viewAvisos;viewAvisos=function(){return _viewAvisos41.apply(this,arguments)+'<p class="note" style="text-align:center;margin:18px 0 0;opacity:.6">Versión de la app: '+APPV+'</p>'};
+var APPV='70';var _viewAvisos41=viewAvisos;viewAvisos=function(){return _viewAvisos41.apply(this,arguments)+'<p class="note" style="text-align:center;margin:18px 0 0;opacity:.6">Versión de la app: '+APPV+'</p>'};
 /* ===== 13 dic: pestaña Clientes (base de datos, cumpleaños, top 10, descarga); crear cliente con solo el nombre ===== */
 ICON.clientes='<svg viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.3"/><path d="M3 19.5a6 6 0 0 1 12 0"/><circle cx="17" cy="9.5" r="2.5"/><path d="M15.5 14.2A5 5 0 0 1 21 19"/></svg>';
 var _tabList18=tabList;tabList=function(){var l=_tabList18();if(isAdmin()){var i=-1;l.forEach(function(t,k){if(t[0]==='equipo')i=k});l.splice(i+1,0,['clientes','Clientes'])}return l};
@@ -2255,6 +2255,8 @@ function cbLocal(t,pv){var x=nrm(t).replace(/[\u00bf?\u00a1!.,]/g,' ').replace(/
  else if(S.cb.ultLocal&&isAdmin()&&x.split(' ').length<=4&&!/\b(hoy|manana|lunes|martes|miercoles|jueves|viernes|sabado|domingo|semana)\b/.test(x)){var wn=null;W.forEach(function(q){var n=nrm(q.n),f=n.split(' ')[0];if(x.indexOf(n)>=0||(f.length>2&&new RegExp('\\b'+f+'\\b').test(x)))wn=q.n});
   var dd0=/\b(pasado manana|manana|hoy|el (lunes|martes|miercoles|jueves|viernes|sabado|domingo))\b/.exec(S.cb.ultLocal);if(wn&&S.cb.ultTipo==='gan'){var rg2=cbRango(S.cb.ultLocal);if(rg2){var xx='cuanto hizo '+nrm(wn)+' '+rg2.k;S.cb.ultLocal=xx;return cbGanancias(xx,rg2)}}
   if(wn&&/^(y )?(las |la )?(de )?/.test(x))x='que citas tiene '+nrm(wn)+' '+(dd0?dd0[0]:'hoy')}
+ if(!pv&&/\bmetas?\b/.test(x)&&!/agend/.test(x)){var mt=cbMetaLocal(x);if(mt)return mt}
+ if(!pv&&isAdmin()&&/\bcuadr|cierre de caja|cuadre de caja|la caja\b/.test(x)&&!/\d/.test(x))return cbCuadre(x);
  if(/aconsej|consej|mejor|como |por que|recomien|idea|ayud|estrateg|aument|subir|atraer/.test(x))return null;
  var seg=/^(y )?(para )?(el |la |este |esta )?(hoy|manana|pasado manana|ayer|antier|anteayer|semana|semana pasada|mes|mes pasado|lunes|martes|miercoles|jueves|viernes|sabado|domingo)$/.exec(x);if(seg&&S.cb.ultLocal){var sw=(seg[3]||'')+seg[4];x=/\b(hoy|pasado manana|manana|ayer|antier|anteayer|lunes|martes|miercoles|jueves|viernes|sabado|domingo|(esta |la )?semana( pasada)?|(este |el )?mes( pasado)?)\b/.test(S.cb.ultLocal)?S.cb.ultLocal.replace(/\b(el )?(hoy|pasado manana|manana|ayer|antier|anteayer|lunes|martes|miercoles|jueves|viernes|sabado|domingo|(esta |la )?semana( pasada)?|(este |el )?mes( pasado)?)\b/,sw):S.cb.ultLocal+' '+sw}if(ot&&/cita|agenda|cliente|horario|gan|llev|vend|tiene|hizo|atend/.test(x))return 'Solo puedes ver tus propias citas y datos. La informaci\u00f3n de '+ot.n+' solo la puede ver el administrador.';
  var esGan=/\b(cuanto|que tanto|cuanta plata|cuanto dinero)\b.{0,25}\b(me hice|nos hicimos|hice|hizo|hicimos|hicieron|se hizo|gane|gano|ganamos|ganaron|ganado|llevo|lleva|llevamos|facture|facturo|facturamos|facturado|vendi|vendio|vendimos|me toca|le toca|recogi|recogimos|entro|entraron)\b|\b(mis?|tus?) (ganancias?|comision(es)?)\b|^(y )?(la |las )?ganancias?\b/.test(x);
@@ -2370,7 +2372,8 @@ function cbAvisoHuecos(){var ws=isAdmin()?W.map(function(q){return q.n}):[S.user
 function cbAvisoSinPago(){var d=iso(addDays(TODAY,-1)),cs=APPS.filter(function(a){return a.d>=iso(addDays(TODAY,-3))&&a.d<=d&&(isAdmin()||a.w===S.user)&&a.st==='Atendido'&&!pagoDe(a)});
  if(!cs.length)return '';return 'Hay '+cs.length+' cita'+(cs.length>1?'s':'')+' atendida'+(cs.length>1?'s':'')+' de los últimos días sin pago anotado:\n'+cs.map(function(a){return '• '+tl(a.t)+' · '+dlong(a.d)+' · '+(a.sv||'')+' · '+(a.cl||'').trim()+(isAdmin()?' · '+a.w:'')+(a.sid?' #'+a.sid:'')}).join('\n')+'\nPuedes decirme por ejemplo «la de '+cbNomCorto(cs[0].cl)+' pagó 35 mil en efectivo».'}
 function cbAvisoCierre(){if(!pagosOk()&&isAdmin())return '';var r=cbGanancias('cuanto hoy',{a:TODAY_ISO,b:TODAY_ISO,l:'hoy',k:'hoy'});if(/^(Hoy no|No hay)/.test(r))return '';return 'Cierre del día ★\n'+r+(isAdmin()&&S.cb.meta?'\n'+cbMetaTxt():'')}
-function cbAvisos(){if(!S.cb.loaded||!S.user||!APPS.length)return;var h=new Date().getHours(),hoy=TODAY_ISO,L=[];
+function cbAvisos(){if(/[?&]chat=1/.test(location.search)&&!S.cb.autoAb){S.cb.autoAb=1;if(!S.cb.open)setTimeout(cbAbrir,300)}
+ if(!S.cb.loaded||!S.user||!APPS.length)return;var h=new Date().getHours(),hoy=TODAY_ISO,L=[];
  if(h>=6&&h<13){L.push(['huecos',cbAvisoHuecos]);L.push(['sinpago',cbAvisoSinPago])}
  if(h>=15)L.push(['conf',cbAvisoSinConf]);if(h>=20)L.push(['cierre',cbAvisoCierre]);
  L.forEach(function(q){var tag='⟦aviso:'+q[0]+':'+hoy+'⟧',k='opalo_av_'+S.user+'_'+q[0]+'_'+hoy;try{if(localStorage.getItem(k))return}catch(e){}
@@ -2378,7 +2381,37 @@ function cbAvisos(){if(!S.cb.loaded||!S.user||!APPS.length)return;var h=new Date
   var cid=cbCid();S.cb.msgs.push({id:'M'+cid,fecha:cbAhora(),u:cbYo(),texto:tag,estado:'procesado',resp:t,regs:[],padre:''});cbPintar();if(!S.cb.open){cbPeek('<b>Asistente</b> '+esc(t.split('\n')[0].slice(0,70)));cbSonido('notif')}
   apiT({accion:'chatLocal',texto:tag,resp:t.slice(0,5800),cid:cid}).catch(function(){})})}
 
-function cbMetaTxt(){return ''}
+
+/* ===== fase B: metas, cuadre, historial del servidor ===== */
+var CB_MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+function cbMesKey(off){var d=new Date(TODAY.getFullYear(),TODAY.getMonth()+(off||0),1);return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)}
+function cbPlata(x){var t=String(x).replace(/\$/g,'');for(var i=0;i<3;i++)t=t.replace(/(\d)[.](\d{3})(?!\d)/g,'$1$2');
+ var m=/(\d+(?:[.,]\d+)?)\s*(millones|millon|palos|palo|mil|k|m)?\b(?:\s*(?:y\s*)?(\d+)\s*mil)?(\s*y medio)?/.exec(t);if(!m)return null;
+ var n=parseFloat(m[1].replace(',','.')),u=m[2]||'';if(/^(millon|millones|palo|palos|m)$/.test(u))n*=1e6;else if(/^(mil|k)$/.test(u))n*=1e3;if(m[3])n+=(+m[3])*1e3;if(m[4]&&/millon|palo/.test(u))n+=5e5;else if(m[4]&&/mil/.test(u))n+=500;
+ return n>=1000?Math.round(n):null}
+function cbMetas(){if(S.cb.meta)return Promise.resolve(S.cb.meta);return apiT({accion:'chatExtra',op:'meta'}).then(function(r){if(!r.ok)throw new Error(r.error);S.cb.meta=r.metas||{};return S.cb.meta})}
+function cbMetaTxt(){var M2=S.cb.meta||{},k=cbMesKey(0),m=M2[k],mesN=CB_MESES[TODAY.getMonth()];if(!m||(!m.total&&!Object.keys(m.w||{}).length))return isAdmin()?'Aún no hay meta para '+mesN+'. Dime por ejemplo «la meta del mes es 8 millones» o «la meta de Kelly es 2 millones».':'Aún no tienes meta para '+mesN+'.';
+ var a=iso(new Date(TODAY.getFullYear(),TODAY.getMonth(),1)),fin=new Date(TODAY.getFullYear(),TODAY.getMonth()+1,0),quedan=Math.round((fin-TODAY)/864e5)+1,lin=[];
+ var linea=function(nom,meta,lleva){var pc=meta?Math.round(lleva*100/meta):0,falta=Math.max(0,meta-lleva);return '• '+nom+': '+money(lleva)+' de '+money(meta)+' ('+pc+'%)'+(falta?' · faltan '+money(falta)+', unos '+money(Math.ceil(falta/quedan/1000)*1000)+' por día':' · ¡meta cumplida! ★')};
+ if(isAdmin()&&m.total){var R=report(a,null,TODAY_ISO);lin.push(linea('Total del negocio',m.total,R.G))}
+ Object.keys(m.w||{}).forEach(function(w){if(!isAdmin()&&w!==S.user)return;var R1=report(a,w,TODAY_ISO),g=R1.rows[0]?R1.rows[0].g:0;lin.push(linea(isAdmin()?w:'Tú',m.w[w],g))});
+ return 'Meta de '+mesN+' (quedan '+quedan+' día'+(quedan>1?'s':'')+'):\n'+lin.join('\n')}
+function cbMetaLocal(x){var esPoner=/\bmeta\b.*\b(es|sera|de|pon|ponle|pongamos|queda|a)\b.*\d|\b(pon|ponle|ponme|cambia|sube|baja).*\bmeta\b.*\d/.test(x),n=esPoner?cbPlata(x):null;
+ if(esPoner&&n){if(!isAdmin())return 'Solo el administrador puede poner metas.';var w=null;W.forEach(function(q){var nn=nrm(q.n),f=nn.split(' ')[0];if(x.indexOf(nn)>=0||(f.length>2&&new RegExp('\\b'+f+'\\b').test(x)))w=q.n});
+  var sig=/proximo mes|mes que viene|siguiente mes/.test(x),mk=cbMesKey(sig?1:0),set={mes:mk};if(w){set.w={};set.w[w]=n}else set.total=n;
+  return apiT({accion:'chatExtra',op:'meta',set:set}).then(function(r){if(!r.ok)throw new Error(r.error);S.cb.meta=r.metas||{};return 'Listo ✓ Meta de '+CB_MESES[(TODAY.getMonth()+(sig?1:0))%12]+(w?' para '+w:' del negocio')+': '+money(n)+'.'+(sig?'':'\n'+cbMetaTxt())})}
+ if(/\bmeta|metas\b/.test(x))return cbMetas().then(function(){return cbMetaTxt()});return null}
+function cbCuadre(x){var rg=cbRango(x)||{a:TODAY_ISO,b:TODAY_ISO,l:'hoy'},ag={ef:0,tr:0,pre:0,n:0};
+ APPS.forEach(function(a){if(a.d<rg.a||a.d>rg.b||a.st==='Cancelado')return;if(pagoDe(a)){ag.ef+=a.cash||0;ag.tr+=a.tra||0;ag.pre+=a.pre||0;ag.n++}});
+ return apiT({accion:'chatExtra',op:'cuadre',a:rg.a,b:rg.b}).then(function(r){if(!r.ok)throw new Error(r.error);var c=r.conta||{},tA=ag.ef+ag.tr+ag.pre,tC=(c.efectivo||0)+(c.transferencia||0)+(c.otros||0);
+  var dE=(c.efectivo||0)-ag.ef,dT=((c.transferencia||0)+(c.otros||0))-(ag.tr+ag.pre),L=['Cuadre de caja · '+rg.l+':','• Agenda: efectivo '+money(ag.ef)+' · transferencias '+money(ag.tr)+' · prepagos '+money(ag.pre)+' = '+money(tA)+' ('+ag.n+' cita'+(ag.n===1?'':'s')+')','• Contabilidad (ingresos): efectivo '+money(c.efectivo||0)+' · transferencias '+money(c.transferencia||0)+(c.otros?' · otros '+money(c.otros):'')+' = '+money(tC)];
+  var ok=Math.abs(dE)<1000&&Math.abs(dT)<1000;
+  if(ok)L.push('✓ Cuadra: la agenda y la contabilidad dicen lo mismo.');else{if(Math.abs(dE)>=1000)L.push('• Efectivo: '+(dE>0?'la contabilidad tiene '+money(dE)+' más':'faltan '+money(-dE)+' por anotar en la contabilidad'));if(Math.abs(dT)>=1000)L.push('• Transferencias y prepagos: '+(dT>0?'la contabilidad tiene '+money(dT)+' más':'faltan '+money(-dT)+' por anotar en la contabilidad'));
+   L.push('La contabilidad también incluye ventas que no pasan por la agenda (cursos, aretes), así que un valor de más ahí puede ser normal.')}
+  return L.join('\n')})}
+function cbHistCargar(){if(S.cb.histCargando||S.cb.hist)return;S.cb.histCargando=true;apiT({accion:'chatExtra',op:'clientes'}).then(function(r){S.cb.histCargando=false;if(r.ok)S.cb.hist=r.clientes||[]}).catch(function(){S.cb.histCargando=false});
+ if(isAdmin()){try{if(!localStorage.getItem('opalo_avon2')){apiT({accion:'chatExtra',op:'avisosOn'}).then(function(r){if(r.ok)try{localStorage.setItem('opalo_avon2','1')}catch(e){}}).catch(function(){})}}catch(e){}}
+ cbMetas().catch(function(){})}
 /* ---------- citas propuestas por la IA ---------- */
 function cbMin(h){var m=/^(\d{1,2}):(\d{2})/.exec(String(h||''));return m?(+m[1])*60+(+m[2]):null}
 function cbFindW(n){var x=nrm(n);if(!x)return null;var f=W.filter(function(q){return nrm(q.n)===x})[0]||W.filter(function(q){return nrm(q.n).indexOf(x)===0||x.indexOf(nrm(q.n))===0})[0];return f?f.n:null}
@@ -2580,7 +2613,7 @@ function cbSync(){if(!TOK||!chatOk()){document.body.classList.remove('cbsolo');v
  var fab=$('#cbfab');fab.classList.toggle('busy',cbVuelo()>0);if(S.cb.open)cbMarcarLeidos();var n=cbNoLeidos(),b=fab.querySelector('.cbbadge'),bt=n>9?'9+':(n||'')+'';if(b.textContent!==bt)b.textContent=bt;b.classList.toggle('on',n>0&&!S.cb.open);
  r.classList.toggle('open',S.cb.open);if(!S.cb.open)cbPos()}
 function cbAplicar(r){if(!r||!r.ok)return;S.cb.msgs=r.mensajes||[];S.cb.llave=!!r.llave;S.cb.conta=r.conta!==false;S.cb.lim=r.lim||null;S.cb.claude=!!r.claude;S.cb.loaded=true}
-function cbCargar(){if(!TOK||!chatOk())return;S.cb.loading=true;apiT({accion:'chatLista'}).then(function(r){S.cb.loading=false;cbAplicar(r);cbPintar();setTimeout(cbAvisos,900)}).catch(function(){S.cb.loading=false})}
+function cbCargar(){if(!TOK||!chatOk())return;S.cb.loading=true;apiT({accion:'chatLista'}).then(function(r){S.cb.loading=false;cbAplicar(r);cbPintar();setTimeout(cbAvisos,900);setTimeout(cbHistCargar,1500)}).catch(function(){S.cb.loading=false})}
 function cbOrigen(){var f=$('#cbfab').getBoundingClientRect(),p=$('#cbpanel').getBoundingClientRect();var p2=$('#cbpanel');p2.style.setProperty('--ox',Math.round(f.left+f.width/2-p.left)+'px');p2.style.setProperty('--oy',Math.round(f.top+f.height/2-p.top)+'px')}
 function cbAbrir(){if(S.cb.open)return;cbPos();try{var ls=+localStorage.getItem('opalo_cbsug')||0;if(Date.now()-ls>3600e3){S.cb.sugOn=true;localStorage.setItem('opalo_cbsug',Date.now())}}catch(e){S.cb.sugOn=true}S.cb.open=true;cbTema(true);S.cb.unseen=0;S.cb.menu=false;$('#cbpeek').classList.remove('on');cbBits();cbLista2();var l=$('#cbl');l.scrollTop=l.scrollHeight;cbOrigen();
  if($('#cbroot').classList.contains('mob'))document.documentElement.classList.add('cblock');cbSync();cbCargar();if(innerWidth>=700)setTimeout(function(){var t=$('#cbtx');if(t)t.focus({preventScroll:true})},320)}
@@ -2620,8 +2653,10 @@ function cbEspera(cid,fn){var t=Date.now()-(S.cb.t0[cid]||0),min=850+Math.random
 function cbEnviar(texto,padre){texto=String(texto||'').trim();if(!texto)return;var cid=cbCid();S.cb.bajar=true;S.cb.sugOn=false;S.cb.t0[cid]=Date.now();
  var pm0=padre&&S.cb.msgs.filter(function(m){return m.id===padre})[0],loc=padre?(pm0&&['duda','propuesta','error'].indexOf(pm0.estado)<0?cbLocal(texto,pm0):null):cbLocal(texto);
  S.cb.inflight[cid]={texto:texto,padre:padre||'',fecha:cbAhora(),u:cbYo()};cbPintar();cbSonido('out');setTimeout(function(){if(S.cb.inflight[cid])cbSonido('typ')},420);
- if(loc){cbEspera(cid,function(){delete S.cb.inflight[cid];S.cb.msgs.push({id:'M'+cid,fecha:cbAhora(),u:cbYo(),texto:texto,estado:'procesado',resp:loc,regs:[],padre:padre||''});cbPintar();cbSonido(S.cb.open?'in':'notif');
-  apiT({accion:'chatLocal',texto:texto,resp:loc,cid:cid,padre:padre||''}).then(function(r){if(r.ok&&!cbVuelo()){cbAplicar(r);cbPintar()}}).catch(function(){})});return}
+ var finLoc=function(loc){cbEspera(cid,function(){delete S.cb.inflight[cid];S.cb.msgs.push({id:'M'+cid,fecha:cbAhora(),u:cbYo(),texto:texto,estado:'procesado',resp:loc,regs:[],padre:padre||''});cbPintar();cbSonido(S.cb.open?'in':'notif');
+  apiT({accion:'chatLocal',texto:texto,resp:loc,cid:cid,padre:padre||''}).then(function(r){if(r.ok&&!cbVuelo()){cbAplicar(r);cbPintar()}}).catch(function(){})})};
+ if(loc&&typeof loc.then==='function'){loc.then(function(t2){finLoc(String(t2||'Listo'))},function(e){finLoc('No pude traer esos datos en este momento ('+((e&&e.message)||'sin conexi\u00f3n')+'). Intenta de nuevo en un rato.')});return}
+ if(loc){finLoc(loc);return}
  var an=!padre&&CB_ANALISIS.test(texto);
  apiT({accion:'chatEnviar',texto:texto,padre:padre||'',ctx:cbCtx(an),cid:cid}).then(function(r){
   if(r.ok){cbEspera(cid,function(){delete S.cb.inflight[cid];cbAplicar(r);var mine=S.cb.msgs.filter(function(m){return cbKey(m.id)===cid})[0];cbResultado(mine);cbRevisar(mine);cbPintar();cbSonido(S.cb.open?'in':'notif')});return}
