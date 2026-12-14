@@ -1850,7 +1850,7 @@ document.addEventListener('click',function(e){var t=e.target;if(!t.closest)retur
  if($('#vstp')&&!t.closest('#vstp')){vstCerrar();e.stopPropagation()}},true);
 var _closeOver17=closeOver;closeOver=function(){vstCerrar();return _closeOver17.apply(this,arguments)};
 
-var APPV='71';var _viewAvisos41=viewAvisos;viewAvisos=function(){return _viewAvisos41.apply(this,arguments)+'<p class="note" style="text-align:center;margin:18px 0 0;opacity:.6">Versión de la app: '+APPV+'</p>'};
+var APPV='72';var _viewAvisos41=viewAvisos;viewAvisos=function(){return _viewAvisos41.apply(this,arguments)+'<p class="note" style="text-align:center;margin:18px 0 0;opacity:.6">Versión de la app: '+APPV+'</p>'};
 /* ===== 13 dic: pestaña Clientes (base de datos, cumpleaños, top 10, descarga); crear cliente con solo el nombre ===== */
 ICON.clientes='<svg viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.3"/><path d="M3 19.5a6 6 0 0 1 12 0"/><circle cx="17" cy="9.5" r="2.5"/><path d="M15.5 14.2A5 5 0 0 1 21 19"/></svg>';
 var _tabList18=tabList;tabList=function(){var l=_tabList18();if(isAdmin()){var i=-1;l.forEach(function(t,k){if(t[0]==='equipo')i=k});l.splice(i+1,0,['clientes','Clientes'])}return l};
@@ -2307,13 +2307,13 @@ var CB_ICO_WA='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 
 function cbNomCorto(n){n=String(n||'').trim().split(/\s+/)[0]||'';return n.charAt(0).toUpperCase()+n.slice(1).toLowerCase()}
 function cbPhone(n,a){var p=(a&&a.ph)||phoneOf(n)||'';var c=cbClientes().filter(function(b){return nrm(b[0])===nrm(n)})[0];if(!p&&c)p=c[1];return String(p||'').replace(/\D/g,'').slice(-10)}
 /* categorías para retoques y regresos */
-var CB_CAT=[{k:'micro',re:/micro|blading|pigment/,min:180,max:240,tipo:'retoque',n:'micropigmentación'},
+var CB_CAT=[{k:'micro',re:/micro|blading|pigment/,min:180,max:730,tipo:'retoque',n:'micropigmentación'},
  {k:'depcejas',re:/depilacion de ceja|depilacion ceja|ceja.*depila|perfilad|diseño de ceja|diseno de ceja/,min:20,max:32,tipo:'regreso',n:'depilación de cejas'},
  {k:'henna',re:/henna/,min:30,max:45,tipo:'regreso',n:'henna'},
  {k:'laminado',re:/laminad|lifting/,min:30,max:45,tipo:'regreso',n:'laminado'},
  {k:'pest',re:/pesta|lash|extension/,min:15,max:25,tipo:'regreso',n:'pestañas'},
  {k:'unas',re:/uña|\bunas?\b|gel|acril|semi|manicur|pedicur|polygel|press/,min:20,max:32,tipo:'regreso',n:'uñas'},
- {k:'depi',re:/depila|cera|bozo|axila/,min:21,max:45,tipo:'regreso',n:'depilación'}];
+ {k:'depi',re:/depila|cera|bozo|axila/,min:30,max:45,tipo:'regreso',n:'depilación'}];
 function cbCat(sv){var x=nrm(sv||'');if(!x||/asesor|curso|clase/.test(x))return null;for(var i=0;i<CB_CAT.length;i++)if(CB_CAT[i].re.test(x))return CB_CAT[i];return null}
 function cbHecha(a){return a.cl&&a.d<=TODAY_ISO&&a.st!=='No disponible'&&!frees(a)&&a.st!=='Medio agendado'}
 /* historial por cliente: citas de la app + historial del servidor (fase B) */
@@ -2321,14 +2321,14 @@ function cbHist(){var H={},add=function(n,o){var k=nrm(n);if(!k)return null;retu
  APPS.forEach(function(a){if(!a.cl||a.st==='No disponible')return;if(!isAdmin()&&a.w!==S.user)return;var h=add(a.cl);if(!h)return;if(a.ph&&!h.ph)h.ph=a.ph;
   if(a.st==='No llegó')h.nl++;else if(a.st==='Cancelado')h.canc++;
   if(a.d>TODAY_ISO&&!frees(a))h.fut++;else if(a.d===TODAY_ISO&&!frees(a)&&a.st!=='Atendido')h.fut++;else if(cbHecha(a))h.vis.push({d:a.d,sv:a.sv||'',w:a.w,id:a.id})});
- (S.cb.hist||[]).forEach(function(c){var h=add(c.n);if(!h)return;if(!isAdmin()&&c.w&&c.w.indexOf(S.user)<0)return;h.nl=Math.max(h.nl,c.nl||0);h.canc=Math.max(h.canc,c.canc||0);if(c.fut)h.fut=Math.max(h.fut,c.fut);
+ (S.cb.hist||[]).forEach(function(c){var h=add(c.n);if(!h)return;if(!isAdmin()&&c.w&&c.w.indexOf(S.user)<0)return;if(c.ph&&!h.ph)h.ph=String(c.ph);h.nl=Math.max(h.nl,c.nl||0);h.canc=Math.max(h.canc,c.canc||0);if(c.fut)h.fut=Math.max(h.fut,c.fut);
   (c.vis||[]).forEach(function(v){if(!h.vis.some(function(y){return y.d===v.d&&nrm(y.sv)===nrm(v.sv)}))h.vis.push({d:v.d,sv:v.sv,w:v.w})})});
  Object.keys(H).forEach(function(k){H[k].vis.sort(function(a,b){return a.d<b.d?-1:1})});return H}
 function cbDias(d){return -dayDiff(d)}
 /* clientes a quienes les toca volver */
 function cbTocaVolver(cat){var H=cbHist(),out=[];Object.keys(H).forEach(function(k){var h=H[k];if(h.fut||!h.vis.length)return;var u=h.vis[h.vis.length-1],c=cbCat(u.sv);if(!c||(cat&&c.k!==cat.k))return;var dd=cbDias(u.d);
-  if(dd>=c.min&&dd<=c.max+20)out.push({h:h,u:u,c:c,dd:dd,tarde:dd>c.max})});
- return out.sort(function(a,b){return (b.dd-b.c.min)-(a.dd-a.c.min)})}
+  if(dd>=c.min&&dd<=c.max+20)out.push({h:h,u:u,c:c,dd:dd,tarde:c.k!=='micro'&&dd>c.max})});
+ return out.sort(function(a,b){return (a.dd-a.c.min)/a.c.min-(b.dd-b.c.min)/b.c.min})}
 function cbPerdidos(){var H=cbHist(),out=[];Object.keys(H).forEach(function(k){var h=H[k];if(h.fut||h.vis.length<2)return;var u=h.vis[h.vis.length-1],dd=cbDias(u.d),p=0;for(var i=1;i<h.vis.length;i++)p+=dayDiff2(h.vis[i-1].d,h.vis[i].d);p=p/(h.vis.length-1);
   if(dd>Math.max(60,p*2.2))out.push({h:h,u:u,dd:dd,prom:Math.round(p)})});return out.sort(function(a,b){return b.h.vis.length-a.h.vis.length}).slice(0,15)}
 function dayDiff2(a,b){return Math.round((parse(b)-parse(a))/864e5)}
@@ -2344,7 +2344,7 @@ function cbRetoques(x){var cat=null;CB_CAT.forEach(function(c){if(c.re.test(x))c
  if(per){var P=cbPerdidos();if(!P.length)return (S.cb.hist?'No encuentro clientes frecuentes que hayan dejado de venir.':'Con las citas que tiene la app no encuentro clientes que hayan dejado de venir. Cuando cargue el historial completo te los muestro.');
   return 'Clientes que venían seguido y llevan tiempo sin agendar ('+P.length+'):\n'+P.map(function(o){return '• '+o.h.n+' · '+o.h.vis.length+' visitas · última hace '+o.dd+' días ('+(o.u.sv||'')+')'+cbWaTok('volver',o.h.n,o.u.sv,o.h.ph||cbPhone(o.h.n))}).join('\n')}
  var L=cbTocaVolver(cat);if(!L.length)return 'Por ahora no hay clientes a quienes les toque volver'+(cat?' de '+cat.n:'')+'.';
- L=L.slice(0,15);return 'Les toca volver a '+L.length+' cliente'+(L.length>1?'s':'')+(cat?' de '+cat.n:'')+' (toca el botón para escribirles):\n'+L.map(function(o){return '• '+o.h.n+' · '+(o.u.sv||o.c.n)+' · hace '+o.dd+' días'+(o.tarde?' (ya se pasó)':'')+(isAdmin()?' · '+o.u.w:'')+cbWaTok(o.c.tipo,o.h.n,o.u.sv||o.c.n,o.h.ph||cbPhone(o.h.n))}).join('\n')}
+ var tot=L.length;L=L.slice(0,25);return 'Les toca volver a '+tot+' cliente'+(tot>1?'s':'')+(cat?' de '+cat.n:'')+(tot>L.length?' (te muestro las '+L.length+' a las que les toc\u00f3 m\u00e1s reciente)':'')+'. Toca el bot\u00f3n para escribirles:\n'+L.map(function(o){return '\u2022 '+o.h.n+' \u00b7 '+(o.u.sv||o.c.n)+' \u00b7 hace '+(o.dd>=60?Math.round(o.dd/30)+' meses':o.dd+' d\u00edas')+(o.c.k==='micro'?(o.dd>=330?' (retoque anual)':' (retoque de 6 meses)'):o.tarde?' (ya se pas\u00f3)':'')+(isAdmin()?' · '+o.u.w:'')+cbWaTok(o.c.tipo,o.h.n,o.u.sv||o.c.n,o.h.ph||cbPhone(o.h.n))}).join('\n')}
 /* espacios libres */
 function cbLibres(w,d,parte,minDur){var s=effSched(w,d);if(!s||!s.on)return null;var ini=s.from,fin=s.to;if(parte==='m'){fin=Math.min(fin,720)}else if(parte==='t'){ini=Math.max(ini,720);fin=Math.min(fin,1080)}else if(parte==='n'){ini=Math.max(ini,1080)}
  var R=[],cur=null;for(var t=ini;t+15<=fin;t+=15){var ok=slotInfo(w,d,t,15).k==='ok';if(ok){if(!cur)cur={a:t,b:t+15};else cur.b=t+15}else if(cur){R.push(cur);cur=null}}if(cur)R.push(cur);
