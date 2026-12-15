@@ -495,7 +495,7 @@ document.addEventListener('click',function(e){var b=e.target.closest('#iab,[data
 document.addEventListener('keydown',function(e){if(e.target.id==='iain'&&e.key==='Enter'){e.preventDefault();iaEnviar(e.target.value)}});
 
 /* ===== modo app real: datos y escritura directa en el Excel ===== */
-var AUTO_PED=0,FIN_TODO=false,FIN_ADM=false,FIN_NOM='',FIN_CARGA=null;
+var COMP_OLD=null,AUTO_PED=0,FIN_TODO=false,FIN_ADM=false,FIN_NOM='',FIN_CARGA=null;
 function finApi(b){var P=window.parent;if(!P||P===window||!P.OPALO_FIN_API)return Promise.reject(new Error('Abre esto desde la app'));b.accion='chatExtra';return P.OPALO_FIN_API(b).then(function(r){if(!r||!r.ok)throw new Error((r&&r.error)||'No se pudo');return r})}
 function compKeyCu(id,m){return 'cu|'+id+'|'+m.d+'|'+m.k+'|'+m.v}
 function finAplicar(d){
@@ -504,6 +504,7 @@ function finAplicar(d){
  Object.keys(LIB).forEach(function(k){delete LIB[k]});Object.keys(nl).forEach(function(k){LIB[k]=nl[k]});
  ROLES={yo:{n:FIN_NOM,lib:LK.slice()}};S.rol='yo';MEDIOS=d.medios||MEDIOS;
  M=d.mov.filter(function(r){return !/sin pagar/i.test(r[6])}).map(function(r,i){return {id:i+1,d:r[0],l:r[1],t:r[2],c:r[3],m:r[4]||'Efectivo',v:r[5],o:r[6],row:r[7],src:/desde chat/i.test(r[6])?'Chat IA':/desde agenda/i.test(r[6])?'Agenda':/desde la app|desde cuentas/i.test(r[6])?'App':'Excel'}});NEXT=M.length+1;
+ if(d.comp)Object.keys(d.comp).forEach(function(k){var x=COMP[k];if(!x||x.drive!==d.comp[k].id)COMP[k]={n:d.comp[k].n,drive:d.comp[k].id}});
  CU=JSON.parse(JSON.stringify(d.cuentas||[]));CU.forEach(function(c){if(!LIB[c.l])c.l='general';c.mv.forEach(function(m){var cp=COMP[compKeyCu(c.id,m)];if(cp)m.cp=cp})});
  FIN_TODO=d.rol==='todo';FIN_CARGA=new Date();if(!AUTO_PED){AUTO_PED=1;setTimeout(autoCargar,50)}}
 function finCargar(silencio){
@@ -521,16 +522,17 @@ document.addEventListener('click',function(e){var b=e.target.closest('[data-a],[
  if(a==='reset'){stop();return}
  if(a==='guardar'){stop();var f=leer();if(!f.v){toast('Escribe el valor');return}if(!f.c){toast('Escribe el concepto');return}if(f.d>HOY){toast('La fecha no puede ser después de hoy');return}
   var nv={l:f.l,t:f.t,d:f.d,c:f.c,m:f.m,v:f.v,o:f.o},body;
-  if(f.id){var x=M.filter(function(z){return z.id===f.id})[0],k0=key(x);body={op:'finMov',que:'editar',viejo:{l:x.l,d:x.d,t:x.t,c:x.c,v:x.v,row:x.row},mov:nv};if(COMP[k0])delete COMP[k0];Object.assign(x,nv);if(f.cp)COMP[key(x)]=f.cp}
+  if(f.id){var x=M.filter(function(z){return z.id===f.id})[0],k0=key(x);COMP_OLD=COMP[k0]||null;if(!f.cp&&COMP_OLD)f.cp=null;body={op:'finMov',que:'editar',viejo:{l:x.l,d:x.d,t:x.t,c:x.c,v:x.v,row:x.row},mov:nv};if(COMP[k0])delete COMP[k0];Object.assign(x,nv);if(f.cp)COMP[key(x)]=f.cp;else if(COMP_OLD)COMP[key(x)]=COMP_OLD}
   else{var n=Object.assign({id:NEXT++,src:'App',row:0},nv);M.push(n);body={op:'finMov',que:'nuevo',mov:nv};if(f.cp)COMP[key(n)]=f.cp}
   guardarComp();cerrar();render();toast('Guardando en el Excel…');
-  finApi(body).then(function(){finOk(f.id?'Cambios guardados en el Excel':(f.t==='I'?'Ingreso':'Gasto')+' de '+plata(f.v)+' guardado en '+LIB[f.l].n)},finErr);return}
+  var kNew=key(nv.id?nv:Object.assign({},nv)),kOld=f.id?k0:null,cpOld=f.id?COMP_OLD:null;
+  finApi(body).then(function(){finOk(f.id?'Cambios guardados en el Excel':(f.t==='I'?'Ingreso':'Gasto')+' de '+plata(f.v)+' guardado en '+LIB[f.l].n);if(f.cp&&f.cp.u&&!f.cp.drive)compSubir(kNew,f.cp);else if(kOld&&kOld!==kNew&&cpOld&&cpOld.drive)finApi({op:'finCompMover',de:kOld,a:kNew}).catch(function(){})},finErr);return}
  if(a==='borrar'){stop();var fid=S.form.id,y=M.filter(function(z){return z.id===fid})[0];preguntar('¿Borrar este movimiento? También se borra la fila en el Excel.','Sí, borrar',function(){M=M.filter(function(z){return z!==y});render();toast('Borrando…');finApi({op:'finMov',que:'borrar',viejo:{l:y.l,d:y.d,t:y.t,c:y.c,v:y.v,row:y.row}}).then(function(){finOk('Movimiento borrado del Excel')},finErr)});return}
  if(a==='lcrear'){stop();var nm=$('#lbn').value.trim();if(!nm){toast('Ponle un nombre al libro');return}var ver=[];if($('#lv-lorena').checked)ver.push('lorena');var col=S.form.c;cerrar();toast('Creando el libro y su hoja en el Excel…');finApi({op:'finLibro',n:nm,c:col,ver:ver}).then(function(r){S.lib=r.k;finOk('Libro «'+nm+'» creado')},finErr);return}
  if(a==='cuguardar'){stop();var g=S.form,c=CU.filter(function(x){return x.id===g.cu})[0],com=c.tipo==='comision',val=com?cuSaldo(c):num($('#av').value);if(!val){toast('Escribe el valor');return}var s=cuSaldo(c);if(g.k==='A'&&val>s){toast('Es más de lo que falta ('+plata(s)+')');return}
   var d=$('#ad').value||HOY,ob=$('#ao').value.trim(),con=g.k==='C'?($('#ac').value.trim()||'Aumento de la deuda'):'',ag=$('#ag'),al=$('#al');
   var body={op:'finPago',id:c.id,k:g.k,v:val,d:d,m:g.k==='A'?g.m:'',o:g.k==='C'?con+(ob?'. '+ob:''):ob,gasto:!com&&g.k==='A'&&!!(ag&&ag.checked),libro:al?al.value:'',concepto:'Abono deuda con '+c.q.split(' ')[0]};
-  var mvn={d:d,k:g.k,v:val,c:g.k==='A'?(com?'Pago de comisiones':'Abono'):con,o:ob,m:body.m};if(g.cp){mvn.cp=g.cp;COMP[compKeyCu(c.id,mvn)]=g.cp;guardarComp()}c.mv.push(mvn);
+  var mvn={d:d,k:g.k,v:val,c:g.k==='A'?(com?'Pago de comisiones':'Abono'):con,o:ob,m:body.m};if(g.cp){mvn.cp=g.cp;COMP[compKeyCu(c.id,mvn)]=g.cp;guardarComp();var kcu=compKeyCu(c.id,mvn),cpg=g.cp;setTimeout(function(){compSubir(kcu,cpg)},1500)}c.mv.push(mvn);
   var id=c.id;cerrar();render();toast('Guardando en el Excel…');finApi(body).then(function(){finOk(g.k==='A'?(com?'Comisiones de '+c.q+' pagadas: pasan a Movimientos':'Abono de '+plata(val)+' guardado. Falta '+plata(cuSaldo(c))):'Se sumaron '+plata(val)+' a la deuda');if(!com)setTimeout(function(){abrirCuenta(id)},350)},finErr);return}
  if(a==='cucrear'){stop();var q=$('#nq').value.trim(),cc=$('#nc').value.trim(),vv=num($('#nv').value);if(!q||!cc||!vv){toast('Falta a quién, el concepto o el valor');return}
   var bd={op:'finCuenta',q:q,c:cc,v:vv,l:$('#nl').value,d:$('#nf').value||HOY,lim:$('#nlim').value||'',o:$('#no').value.trim()};cerrar();toast('Creando la cuenta…');finApi(bd).then(function(){S.cuf='abiertas';finOk('Cuenta creada: '+q+' · '+plata(vv))},finErr);return}
@@ -583,6 +585,11 @@ function autoCargar(){if(!FIN_TODO)return;finApi({op:'finDiario'}).then(function
 document.addEventListener('click',function(e){var b=e.target.closest('[data-a="autorun"]');if(!b)return;e.stopImmediatePropagation();b.disabled=true;b.textContent='Revisando…';toast('Revisando la agenda contra la contabilidad…');
  finApi({op:'finDiario',correr:1}).then(function(r){AUTO=r.r;var c=(r.r.nuevos||0)+(r.r.cambiados||0)+(r.r.borrados||0);toast(c?c+' cambio'+(c>1?'s':'')+' guardados en el Excel ✓':'Todo cuadraba con la agenda ✓');finCargar(true)},function(er){b.disabled=false;b.textContent='Revisar ahora';toast('No se pudo: '+er.message)})},true);
 var _render2=render;render=function(){_render2();if(S.tab==='resumen'&&AUTO){var g=document.querySelector('#main .grid4');if(g&&!document.querySelector('#main .auto'))g.insertAdjacentHTML('afterend',autoTxt())}};
+
+/* ===== comprobantes guardados en Google Drive (todos los ven) ===== */
+function compSubir(k,cp){if(!cp||!cp.u||cp.drive)return;finApi({op:'finComp',clave:k,data:cp.u,n:cp.n||'Comprobante'}).then(function(r){cp.drive=r.id;COMP[k]=cp;guardarComp();toast('Comprobante guardado en Drive ✓')}).catch(function(e){toast('El comprobante quedó solo en este celular ('+e.message+')')})}
+var _verComp=verComp;verComp=function(cp){if(!cp)return;if(cp.u||!cp.drive)return _verComp(cp);toast('Abriendo comprobante…');finApi({op:'finCompVer',id:cp.drive}).then(function(r){cp.u=r.data;_verComp(cp)}).catch(function(e){toast('No pude abrir el comprobante: '+e.message)})};
+window.FIN.t={subir:function(k,c){compSubir(k,c)},ver:function(c){verComp(c)},key:function(i){return key(M[i])},comp:function(k){return COMP[k]}};
 
 })();
 </script>
