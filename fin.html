@@ -623,7 +623,7 @@ document.addEventListener('click',function(e){var b=e.target.closest('#iab,[data
 document.addEventListener('keydown',function(e){if(e.target.id==='iain'&&e.key==='Enter'){e.preventDefault();iaEnviar(e.target.value)}});
 
 /* ===== modo app real: datos y escritura directa en el Excel ===== */
-var COMP_OLD=null,AUTO_PED=0,FIN_TODO=false,FIN_ADM=false,FIN_NOM='',FIN_CARGA=null;
+var TRABS=[],COMP_OLD=null,AUTO_PED=0,FIN_TODO=false,FIN_ADM=false,FIN_NOM='',FIN_CARGA=null;
 function finApi(b){var P=window.parent;if(!P||P===window||!P.OPALO_FIN_API)return Promise.reject(new Error('Abre esto desde la app'));b.accion='chatExtra';return P.OPALO_FIN_API(b).then(function(r){if(!r||!r.ok)throw new Error((r&&r.error)||'No se pudo');return r})}
 function compKeyCu(id,m){return 'cu|'+id+'|'+m.d+'|'+m.k+'|'+m.v}
 function finAplicar(d){
@@ -634,7 +634,7 @@ function finAplicar(d){
  M=d.mov.filter(function(r){return !/sin pagar/i.test(r[6])}).map(function(r,i){return {id:i+1,d:r[0],l:r[1],t:r[2],c:r[3],m:r[4]||'Efectivo',v:r[5],o:r[6],row:r[7],src:/desde chat/i.test(r[6])?'Chat IA':/desde agenda/i.test(r[6])?'Agenda':/desde la app|desde cuentas/i.test(r[6])?'App':'Excel'}});NEXT=M.length+1;
  if(d.comp)Object.keys(d.comp).forEach(function(k){var x=COMP[k];if(!x||x.drive!==d.comp[k].id)COMP[k]={n:d.comp[k].n,drive:d.comp[k].id}});
  CU=JSON.parse(JSON.stringify(d.cuentas||[]));CU.forEach(function(c){if(!LIB[c.l])c.l='general';c.mv.forEach(function(m){var cp=COMP[compKeyCu(c.id,m)];if(cp)m.cp=cp})});
- FIN_TODO=d.rol==='todo';FIN_CARGA=new Date();if(!AUTO_PED){AUTO_PED=1;setTimeout(autoCargar,50)}}
+ FIN_TODO=d.rol==='todo';TRABS=d.trabs||[];FIN_CARGA=new Date();if(!AUTO_PED){AUTO_PED=1;setTimeout(autoCargar,50)}}
 function finCargar(silencio){
  if(!silencio&&!M.length)$('#main').innerHTML='<div class="card vacio" style="margin-top:20px">Cargando la contabilidad del Excel…</div>';
  return finApi({op:'finDatos'}).then(function(d){finAplicar(d);try{localStorage.setItem('opalo_fin_cache',JSON.stringify(d))}catch(e){}if(!S.form)render()}).catch(function(e){if(!M.length)$('#main').innerHTML='<div class="card vacio" style="margin-top:20px">No pude cargar la contabilidad: '+esc(e.message)+'. <button class="btn2" data-a="finre">Intentar otra vez</button></div>';else toast('No pude actualizar: '+e.message)})}
@@ -738,14 +738,14 @@ var _vd=verDet;verDet=function(a,b,c,d){_vd(a,b,c,d);pintarOscuro()};
 try{new MutationObserver(function(){aplicarTema()}).observe(window.parent.document.documentElement,{attributes:true,attributeFilter:['data-theme']})}catch(e){}
 aplicarTema();
 /* ===== detalle de cuenta: historial arriba y fácil de leer ===== */
-function cuHistHtml(c){var com=c.tipo==='comision',run=0,rows=c.mv.map(function(m,i){return {m:m,i:i}}).sort(function(a,b){var x=a.m.d||'',y=b.m.d||'';return x<y?-1:x>y?1:(a.m.k==='C'?-1:1)}).map(function(x){run+=x.m.k==='C'?x.m.v:-x.m.v;x.s=run;x.pag=com&&x.m.k==='C'&&/pagado/i.test(x.m.o||'');return x}).reverse();
+function cuHistHtml(c){if(c.tipo!=='comision')return cuHistDeuda(c);var com=c.tipo==='comision',run=0,rows=c.mv.map(function(m,i){return {m:m,i:i}}).sort(function(a,b){var x=a.m.d||'',y=b.m.d||'';return x<y?-1:x>y?1:(a.m.k==='C'?-1:1)}).map(function(x){run+=x.m.k==='C'?x.m.v:-x.m.v;x.s=run;x.pag=com&&x.m.k==='C'&&/pagado/i.test(x.m.o||'');return x}).reverse();
  var f=com?(S.chf||'pend'):'todo',np=rows.filter(function(x){return x.m.k==='C'&&!x.pag}).length,npg=rows.filter(function(x){return x.pag}).length;
  var L=rows.filter(function(x){return f==='todo'||(f==='pend'?(x.m.k==='C'&&!x.pag):(x.pag||x.m.k==='A'))});
- return '<div class="cuhist"><h3 style="margin:4px 0 8px">'+(com?'Historial: cada día de trabajo y cada pago':'Historial de cargos y abonos')+'</h3>'+
+ return '<div class="cuhist"><h3 style="margin:4px 0 8px">'+(com?'Historial: cada día de trabajo y cada pago':'Historial de cargos y abonos')+'</h3>'+(com&&FIN_TODO?'<button class="lnk" data-a="cmadd" data-v="'+esc(c.q)+'" data-l="'+esc(c.l)+'" style="margin:-4px 0 8px">+ Agregar comisión a mano</button>':'')+
   (com?'<div class="seg chseg"><button data-a="chf" data-v="pend" aria-pressed="'+(f==='pend')+'">Por pagar ('+np+')</button><button data-a="chf" data-v="pag" aria-pressed="'+(f==='pag')+'">Pagados ('+npg+')</button><button data-a="chf" data-v="todo" aria-pressed="'+(f==='todo')+'">Todo</button></div>':'')+
   (L.length?'':'<div class="sub" style="padding:10px 0">'+(f==='pend'?'No hay días pendientes de pago ✓':'Todavía no hay pagos.')+'</div>')+
   L.map(function(x){var m=x.m,a=m.k==='A';
-  return '<div class="chr'+(x.pag?' chpag':'')+'"><span class="chd">'+(m.d?fechaTxt(m.d):'Inicio')+'</span><span class="chc"><b>'+esc(a?(com?'Pago de comisiones':(m.c||'Abono')):(com?'Comisión del día':(m.c||'Cargo')))+'</b>'+(m.o&&!/^desde agenda/i.test(m.o)?'<small>'+esc(m.o)+'</small>':'')+(m.m?'<small>'+esc(m.m)+'</small>':'')+'</span><span class="chv"><b class="'+(a||x.pag?'pos':'neg')+'">'+(a?'−':'')+plata(m.v)+'</b>'+(com?'':'<small>Saldo '+plata(x.s)+'</small>')+'</span>'+
+  return '<div class="chr'+(x.pag?' chpag':'')+'"><span class="chd">'+(m.d?fechaTxt(m.d):'Inicio')+'</span><span class="chc"><b>'+esc(a?(com?'Pago de comisiones':(m.c||'Abono')):(com?(/manual/i.test(m.o||'')?'Comisión agregada a mano':'Comisión del día'):(m.c||'Cargo')))+'</b>'+(m.o&&!/^desde agenda/i.test(m.o)?'<small>'+esc(m.o)+'</small>':'')+(m.m?'<small>'+esc(m.m)+'</small>':'')+'</span><span class="chv"><b class="'+(a||x.pag?'pos':'neg')+'">'+(a?'−':'')+plata(m.v)+'</b>'+(com?'':'<small>Saldo '+plata(x.s)+'</small>')+'</span>'+
    (com&&m.k==='C'?(x.pag?'<span class="chok">Pagado ✓</span>':(FIN_TODO?'<button class="chbtn" data-a="pdia" data-v="'+esc(m.d)+'" data-n="'+m.v+'">Pagado</button>':'')):'')+
    (m.cp?'<button class="cpok" data-a="cumvcp" data-v="'+x.i+'" aria-label="Ver comprobante">'+CLIP+'</button>':'')+'</div>'}).join('')+'</div>'}
 function cuReabrir(q,l){var c=CU.filter(function(x){return x.q===q&&x.l===l&&x.tipo==='comision'})[0];if(c)abrirCuenta(c.id)}
@@ -779,6 +779,41 @@ document.addEventListener('click',function(e){var b=e.target.closest('[data-a="m
  if(a==='medok'){var lista=[],cambios=[],vistos={};w.querySelectorAll('.medi').forEach(function(i){var v=i.value.trim().replace(/\s+/g,' '),o=i.getAttribute('data-old');if(!v||vistos[v.toLowerCase()])return;vistos[v.toLowerCase()]=1;lista.push(v);if(o&&o!==v)cambios.push({de:o,a:v})});
   var msg=$('#medmsg');if(!lista.length){msg.innerHTML='<div class="sub">Debe quedar al menos un medio.</div>';return}b.disabled=true;b.textContent='Guardando…';
   finApi({op:'finMedios',lista:lista,cambios:cambios,historial:!!($('#medh')&&$('#medh').checked)}).then(function(r){MEDIOS=r.medios;w.hidden=true;w.innerHTML='';mediosChips();toast('Medios de pago guardados ✓'+(r.cambiados?' ('+r.cambiados+' movimientos renombrados)':''));if(cambios.length)finCargar(true)}).catch(function(er){b.disabled=false;b.textContent='Guardar';msg.innerHTML='<div class="sub">No se pudo: '+esc(er.message)+'</div>'})}},true);
+
+/* ===== «Pagado» por cada cargo en todas las cuentas (Cesar, Julio, etc.) ===== */
+function cuEstados(c){var pg=c.pg||{},car=[],cnt={},abT=0,lnk=0;c.mv.forEach(function(m,i){if(m.k==='A'){abT+=m.v;return}var b=(m.d||'ini')+'|'+m.v;cnt[b]=(cnt[b]||0)+1;car.push({m:m,i:i,key:b+'|'+cnt[b]})});
+ car.forEach(function(x){if(pg[x.key]!=null){x.link=true;lnk+=Number(pg[x.key])||0}});var libre=Math.max(0,abT-lnk);
+ car.slice().sort(function(a,b){return (a.m.d||'')<(b.m.d||'')?-1:1}).forEach(function(x){if(x.link){x.pend=0;return}var u=Math.min(libre,x.m.v);libre-=u;x.pend=x.m.v-u});return car}
+function cuHistDeuda(c){var car=cuEstados(c),f=S.chf||'pend',ab=c.mv.map(function(m,i){return {m:m,i:i}}).filter(function(x){return x.m.k==='A'});
+ var np=car.filter(function(x){return x.pend>0}).length,npg=car.length-np;
+ var L=[];if(f!=='pag')car.forEach(function(x){if(f==='todo'||x.pend>0)L.push(x)});if(f!=='pend'){car.forEach(function(x){if(f==='pag'&&x.pend===0)L.push(x)});ab.forEach(function(x){L.push(x)})}
+ L.sort(function(a,b){var x=a.m.d||'',y=b.m.d||'';return x<y?1:x>y?-1:0});
+ return '<div class="cuhist"><h3 style="margin:4px 0 8px">Historial: cada cargo y cada pago</h3><div class="seg chseg"><button data-a="chf" data-v="pend" aria-pressed="'+(f==='pend')+'">Por pagar ('+np+')</button><button data-a="chf" data-v="pag" aria-pressed="'+(f==='pag')+'">Pagados ('+npg+')</button><button data-a="chf" data-v="todo" aria-pressed="'+(f==='todo')+'">Todo</button></div>'+
+  (L.length?'':'<div class="sub" style="padding:10px 0">'+(f==='pend'?'No hay nada pendiente ✓':'Todavía no hay pagos.')+'</div>')+
+  L.map(function(x){var m=x.m,a=m.k==='A',pag=!a&&x.pend===0,par=!a&&x.pend>0&&x.pend<m.v;
+   return '<div class="chr'+(pag?' chpag':'')+'"><span class="chd">'+(m.d?fechaTxt(m.d):'Inicio')+'</span><span class="chc"><b>'+esc(a?(m.c||'Abono'):(m.c||'Cargo'))+'</b>'+(m.o?'<small>'+esc(m.o)+'</small>':'')+(m.m?'<small>'+esc(m.m)+'</small>':'')+(par?'<small>Falta '+plata(x.pend)+' de '+plata(m.v)+'</small>':'')+'</span><span class="chv"><b class="'+(a||pag?'pos':'neg')+'">'+(a?'−':'')+plata(m.v)+'</b></span>'+
+    (a?'':(pag?'<span class="chok">Pagado ✓</span>':(FIN_TODO?'<button class="chbtn" data-a="pcar" data-v="'+esc(x.key)+'" data-n="'+x.pend+'" data-d="'+esc(m.d||'')+'">Pagado</button>':'')))+
+    (m.cp?'<button class="cpok" data-a="cumvcp" data-v="'+x.i+'" aria-label="Ver comprobante">'+CLIP+'</button>':'')+'</div>'}).join('')+'</div>'}
+document.addEventListener('click',function(e){var b=e.target.closest('[data-a="pcar"],[data-a="pcok"]');if(!b)return;e.stopImmediatePropagation();e.preventDefault();var a=b.getAttribute('data-a'),c=CU.filter(function(x){return x.id===S.cu})[0],w=$('#visor');if(!c)return;
+ if(a==='pcar'){var k=b.getAttribute('data-v'),v=+b.getAttribute('data-n'),d=b.getAttribute('data-d'),libs=ROLES[S.rol].lib;
+  w.innerHTML='<div class="ov2" data-a="pdx"></div><div class="vis pdv" role="dialog" aria-modal="true" aria-label="Marcar pagado"><h2 style="font-size:22px;margin:0 0 6px">¿Marcar como pagado?</h2><p class="sub" style="margin:0 0 12px">'+esc(c.q)+(d?' · cargo del '+fechaTxt(d):'')+' · <b>'+plata(v)+'</b>. Queda como abono y deja de sumar en lo que se debe.</p>'+
+   '<label style="display:flex;gap:8px;align-items:center;margin:0 0 8px;font-size:14px"><input type="checkbox" id="pcg" checked> Anotarlo también como gasto en</label><select id="pcl" class="medi" style="width:100%;margin-bottom:12px">'+libs.map(function(l){return '<option value="'+l+'"'+(l===c.l?' selected':'')+'>'+esc(LIB[l].n)+'</option>'}).join('')+'</select>'+
+   '<div class="sub" style="margin-bottom:6px">¿Cómo se pagó?</div><div class="pdm">'+MEDIOS.map(function(m){return '<button class="btn2" data-a="pcok" data-v="'+esc(m)+'" data-k="'+esc(k)+'" data-n="'+v+'">'+esc(m)+'</button>'}).join('')+'</div><button class="btn2" data-a="pdx" style="margin-top:12px">Cancelar</button></div>';w.hidden=false;return}
+ if(a==='pcok'){var med=b.getAttribute('data-v'),k2=b.getAttribute('data-k'),v2=+b.getAttribute('data-n'),g=$('#pcg')&&$('#pcg').checked,lb=$('#pcl')&&$('#pcl').value,id=c.id;w.querySelectorAll('button').forEach(function(x){x.disabled=true});b.textContent='Guardando…';
+  finApi({op:'finPago',id:id,k:'A',v:v2,d:HOY,m:med,o:'Pagado desde el historial',cargo:k2,gasto:!!g,libro:lb,concepto:'Abono deuda con '+c.q.split(' ')[0]}).then(function(){w.hidden=true;w.innerHTML='';toast('Marcado como pagado ✓ '+plata(v2));return finCargar(true)}).then(function(){abrirCuenta(id)}).catch(function(er){w.hidden=true;w.innerHTML='';toast('No se pudo: '+er.message)})}},true);
+
+/* ===== agregar comisiones a mano ===== */
+function cmDialog(q,l){var w=$('#visor'),ops=TRABS.slice();if(q&&!ops.some(function(t){return t.n.split(' ')[0].toLowerCase()===q.split(' ')[0].toLowerCase()}))ops.push({n:q,l:l});
+ w.innerHTML='<div class="ov2" data-a="pdx"></div><div class="vis pdv" role="dialog" aria-modal="true" aria-label="Agregar comisión"><h2 style="font-size:22px;margin:0 0 6px">Agregar comisión</h2><p class="sub" style="margin:0 0 12px">Queda en Por pagar y como gasto en el Excel. El registro automático de las 9 pm no la toca.</p>'+
+  '<label class="f">Trabajadora<select id="cmw" class="medi">'+ops.map(function(t){var sel=q&&t.n.split(' ')[0].toLowerCase()===q.split(' ')[0].toLowerCase();return '<option value="'+esc(t.n)+'" data-l="'+t.l+'"'+(sel?' selected':'')+'>'+esc(t.n)+'</option>'}).join('')+'</select></label>'+
+  '<label class="f">Fecha<input id="cmd" class="medi" type="date" value="'+HOY+'"></label><label class="f">Valor<input id="cmv" class="medi" inputmode="numeric" placeholder="$ 0"></label><label class="f">Nota <span class="opc">(opcional)</span><input id="cmo" class="medi" placeholder="Ej. servicio a domicilio"></label><div id="cmmsg"></div>'+
+  '<div class="pdm" style="margin-top:12px"><button class="btn" data-a="cmok">Agregar</button><button class="btn2" data-a="pdx">Cancelar</button></div></div>';w.hidden=false;setTimeout(function(){var i=$('#cmv');if(i)i.focus()},50)}
+var _render5=render;render=function(){_render5();if(S.tab==='cuentas'&&FIN_TODO){var nb=document.querySelector('#main [data-a="cunueva"]');if(nb&&!document.querySelector('#main [data-a="cmadd"]'))nb.insertAdjacentHTML('beforebegin','<button class="btn2" data-a="cmadd" style="margin-right:8px">+ Agregar comisión</button>')}};
+document.addEventListener('click',function(e){var b=e.target.closest('[data-a="cmadd"],[data-a="cmok"]');if(!b)return;e.stopImmediatePropagation();e.preventDefault();
+ if(b.getAttribute('data-a')==='cmadd'){cmDialog(b.getAttribute('data-v')||'',b.getAttribute('data-l')||'');return}
+ var sel=$('#cmw'),w0=sel.value,l=sel.options[sel.selectedIndex].getAttribute('data-l'),v=num($('#cmv').value),d=$('#cmd').value||HOY,o=$('#cmo').value.trim(),msg=$('#cmmsg');if(!v){msg.innerHTML='<div class="sub">Escribe el valor</div>';return}
+ b.disabled=true;b.textContent='Guardando…';var abierta=S.cu,cAb=CU.filter(function(x){return x.id===abierta})[0];
+ finApi({op:'finComision',w:w0,l:l,d:d,v:v,o:o,c:cAb&&cAb.tipo==='comision'?(cAb.mv.filter(function(m){return m.k==='C'}).length?'':''):''}).then(function(){var w=$('#visor');w.hidden=true;w.innerHTML='';toast('Comisión de '+w0.split(' ')[0]+' por '+plata(v)+' agregada ✓');return finCargar(true)}).then(function(){if(cAb)cuReabrir(cAb.q,cAb.l)}).catch(function(er){b.disabled=false;b.textContent='Agregar';msg.innerHTML='<div class="sub">No se pudo: '+esc(er.message)+'</div>'})},true);
 
 })();
 </script>
