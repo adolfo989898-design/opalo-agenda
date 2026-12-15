@@ -1868,7 +1868,7 @@ document.addEventListener('click',function(e){var t=e.target;if(!t.closest)retur
  if($('#vstp')&&!t.closest('#vstp')){vstCerrar();e.stopPropagation()}},true);
 var _closeOver17=closeOver;closeOver=function(){vstCerrar();return _closeOver17.apply(this,arguments)};
 
-var APPV='92';var _viewAvisos41=viewAvisos;viewAvisos=function(){return _viewAvisos41.apply(this,arguments)+'<p class="note" style="text-align:center;margin:18px 0 0;opacity:.6">Versión de la app: '+APPV+'</p>'};
+var APPV='93';var _viewAvisos41=viewAvisos;viewAvisos=function(){return _viewAvisos41.apply(this,arguments)+'<p class="note" style="text-align:center;margin:18px 0 0;opacity:.6">Versión de la app: '+APPV+'</p>'};
 /* ===== 13 dic: pestaña Clientes (base de datos, cumpleaños, top 10, descarga); crear cliente con solo el nombre ===== */
 ICON.clientes='<svg viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.3"/><path d="M3 19.5a6 6 0 0 1 12 0"/><circle cx="17" cy="9.5" r="2.5"/><path d="M15.5 14.2A5 5 0 0 1 21 19"/></svg>';
 var _tabList18=tabList;tabList=function(){var l=_tabList18();if(isAdmin()){var i=-1;l.forEach(function(t,k){if(t[0]==='equipo')i=k});l.splice(i+1,0,['clientes','Clientes'])}return l};
@@ -2961,6 +2961,7 @@ document.addEventListener('click',function(e){var b=e.target.closest&&e.target.c
 /* ===== v91: Finanzas se actualiza sola cuando el chat general anota algo ===== */
 var FIN_T=0,FIN_ULT=0;
 function finRecargar(espera){clearTimeout(FIN_T);FIN_T=setTimeout(function(){var bx=$('#finbox'),fr=bx&&bx.querySelector('iframe');try{if(fr&&fr.contentWindow.FIN){fr.contentWindow.FIN.recargar();FIN_ULT=Date.now()}}catch(e){}},espera||800)}
+var FIN_VISTOS={},FIN_VIST0=false;var _cbAp92=cbAplicar;cbAplicar=function(r){_cbAp92.apply(this,arguments);try{var nuevos=[];(S.cb.msgs||[]).forEach(function(m){if(!(m.regs||[]).length||FIN_VISTOS[m.id])return;FIN_VISTOS[m.id]=1;if(FIN_VIST0)nuevos=nuevos.concat(m.regs)});FIN_VIST0=true;if(nuevos.length){var fr=$('#finbox')&&$('#finbox').querySelector('iframe');if(fr&&fr.contentWindow.FIN&&fr.contentWindow.FIN.agregar)fr.contentWindow.FIN.agregar(nuevos);finRecargar(4000)}}catch(e){}};
 var _cbAp91=cbAplicar;cbAplicar=function(r){var antes=(S.cb&&S.cb.msgs||[]).map(function(m){return m.id+'|'+(m.estado||'')+'|'+((m.regs||[]).length)}).join(',');_cbAp91.apply(this,arguments);try{var ahora=(S.cb.msgs||[]).map(function(m){return m.id+'|'+(m.estado||'')+'|'+((m.regs||[]).length)}).join(',');if(antes!==ahora&&(S.cb.msgs||[]).some(function(m){return (m.regs||[]).length}))finRecargar(1200)}catch(e){}};
 var _finPos91=finPos;finPos=function(){_finPos91();if(S.tab==='informe'&&S.finT&&S.finT!=='agenda'&&Date.now()-FIN_ULT>45000){FIN_ULT=Date.now();finRecargar(300)}};
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&S.tab==='informe'&&S.finT!=='agenda')finRecargar(500)});

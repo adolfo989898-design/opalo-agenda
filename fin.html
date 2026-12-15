@@ -760,6 +760,11 @@ var _abC2=abrirCuenta;abrirCuenta=function(id){_abC2(id);var c=CU.filter(functio
  dr.querySelectorAll('h3').forEach(function(h){if(/^Historial/.test(h.textContent)){var t=h.nextElementSibling;if(t&&t.classList.contains('tw'))t.remove();h.remove()}});
  dr.insertAdjacentHTML('beforeend',cuHistHtml(c));
  if(c.tipo==='comision')dr.querySelectorAll('h2,h3,h4').forEach(function(h){if(/^Cómo ha bajado la deuda$/.test(h.textContent.trim()))h.textContent='Cómo ha ido sumando'});pintarOscuro()};
+/* ===== lo que anota el chat general aparece al instante (luego se confirma con el Excel) ===== */
+var HOJA_K={'cejas y pestañas':'cejas','servicio de uñas':'unas','cursos contabilidad':'cursos','aretes y accesorios':'acc'};
+window.FIN.agregar=function(regs){var n=0;(regs||[]).forEach(function(r){var k=HOJA_K[String(r.hoja||'').trim().toLowerCase()];if(!k)Object.keys(LIB).forEach(function(x){if(LIB[x].n&&String(r.hoja).trim().toLowerCase()===LIB[x].n.toLowerCase())k=x});if(!k||LK.indexOf(k)<0)return;
+ var t=/^i/i.test(r.tipo)?'I':'E',a={id:NEXT++,d:String(r.fecha||HOY).slice(0,10),l:k,t:t,c:String(r.concepto||''),m:r.medio||'Efectivo',v:Math.round(Number(r.precio)||0),o:(r.obs?r.obs+'. ':'')+'Desde chat de la app',src:'Chat IA',row:0};
+ if(!a.v||M.some(function(x){return key(x)===key(a)}))return;M.push(a);n++});if(n&&!S.form){render();toast(n===1?'Nuevo movimiento del chat ✓':n+' movimientos nuevos del chat ✓')}return n};
 
 })();
 </script>
