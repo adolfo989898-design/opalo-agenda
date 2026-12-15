@@ -1868,7 +1868,7 @@ document.addEventListener('click',function(e){var t=e.target;if(!t.closest)retur
  if($('#vstp')&&!t.closest('#vstp')){vstCerrar();e.stopPropagation()}},true);
 var _closeOver17=closeOver;closeOver=function(){vstCerrar();return _closeOver17.apply(this,arguments)};
 
-var APPV='90';var _viewAvisos41=viewAvisos;viewAvisos=function(){return _viewAvisos41.apply(this,arguments)+'<p class="note" style="text-align:center;margin:18px 0 0;opacity:.6">Versión de la app: '+APPV+'</p>'};
+var APPV='91';var _viewAvisos41=viewAvisos;viewAvisos=function(){return _viewAvisos41.apply(this,arguments)+'<p class="note" style="text-align:center;margin:18px 0 0;opacity:.6">Versión de la app: '+APPV+'</p>'};
 /* ===== 13 dic: pestaña Clientes (base de datos, cumpleaños, top 10, descarga); crear cliente con solo el nombre ===== */
 ICON.clientes='<svg viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.3"/><path d="M3 19.5a6 6 0 0 1 12 0"/><circle cx="17" cy="9.5" r="2.5"/><path d="M15.5 14.2A5 5 0 0 1 21 19"/></svg>';
 var _tabList18=tabList;tabList=function(){var l=_tabList18();if(isAdmin()){var i=-1;l.forEach(function(t,k){if(t[0]==='equipo')i=k});l.splice(i+1,0,['clientes','Clientes'])}return l};
@@ -2957,6 +2957,13 @@ document.addEventListener('click',function(e){var b=e.target.closest&&e.target.c
  if(a==='perfnom'){var v=($('#pfn').value||'').trim();if(v.length<2){msg('Escribe tu nombre');return}b.disabled=true;b.textContent='Guardando…';
   apiT({accion:'chatExtra',op:'perfil',que:'nombre',nombre:v}).then(function(r){b.disabled=false;b.textContent='Guardar nombre';if(!r.ok){msg(r.error);return}if(ME){ME.visible=r.visible;ls('opalo_me',JSON.stringify(ME))}var w=$('#who');if(w)w.textContent=miNombre();document.querySelectorAll('.perfb').forEach(function(x){x.textContent=miNombre()});msg('Listo, ahora te llamas '+r.visible+' ✓',1)}).catch(function(){b.disabled=false;b.textContent='Guardar nombre';msg('Sin conexión')});return}
  if(a==='cerrarotras'){b.disabled=true;b.textContent='Cerrando…';apiT({accion:'chatExtra',op:'perfil',que:'cerrarOtras'}).then(function(r){if(!r.ok||!r.token){b.disabled=false;b.textContent='Cerrar sesión en mis otros dispositivos';msg(r.error||'No se pudo');return}TOK=r.token;ls('opalo_tok',TOK);b.textContent='Listo ✓';msg('Se cerró tu sesión en todos los demás celulares y computadores. Aquí sigues adentro.',1)}).catch(function(){b.disabled=false;b.textContent='Cerrar sesión en mis otros dispositivos';msg('Sin conexión')});return}},true);
+
+/* ===== v91: Finanzas se actualiza sola cuando el chat general anota algo ===== */
+var FIN_T=0,FIN_ULT=0;
+function finRecargar(espera){clearTimeout(FIN_T);FIN_T=setTimeout(function(){var bx=$('#finbox'),fr=bx&&bx.querySelector('iframe');try{if(fr&&fr.contentWindow.FIN){fr.contentWindow.FIN.recargar();FIN_ULT=Date.now()}}catch(e){}},espera||800)}
+var _cbAp91=cbAplicar;cbAplicar=function(r){var antes=(S.cb&&S.cb.msgs||[]).map(function(m){return m.id+'|'+(m.estado||'')+'|'+((m.regs||[]).length)}).join(',');_cbAp91.apply(this,arguments);try{var ahora=(S.cb.msgs||[]).map(function(m){return m.id+'|'+(m.estado||'')+'|'+((m.regs||[]).length)}).join(',');if(antes!==ahora&&(S.cb.msgs||[]).some(function(m){return (m.regs||[]).length}))finRecargar(1200)}catch(e){}};
+var _finPos91=finPos;finPos=function(){_finPos91();if(S.tab==='informe'&&S.finT&&S.finT!=='agenda'&&Date.now()-FIN_ULT>45000){FIN_ULT=Date.now();finRecargar(300)}};
+document.addEventListener('visibilitychange',function(){if(!document.hidden&&S.tab==='informe'&&S.finT!=='agenda')finRecargar(500)});
 
 /* inicio */
 tick();festivos(TODAY.getFullYear());festivos(TODAY.getFullYear()+1);
