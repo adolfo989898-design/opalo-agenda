@@ -743,7 +743,7 @@ function cuHistHtml(c){var run=0,rows=c.mv.map(function(m,i){return {m:m,i:i}}).
   return '<div class="chr"><span class="chd">'+(m.d?fechaTxt(m.d):'Inicio')+'</span><span class="chc"><b>'+esc(a?(c.tipo==='comision'?'Pago de comisiones':(m.c||'Abono')):(c.tipo==='comision'?'Comisión del día':(m.c||'Cargo')))+'</b>'+(m.o&&!/^desde agenda/i.test(m.o)?'<small>'+esc(m.o)+'</small>':'')+(m.m?'<small>'+esc(m.m)+'</small>':'')+'</span><span class="chv"><b class="'+(a?'pos':'neg')+'">'+(a?'−':'+')+plata(m.v)+'</b><small>Saldo '+plata(x.s)+'</small></span>'+(m.cp?'<button class="cpok" data-a="cumvcp" data-v="'+x.i+'" aria-label="Ver comprobante">'+CLIP+'</button>':'')+'</div>'}).join('')+'</div>'}
 var _abC2=abrirCuenta;abrirCuenta=function(id){_abC2(id);var c=CU.filter(function(x){return x.id===id})[0],dr=document.querySelector('#over .dr');if(!c||!dr)return;
  dr.querySelectorAll('h3').forEach(function(h){if(/^Historial/.test(h.textContent)){var t=h.nextElementSibling;if(t&&t.classList.contains('tw'))t.remove();h.remove()}});
- var st=dr.querySelector('.cust');if(st)st.insertAdjacentHTML('afterend',cuHistHtml(c));else dr.insertAdjacentHTML('beforeend',cuHistHtml(c));
+ dr.insertAdjacentHTML('beforeend',cuHistHtml(c));
  if(c.tipo==='comision')dr.querySelectorAll('h2,h3,h4').forEach(function(h){if(/^Cómo ha bajado la deuda$/.test(h.textContent.trim()))h.textContent='Cómo ha ido sumando'});pintarOscuro()};
 
 })();
