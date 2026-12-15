@@ -1868,7 +1868,7 @@ document.addEventListener('click',function(e){var t=e.target;if(!t.closest)retur
  if($('#vstp')&&!t.closest('#vstp')){vstCerrar();e.stopPropagation()}},true);
 var _closeOver17=closeOver;closeOver=function(){vstCerrar();return _closeOver17.apply(this,arguments)};
 
-var APPV='80';var _viewAvisos41=viewAvisos;viewAvisos=function(){return _viewAvisos41.apply(this,arguments)+'<p class="note" style="text-align:center;margin:18px 0 0;opacity:.6">Versión de la app: '+APPV+'</p>'};
+var APPV='81';var _viewAvisos41=viewAvisos;viewAvisos=function(){return _viewAvisos41.apply(this,arguments)+'<p class="note" style="text-align:center;margin:18px 0 0;opacity:.6">Versión de la app: '+APPV+'</p>'};
 /* ===== 13 dic: pestaña Clientes (base de datos, cumpleaños, top 10, descarga); crear cliente con solo el nombre ===== */
 ICON.clientes='<svg viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.3"/><path d="M3 19.5a6 6 0 0 1 12 0"/><circle cx="17" cy="9.5" r="2.5"/><path d="M15.5 14.2A5 5 0 0 1 21 19"/></svg>';
 var _tabList18=tabList;tabList=function(){var l=_tabList18();if(isAdmin()){var i=-1;l.forEach(function(t,k){if(t[0]==='equipo')i=k});l.splice(i+1,0,['clientes','Clientes'])}return l};
@@ -2919,6 +2919,27 @@ function vzUp(){if(!VZ.hold)return;VZ.hold=false;var b=$('#cbrec');if(b)b.style.
  if(Date.now()-VZ.down<450){if(VZ.on){vzUI('lock');VZ.send=null}return}
  if(VZ.rec)vzFin(true);else VZ.send=true}
 document.addEventListener('pointerup',vzUp,true);document.addEventListener('pointercancel',function(){if(VZ.hold){VZ.hold=false;if(VZ.on)vzUI('lock')}},true);
+
+/* ===== v81: Finanzas dentro de Informe (lee y escribe en el Excel de contabilidad) ===== */
+window.OPALO_FIN_API=function(b){return apiT(b)};
+window.OPALO_FIN_YO=function(){return {n:cbYo(),adm:isAdmin()}};
+function finPuede(){if(!S.user)return false;if(isAdmin())return true;var n=String(S.user).toLowerCase();return n==='anyi silva'||n==='lorena'}
+S.finT='agenda';
+(function(){var st=document.createElement('style');st.textContent='.fintabs{display:flex;gap:4px;margin:0 0 12px;padding:4px;border-radius:14px;background:var(--soft);overflow-x:auto;scrollbar-width:none}.fintabs::-webkit-scrollbar{display:none}.fintabs button{flex:1 0 auto;border:0;background:transparent;color:var(--ink);font:inherit;font-size:13px;font-weight:600;padding:9px 12px;border-radius:10px;cursor:pointer;white-space:nowrap}.fintabs button[aria-selected=true]{background:var(--brand);color:#fff}#finbox{position:fixed;z-index:5;border-radius:14px;overflow:hidden;background:#FBF6F5;display:none}#finbox iframe{width:100%;height:100%;border:0;display:block}';document.head.appendChild(st)})();
+function finTabs(){return '<div class="fintabs" role="tablist" aria-label="Secciones del informe">'+[['agenda','Agenda'],['resumen','Finanzas'],['movs','Movimientos'],['cuentas','Por pagar']].map(function(t){return '<button type="button" role="tab" data-act="fint" data-v="'+t[0]+'" aria-selected="'+(S.finT===t[0])+'">'+t[1]+'</button>'}).join('')+'</div>'}
+var _vi81=viewInforme;viewInforme=function(){if(!finPuede())return _vi81.apply(this,arguments);if(S.finT!=='agenda')return finTabs();return finTabs()+_vi81.apply(this,arguments)};
+function finPos(){var bx=$('#finbox'),on=S.user&&S.tab==='informe'&&finPuede()&&S.finT!=='agenda';
+ if(!on){if(bx)bx.style.display='none';return}
+ if(!bx){bx=document.createElement('div');bx.id='finbox';document.body.appendChild(bx)}
+ var fr=bx.querySelector('iframe');if(!fr||bx.getAttribute('data-u')!==S.user){bx.innerHTML='';bx.setAttribute('data-u',S.user);fr=document.createElement('iframe');fr.title='Finanzas';fr.src='fin.html?v='+APPV+'#'+S.finT;bx.appendChild(fr)}
+ else{try{fr.contentWindow.FIN&&fr.contentWindow.FIN.tab(S.finT)}catch(e){}}
+ var m=$('#main'),nv=m&&m.querySelector('.fintabs');if(!m||!nv){bx.style.display='none';return}
+ var rm=m.getBoundingClientRect(),rn=nv.getBoundingClientRect(),top=rn.bottom+6;
+ bx.style.top=top+'px';bx.style.left=rm.left+'px';bx.style.width=rm.width+'px';bx.style.height=Math.max(200,rm.bottom-top)+'px';bx.style.display='block'}
+var _render81=render;render=function(){_render81.apply(this,arguments);try{finPos()}catch(e){}};
+window.addEventListener('resize',function(){try{finPos()}catch(e){}});
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-act="fint"]');if(!b)return;e.stopPropagation();S.finT=b.getAttribute('data-v');render(false)},true);
+var _salir81=salir;salir=function(){var bx=$('#finbox');if(bx)bx.remove();return _salir81.apply(this,arguments)};
 
 /* inicio */
 tick();festivos(TODAY.getFullYear());festivos(TODAY.getFullYear()+1);
