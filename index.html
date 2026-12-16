@@ -1868,7 +1868,7 @@ document.addEventListener('click',function(e){var t=e.target;if(!t.closest)retur
  if($('#vstp')&&!t.closest('#vstp')){vstCerrar();e.stopPropagation()}},true);
 var _closeOver17=closeOver;closeOver=function(){vstCerrar();return _closeOver17.apply(this,arguments)};
 
-var APPV='96';var _viewAvisos41=viewAvisos;viewAvisos=function(){return _viewAvisos41.apply(this,arguments)+'<p class="note" style="text-align:center;margin:18px 0 0;opacity:.6">Versión de la app: '+APPV+'</p>'};
+var APPV='97';var _viewAvisos41=viewAvisos;viewAvisos=function(){return _viewAvisos41.apply(this,arguments)+'<p class="note" style="text-align:center;margin:18px 0 0;opacity:.6">Versión de la app: '+APPV+'</p>'};
 /* ===== 13 dic: pestaña Clientes (base de datos, cumpleaños, top 10, descarga); crear cliente con solo el nombre ===== */
 ICON.clientes='<svg viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.3"/><path d="M3 19.5a6 6 0 0 1 12 0"/><circle cx="17" cy="9.5" r="2.5"/><path d="M15.5 14.2A5 5 0 0 1 21 19"/></svg>';
 var _tabList18=tabList;tabList=function(){var l=_tabList18();if(isAdmin()){var i=-1;l.forEach(function(t,k){if(t[0]==='equipo')i=k});l.splice(i+1,0,['clientes','Clientes'])}return l};
@@ -2235,7 +2235,7 @@ var CB_DOTS='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" 
 function cbHora(f){if(!f)return '';var d=f.slice(0,10),h=f.slice(11,16),hh=+h.slice(0,2),mm=h.slice(3);var t=((hh%12)||12)+':'+mm+' '+(hh<12?'am':'pm');return (d===TODAY_ISO?'':dlong(d)+' · ')+t}
 function cbAhora(){var d=new Date();return iso(TODAY)+'T'+('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)}
 function cbCid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8)}
-function cbReg(g){return '<li class="'+(g.borrado?'del':'')+'"><span class="cbt '+(g.borrado?'x':(g.tipo==='Ingreso'?'in':'eg'))+'">'+(g.borrado?'Eliminado':(g.tipo==='Ingreso'?'Ingreso':'Gasto'))+'</span><span class="cbc">'+esc(String(g.concepto||'').trim())+'<small>'+esc(g.medio)+' · '+esc(dlong(g.fecha))+' · '+esc(String(g.hoja||'').trim())+'</small></span><b>'+money(g.precio)+'</b></li>'}
+function cbReg(g){return '<li class="'+(g.borrado?'del':'')+'"><span class="cbt '+(g.borrado?'x':(g.tipo==='Ingreso'?'in':'eg'))+'">'+(g.borrado?'Eliminado':(g.tipo==='cuenta'?'Por pagar':g.tipo==='Ingreso'?'Ingreso':'Gasto'))+'</span><span class="cbc">'+esc(String(g.concepto||'').trim())+'<small>'+esc(g.medio)+' · '+esc(dlong(g.fecha))+' · '+esc(String(g.hoja||'').trim())+'</small></span><b>'+money(g.precio)+'</b></li>'}
 function cbPend(){var n=0;cbPropios().forEach(function(m){if(m.estado==='duda'||m.estado==='error'||m.estado==='propuesta')n++});return n+S.cb.local.length}
 function cbVistoK(){return 'opalo_cbvisto_'+(S.user||'')}
 function cbVistos(){if(S.cb.visU!==S.user){S.cb.visU=S.user;var v=null;try{v=JSON.parse(localStorage.getItem(cbVistoK())||'null')}catch(e){}S.cb.vis=v}return S.cb.vis}
@@ -2563,7 +2563,7 @@ function cbPartes(m){if(m.estado==='sug')return {cls:'cbm sugs',me:'<div class="
  var ia='',cls='',rb=(c!=='pendiente'&&c!=='duda'&&yo)?'<button type="button" class="cbrb" data-cb="resp" data-v="'+esc(m.id)+'" aria-label="Responder a este mensaje" title="Responder"><svg viewBox="0 0 24 24"><path d="M10 8V4l-7 7 7 7v-4.1c5 0 8.5 1.6 11 5.1-1-5-4-10-11-11z"/></svg></button>':'';
  if(c==='pendiente'){cls='typing';ia='<span class="cbdots"><i></i><i></i><i></i></span>'}
  else if(esCita&&(c==='propuesta'||c==='agendado'||c==='descartado')){ia=esc(m.resp||'')+cbCitaCard(m)}
- else if(c==='procesado'||c==='corregido'||c==='eliminado'){var vivos=(m.regs||[]).some(function(g){return !g.borrado});
+ else if(c==='procesado'||c==='corregido'||c==='eliminado'){var vivos=(m.regs||[]).some(function(g){return !g.borrado&&!g.nd&&g.tipo!=='cuenta'});
   ia=cbTexto(m.resp||'Listo')+(c==='procesado'&&!(m.regs&&m.regs.length)&&String(m.resp||'').length>60?'<button type="button" class="cblink cbcopy" data-cb="copiar" data-v="'+esc(m.id)+'">Copiar</button>':'')+(m.regs&&m.regs.length?'<ul class="cbregs">'+m.regs.map(cbReg).join('')+'</ul>':'')+(c==='procesado'&&vivos?'<button type="button" class="cblink" data-cb="desh" data-v="'+esc(m.id)+'">Deshacer</button>':'')+(c==='corregido'?'<span class="cbtag">Corregido más abajo</span>':c==='eliminado'?'<span class="cbtag">Eliminado del Excel</span>':'')}
  else if(c==='duda'){cls='q';ia=cbTexto(m.resp)+'<button type="button" class="cbchip" data-cb="resp" data-v="'+esc(m.id)+'">Responder</button>'}
  else if(c==='respondido'){ia=cbTexto(m.resp)}
