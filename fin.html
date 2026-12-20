@@ -669,7 +669,7 @@ var _render=render;render=function(){_render();var tb=document.querySelector('.t
  if(!FIN_TODO)document.querySelectorAll('[data-a="cuabono"][data-v^="com:"]').forEach(function(x){x.remove()});var hp=document.querySelector('.hd .ht p');if(hp&&FIN_CARGA)hp.textContent=(ROLES.yo.lib.length===1?'Solo '+LIB[ROLES.yo.lib[0]].n+'. ':'')+'Todo se guarda al instante en el Excel de contabilidad.'};
 window.FIN={tab:function(t){try{if(!$('#over').hidden)cerrar();var vz=$('#visor');if(vz){vz.hidden=true;vz.innerHTML=''}}catch(e){}if(S.tab!==t){S.tab=t;S.pag=0;if(M.length)render();window.scrollTo(0,0)}},recargar:function(){return finCargar(true)}};
 (function(){var P=window.parent,yo=P&&P.OPALO_FIN_YO?P.OPALO_FIN_YO():{n:'',adm:false};FIN_NOM=yo.n;FIN_ADM=!!yo.adm;
- var t=(location.hash||'').slice(1);if(/^(resumen|movs|cuentas|informe)$/.test(t))S.tab=t;S.per=mesDe(HOY);
+ var t=(location.hash||'').slice(1);if(/^(resumen|movs|cuentas|informe|multas)$/.test(t))S.tab=t;S.per=mesDe(HOY);
  try{var c=JSON.parse(localStorage.getItem('opalo_fin_cache')||'null');if(c&&c.mov){finAplicar(c);FIN_CARGA=null;render()}}catch(e){}
  finCargar()})();
 /* ===== 15 dic: tocar gráficas para ver el detalle ===== */
@@ -1005,9 +1005,9 @@ function mlMesMov(k,n){var y=+k.slice(0,4),m=+k.slice(5,7)-1+n;y+=Math.floor(m/1
 function mlFecha(d){if(!d)return '';var M=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];return (+d.slice(8,10))+' '+M[+d.slice(5,7)-1]}
 function mlE(t){return String(t==null?'':t).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function mlCargar(quiet){if(ML.cargando)return;ML.cargando=true;if(!quiet&&!ML.l)mlPintar();
- finApi({op:'finMultas'}).then(function(r){ML.l=r.multas||[];ML.trabs=r.trabs||[];ML.err='';ML.cargando=false;if(S.tab==='multas')mlPintar()},function(e){ML.cargando=false;ML.err=e.message;if(S.tab==='multas')mlPintar()})}
+ finApi({op:'finMultas'}).then(function(r){ML.l=r.multas||[];ML.trabs=r.trabs||[];ML.yo=r.yo||'';if(ML.yo&&ML.filtro==='pend')ML.filtro='todas';ML.err='';ML.cargando=false;if(S.tab==='multas')mlPintar()},function(e){ML.cargando=false;ML.err=e.message;if(S.tab==='multas')mlPintar()})}
 function mlNombres(){var o={};(ML.trabs||[]).forEach(function(n){if(n)o[n]=1});(ML.l||[]).forEach(function(x){if(x.w)o[x.w]=1});return Object.keys(o).sort(function(a,b){return a.localeCompare(b,'es')})}
-function mlPintar(){var mn=document.getElementById('main');if(!mn)return;
+function mlPintar(){var mn=document.getElementById('main');if(!mn)return;if(ML.yo)return mlPintarYo(mn);
  var h='<header class="hd"><div class="ht"><h1>Multas</h1><p>Lo que cada trabajador debe por multas (llegar tarde, etc.) y lo que ya pagó. Va aparte: no entra como ingreso en la contabilidad.</p></div></header>';
  if(!ML.l){mn.innerHTML=h+'<div class="card mlvac">'+(ML.err?'No pude cargar las multas: '+mlE(ML.err)+' <button class="btn2" data-ml="rec">Reintentar</button>':'Cargando multas…')+'</div>';return}
  var mes=ML.mes,L=ML.l,pend=L.filter(function(x){return !x.pag}),totP=pend.reduce(function(s,x){return s+x.v},0);
@@ -1064,6 +1064,13 @@ var _fDescML=fDesc;fDesc=function(b){if(b.op!=='finMulta')return _fDescML(b);var
 var _fDondeML=fDonde;fDonde=function(b){return b.op==='finMulta'?{tab:'multas'}:_fDondeML(b)};
 var _fcML=finCargar;finCargar=function(sil){var p=_fcML(sil);if(S.tab==='multas'&&ML.l&&!FCOLA.length)mlCargar(true);return p};
 var _fMostML=fMostrar;fMostrar=function(it,dir){if(it.b.op!=='finMulta')return _fMostML(it,dir);fIr('multas');ML.cargando=false;mlCargar(true);fBanner((dir!=='redo'?'Se devolvió: ':'Se volvió a hacer: ')+it.d,dir)};
+
+function mlPintarYo(mn){var L=ML.l.slice().sort(function(a,b){return a.d<b.d?1:-1}),P=L.filter(function(x){return !x.pag}),G=L.filter(function(x){return x.pag}),mes=HOY.slice(0,7),dm=L.filter(function(x){return x.d.slice(0,7)===mes}),V=ML.filtro==='pend'?P:ML.filtro==='pag'?G:L;
+ var h='<header class="hd"><div class="ht"><h1>Mis multas</h1><p>Aquí ves solo tus multas: cuándo fueron, por qué, y cuáles ya pagaste. Lo que se recoge se usa a fin de mes para premiar a las más cumplidas ★</p></div></header>';
+ h+='<div class="mlk"><div class="card mlkc'+(P.length?' deb':' pot')+'"><span>Debes</span><b>'+mlPlata(P.reduce(function(s,x){return s+x.v},0))+'</b><small>'+(P.length?P.length+' pendiente'+(P.length>1?'s':''):'Estás al día ✓')+'</small></div><div class="card mlkc"><span>Ya pagaste</span><b>'+mlPlata(G.reduce(function(s,x){return s+x.v},0))+'</b><small>'+G.length+' multa'+(G.length===1?'':'s')+'</small></div><div class="card mlkc"><span>Este mes</span><b>'+dm.length+'</b><small>'+(dm.length?'multa'+(dm.length>1?'s':''):'Sin multas este mes ★')+'</small></div></div>';
+ h+='<div class="card"><div class="mlhh"><h3 class="mlh3">Historial</h3><span style="flex:1"></span><div class="mlseg">'+[['todas','Todas'],['pend','Pendientes'],['pag','Pagadas']].map(function(t){return '<button data-ml="fil" data-v="'+t[0]+'" aria-pressed="'+(ML.filtro===t[0])+'">'+t[1]+'</button>'}).join('')+'</div></div>';
+ h+=V.length?'<div class="mll">'+V.map(function(x){return '<div class="mlr'+(x.pag?' pag':'')+'"><div class="mlri"><b>'+mlE(x.mo)+' · '+mlPlata(x.v)+'</b><span>'+mlFecha(x.d)+' '+x.d.slice(0,4)+(x.o?' · '+mlE(x.o):'')+'</span>'+(x.pag?'<small class="ok">Pagada el '+mlFecha(x.dp)+(x.m?' · '+mlE(x.m):'')+'</small>':'<small class="pe">Pendiente</small>')+'</div></div>'}).join('')+'</div>':'<p class="mlsub">'+(ML.filtro==='pend'?'No debes ninguna multa ✓':'No hay multas para mostrar.')+'</p>';
+ mn.innerHTML=h+'</div>';try{pintarOscuro()}catch(e){}}
 
 })();
 </script>
