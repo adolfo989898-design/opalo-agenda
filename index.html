@@ -1872,7 +1872,7 @@ document.addEventListener('click',function(e){var t=e.target;if(!t.closest)retur
  if($('#vstp')&&!t.closest('#vstp')){vstCerrar();e.stopPropagation()}},true);
 var _closeOver17=closeOver;closeOver=function(){vstCerrar();return _closeOver17.apply(this,arguments)};
 
-var APPV='105';var _viewAvisos41=viewAvisos;viewAvisos=function(){return _viewAvisos41.apply(this,arguments)+'<p class="note" style="text-align:center;margin:18px 0 0;opacity:.6">Versión de la app: '+APPV+'</p>'};
+var APPV='106';var _viewAvisos41=viewAvisos;viewAvisos=function(){return _viewAvisos41.apply(this,arguments)+'<p class="note" style="text-align:center;margin:18px 0 0;opacity:.6">Versión de la app: '+APPV+'</p>'};
 /* ===== 13 dic: pestaña Clientes (base de datos, cumpleaños, top 10, descarga); crear cliente con solo el nombre ===== */
 ICON.clientes='<svg viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.3"/><path d="M3 19.5a6 6 0 0 1 12 0"/><circle cx="17" cy="9.5" r="2.5"/><path d="M15.5 14.2A5 5 0 0 1 21 19"/></svg>';
 var _tabList18=tabList;tabList=function(){var l=_tabList18();if(isAdmin()){var i=-1;l.forEach(function(t,k){if(t[0]==='equipo')i=k});l.splice(i+1,0,['clientes','Clientes'])}return l};
@@ -2395,14 +2395,14 @@ function cbLiquidacion(x){var w=null;W.forEach(function(q){var n=nrm(q.n),f=n.sp
 function cbAvisoSinConf(){var d=iso(addDays(TODAY,1)),cs=APPS.filter(function(a){return a.d===d&&(puedeW(a.w))&&!frees(a)&&a.st!=='No disponible'&&a.cl&&a.cf!=='Confirmó'&&a.st!=='Confirmado'}).sort(function(a,b){return a.t-b.t});
  if(!cs.length)return '';return 'Mañana hay '+cs.length+' cita'+(cs.length>1?'s':'')+' sin confirmar. Toca el botón para mandarles el recordatorio:\n'+cs.map(function(a){return '• '+tl(a.t)+' · '+(a.sv||'')+' · '+a.cl.trim()+(isAdmin()?' · '+a.w:'')+(a.sid?' #'+a.sid:'')+(a.ph?' ⟦rec|'+(a.sid||'L'+a.id)+'⟧':'')}).join('\n')}
 function cbAvisoHuecos(){var ws=isAdmin()?W.map(function(q){return q.n}):[S.user].concat(GEST()),lin=[];ws.forEach(function(w){var R=cbLibres(w,TODAY_ISO,'',60);if(R&&R.length){var tot=R.reduce(function(s,r){return s+r.b-r.a},0);if(tot>=60)lin.push('• '+w+': '+R.map(function(r){return tr(r.a,r.b)}).join(', '))}});
- if(!lin.length)return '';return 'Buenos días ♡ Hoy quedan estos espacios libres de una hora o más (buen momento para publicar una historia o escribir a clientes):\n'+lin.join('\n')+'\nPregúntame «¿a quién le toca retoque?» y te doy a quién escribirle.'}
+ if(!lin.length)return '';if(typeof noWa==='function'&&noWa())return 'Buenos días ♡ Hoy tienes estos espacios libres de una hora o más:\n'+lin.join('\n');return 'Buenos días ♡ Hoy quedan estos espacios libres de una hora o más (buen momento para publicar una historia o escribir a clientes):\n'+lin.join('\n')+'\nPregúntame «¿a quién le toca retoque?» y te doy a quién escribirle.'}
 function cbAvisoSinPago(){var d=iso(addDays(TODAY,-1)),cs=APPS.filter(function(a){return a.d>=iso(addDays(TODAY,-3))&&a.d<=d&&(puedeW(a.w))&&a.st==='Atendido'&&!pagoDe(a)});
  if(!cs.length)return '';return 'Hay '+cs.length+' cita'+(cs.length>1?'s':'')+' atendida'+(cs.length>1?'s':'')+' de los últimos días sin pago anotado:\n'+cs.map(function(a){return '• '+tl(a.t)+' · '+dlong(a.d)+' · '+(a.sv||'')+' · '+(a.cl||'').trim()+(isAdmin()?' · '+a.w:'')+(a.sid?' #'+a.sid:'')}).join('\n')+'\nPuedes decirme por ejemplo «la de '+cbNomCorto(cs[0].cl)+' pagó 35 mil en efectivo».'}
 function cbAvisoCierre(){if(!pagosOk()&&isAdmin())return '';var r=cbGanancias('cuanto hoy',{a:TODAY_ISO,b:TODAY_ISO,l:'hoy',k:'hoy'});if(/^(Hoy no|No hay)/.test(r))return '';return 'Cierre del día ★\n'+r+(isAdmin()&&S.cb.meta?'\n'+cbMetaTxt():'')}
 function cbAvisos(){if(/[?&]chat=1/.test(location.search)&&!S.cb.autoAb){S.cb.autoAb=1;if(!S.cb.open)setTimeout(cbAbrir,300)}
  if(!S.cb.loaded||!S.user||!APPS.length)return;var h=new Date().getHours(),hoy=TODAY_ISO,L=[];
  if(h>=6&&h<13){L.push(['huecos',cbAvisoHuecos]);L.push(['sinpago',cbAvisoSinPago])}
- if(h>=15)L.push(['conf',cbAvisoSinConf]);if(h>=20)L.push(['cierre',cbAvisoCierre]);
+ if(h>=15&&!(typeof noWa==='function'&&noWa()))L.push(['conf',cbAvisoSinConf]);if(h>=20)L.push(['cierre',cbAvisoCierre]);
  L.forEach(function(q){var tag='⟦aviso:'+q[0]+':'+hoy+'⟧',k='opalo_av_'+S.user+'_'+q[0]+'_'+hoy;try{if(localStorage.getItem(k))return}catch(e){}
   if(S.cb.msgs.some(function(m){return m.texto===tag}))return;var t='';try{t=q[1]()}catch(e){}try{localStorage.setItem(k,'1')}catch(e){}if(!t)return;
   var cid=cbCid();S.cb.msgs.push({id:'M'+cid,fecha:cbAhora(),u:cbYo(),texto:tag,estado:'procesado',resp:t,regs:[],padre:''});cbPintar();if(!S.cb.open){cbPeek('<b>Asistente</b> '+esc(t.split('\n')[0].slice(0,70)));cbSonido('notif')}
@@ -2530,7 +2530,7 @@ function cbEditar(id){var m=S.cb.msgs.filter(function(x){return x.id===id})[0];i
  cbMarcar(id,'agendado','\u2713 Cita de '+((a.cl||'Sin cliente').trim())+' actualizada: '+r.ch.map(function(x){return x[0].toLowerCase()+' '+x[2]}).join(', ')+'.'+sug)}
 /* ---------- un mensaje: burbuja propia + respuesta ---------- */
 function cbSugs(){var b=isAdmin()?['\u00bfCu\u00e1ntas citas hay hoy?','Agendar una cita','Hazme un informe de esta semana']:['\u00bfCu\u00e1ntas citas tengo hoy?','\u00bfCu\u00e1l es mi pr\u00f3xima cita?','Agendar una cita'];
- var f=cbFrecuentes().filter(function(t){return b.map(nrm).indexOf(nrm(t))<0});return f.slice(0,2).concat(b).slice(0,4)}
+ var f=cbFrecuentes().filter(function(t){return String(t).charAt(0)!=='\u27e6'&&b.map(nrm).indexOf(nrm(t))<0});return f.slice(0,2).concat(b).slice(0,4)}
 function cb12(h,m){h=+h;return ((h%12)||12)+':'+m+' '+(h<12?'am':'pm')}
 function cbCitaLinea(cod,hora,resto,dPref){var a=cod?cbBuscarCita(cod):null;if(a)return mine(a)?a:null;
  var m=/(\d{1,2}):(\d{2})\s*([ap])?/i.exec(hora||'');if(!m)return null;var h=+m[1]%12,mi=+m[2],ts=m[3]?[(h+(/p/i.test(m[3])?12:0))*60+mi]:[h*60+mi,(h+12)*60+mi];
@@ -2612,7 +2612,7 @@ function cbLista2(){var l=$('#cbl');if(!l)return;var eq=$('#cbeq');if(S.cb.equip
  [].slice.call(cont.children).forEach(function(el){if(!keep[el.getAttribute('data-k')]){if(el._sale)return;if(el.getAttribute('data-k')==='sug'){el._sale=1;el.classList.add('sale');setTimeout(function(){el.remove()},280)}else el.remove()}});
  if(!S.cb.pintado||abajo||S.cb.bajar){l.scrollTop=l.scrollHeight;S.cb.bajar=false}S.cb.pintado=true}
 function cbFrecuentes(){var yo=S.cb.msgs.filter(cbMio),g={};
- yo.forEach(function(m){var t=String(m.texto||'').trim();if(!t||m.padre)return;var k=nrm(t).replace(/\$?\s?[\d.,]+\s?(k|mil)?/g,'#').replace(/[^a-z#\s]/g,'').replace(/\s+/g,' ').trim();if(k.length<3)return;g[k]=g[k]||{n:0,t:t};g[k].n++;g[k].t=t});
+ yo.forEach(function(m){var t=String(m.texto||'').trim();if(!t||m.padre||t.charAt(0)==='\u27e6')return;var k=nrm(t).replace(/\$?\s?[\d.,]+\s?(k|mil)?/g,'#').replace(/[^a-z#\s]/g,'').replace(/\s+/g,' ').trim();if(k.length<3)return;g[k]=g[k]||{n:0,t:t};g[k].n++;g[k].t=t});
  var top=Object.keys(g).filter(function(k){return g[k].n>=2}).sort(function(a,b){return g[b].n-g[a].n}).slice(0,3).map(function(k){return g[k].t});
  var base=['¿Cuántas citas tengo hoy?','¿Cuál es mi próxima cita?','Agendar una cita'];if(isAdmin())base=['¿Cuántas citas hay hoy?','Agendar una cita','¿Cuántas citas hay mañana?'];
  base.forEach(function(b){if(top.length<3&&top.map(nrm).indexOf(nrm(b))<0)top.push(b)});return top.slice(0,3)}
@@ -3042,6 +3042,13 @@ function mmView(){if(!MM.l||Date.now()-MM.t>60000)mmCargar();
 var _viMM=viewInforme;viewInforme=function(){if(!S.user||finPuede())return _viMM.apply(this,arguments);if(S.finT==='multas')return mmTabs()+mmView();if(!MM.l)mmCargar();return mmTabs()+_viMM.apply(this,arguments)};
 document.addEventListener('click',function(e){var b=e.target.closest('[data-act="mmf"]');if(!b)return;e.stopPropagation();MM.f=b.getAttribute('data-v');render(false)},true);
 (function(){var st=document.createElement('style');st.textContent='.mmbd{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--bad);color:#fff;font-size:11px;margin-left:4px}.mmw{padding:2px 0 30px}.mmh{font-family:var(--display);font-size:28px;margin:4px 0 2px}.mms{color:var(--muted);font-size:13.5px;margin:0 0 14px}.mmk{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:12px}.mmc{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px 16px;display:flex;flex-direction:column;gap:3px;min-width:0}.mmc span{font-size:12.5px;color:var(--muted)}.mmc b{font-size:22px;font-variant-numeric:tabular-nums}.mmc small{font-size:12px;color:var(--muted)}.mmc.deb b{color:var(--bad)}.mmc.ok b{color:var(--ok)}.mml{gap:0}.mmhh{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px}.mmhh>b{font-size:16px}.mmseg{display:flex;gap:2px;background:var(--soft);padding:3px;border-radius:11px}.mmseg button{border:0;background:none;color:var(--ink);font:inherit;font-size:13px;padding:6px 10px;border-radius:9px;cursor:pointer}.mmseg button[aria-pressed=true]{background:var(--surface);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.15)}.mmr{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 0;border-top:1px solid var(--line)}.mmr>div:first-child{display:flex;flex-direction:column;gap:2px;min-width:0}.mmr>div:first-child b{font-size:15px;font-weight:600;font-family:var(--body)}.mmr span{font-size:13px;color:var(--muted)}.mmv{display:flex;flex-direction:column;align-items:flex-end;gap:2px;flex:none}.mmv b{font-size:15px;font-variant-numeric:tabular-nums}.mmv small{font-size:12px;font-weight:600}.mmv small.ok{color:var(--ok)}.mmv small.deb{color:var(--bad)}@media(max-width:600px){.mmk{grid-template-columns:1fr 1fr}.mmk .mmc:first-child{grid-column:1/-1}}';document.head.appendChild(st)})();
+
+/* ===== 20 dic: las trabajadoras no escriben a clientes por WhatsApp (sin botones de recordatorio/reagendar/cumpleaños) ===== */
+function noWa(){if(!S.user||isAdmin())return false;if(typeof ME!=='undefined'&&ME&&(ME.rol==='admin'||ME.adm))return false;return String(S.user).toLowerCase()!=='anyi silva'}
+function noWaAplicar(){document.documentElement.classList.toggle('nowa',noWa())}
+var _renderNW=render;render=function(){var r=_renderNW.apply(this,arguments);try{noWaAplicar()}catch(e){}return r};
+(function(){var st=document.createElement('style');st.textContent='html.nowa a[href*="wa.me"],html.nowa .rmi,html.nowa .cbwa,html.nowa [data-act="rem"],html.nowa [data-act="cummsg"],html.nowa [data-rec]{display:none!important}';document.head.appendChild(st)})();
+document.addEventListener('click',function(e){if(!noWa())return;var a=e.target.closest&&e.target.closest('a[href*="wa.me"],[data-act="rem"],[data-act="cummsg"],[data-rec]');if(!a)return;e.preventDefault();e.stopPropagation()},true);
 
 window.FDP_SEL='#infd1,#infd2';
 
