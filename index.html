@@ -1872,7 +1872,7 @@ document.addEventListener('click',function(e){var t=e.target;if(!t.closest)retur
  if($('#vstp')&&!t.closest('#vstp')){vstCerrar();e.stopPropagation()}},true);
 var _closeOver17=closeOver;closeOver=function(){vstCerrar();return _closeOver17.apply(this,arguments)};
 
-var APPV='108';var _viewAvisos41=viewAvisos;viewAvisos=function(){return _viewAvisos41.apply(this,arguments)+'<p class="note" style="text-align:center;margin:18px 0 0;opacity:.6">Versión de la app: '+APPV+'</p>'};
+var APPV='109';var _viewAvisos41=viewAvisos;viewAvisos=function(){return _viewAvisos41.apply(this,arguments)+'<p class="note" style="text-align:center;margin:18px 0 0;opacity:.6">Versión de la app: '+APPV+'</p>'};
 /* ===== 13 dic: pestaña Clientes (base de datos, cumpleaños, top 10, descarga); crear cliente con solo el nombre ===== */
 ICON.clientes='<svg viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.3"/><path d="M3 19.5a6 6 0 0 1 12 0"/><circle cx="17" cy="9.5" r="2.5"/><path d="M15.5 14.2A5 5 0 0 1 21 19"/></svg>';
 var _tabList18=tabList;tabList=function(){var l=_tabList18();if(isAdmin()){var i=-1;l.forEach(function(t,k){if(t[0]==='equipo')i=k});l.splice(i+1,0,['clientes','Clientes'])}return l};
@@ -2911,7 +2911,7 @@ function vzListo(){var dur=Date.now()-(VZ.t0||Date.now()),send=VZ.send,ch=VZ.ch|
  if(!send){vzUI('');return}clearInterval(VZ.lt);try{if(VZ.src)VZ.src.disconnect()}catch(e){}var oyo=!VZ.an||VZ.lv>=3;var blob=new Blob(ch,{type:mime});if(!oyo){vzUI('');toast('No se escuchó tu voz. Habla más cerca del celular e intenta de nuevo');return}
  if(dur<800||blob.size<1200){vzUI('');toast('Mantén presionado el micrófono para grabar');return}
  vzUI('sub');var fr=new FileReader();fr.onload=function(){var b64=String(fr.result||'').split(',')[1]||'';
-  apiT({accion:'chatExtra',op:'voz',audio:b64,mime:mime}).then(function(r){vzUI('');if(!r||!r.ok){toast((r&&r.error)||'No pude entender la nota de voz');return}
+  apiT({accion:'chatExtra',op:'voz',audio:b64,mime:mime,vocab:vzVocab()}).then(function(r){vzUI('');if(!r||!r.ok){toast((r&&r.error)||'No pude entender la nota de voz');return}
    if(!r.texto){toast('No se entendió la nota de voz, intenta de nuevo');return}var padre=S.cb.padre;S.cb.padre=null;var rp=$('#cbrep');if(rp)rp.hidden=true;cbEnviar(r.texto,padre)})
   .catch(function(){vzUI('');toast('Sin conexión: no se pudo enviar la nota de voz')})};fr.onerror=function(){vzUI('');toast('No se pudo leer el audio')};fr.readAsDataURL(blob)}
 cbMic=function(){};
@@ -2998,7 +2998,10 @@ var _cbPos102=cbPos;cbPos=function(){_cbPos102.apply(this,arguments);try{var sp=
 /* ===== 20 dic: fotos en el chat → se guardan como soporte (comprobante) del movimiento ===== */
 var CBFOTOS=[],CBHK={'cejas y pestañas':'cejas','servicio de uñas':'unas','cursos contabilidad':'cursos','aretes y accesorios':'acc'};
 function cbFotoUI(){var root=document.getElementById('cbroot');if(!root||root._foto)return;var pill=root.querySelector('#cbin2 .cbpill');if(!pill)return;root._foto=1;
- pill.insertAdjacentHTML('afterbegin','<button type="button" id="cbclip" aria-label="Adjuntar foto del comprobante" title="Adjuntar foto (soporte)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5l-8.6 8.6a5.5 5.5 0 0 1-7.8-7.8l8.9-8.9a3.7 3.7 0 0 1 5.2 5.2l-8.9 8.9a1.8 1.8 0 0 1-2.6-2.6l8.2-8.2"/></svg></button><input type="file" id="cbfile" accept="image/*" hidden>');
+ pill.insertAdjacentHTML('beforebegin','<button type="button" id="cbclip" class="cbcirc" aria-label="Adjuntar foto" title="Adjuntar foto (soporte)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><input type="file" id="cbfile" accept="image/*" hidden><input type="file" id="cbfilec" accept="image/*" capture="environment" hidden>');
+ pill.insertAdjacentHTML('afterend','<button type="button" id="cbcam" class="cbcirc" aria-label="Tomar foto" title="Tomar foto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.6l1.4-2h5l1.4 2h1.6A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5z"/><circle cx="12" cy="12.5" r="3.6"/></svg></button>');
+ root.querySelector('#cbcam').addEventListener('click',function(){root.querySelector('#cbfilec').click()});
+ root.querySelector('#cbfilec').addEventListener('change',function(e){var f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;cbComprimir(f).then(function(u){S.cb.foto={u:u,n:f.name||'Foto'};cbFotoChip();var tx=$('#cbtx');if(tx)tx.focus()}).catch(function(){toast('No pude leer esa foto')})});
  var bot=root.querySelector('#cbin2');bot.insertAdjacentHTML('beforebegin','<div id="cbfoto" hidden></div>');
  root.querySelector('#cbclip').addEventListener('click',function(){root.querySelector('#cbfile').click()});
  root.querySelector('#cbfile').addEventListener('change',function(e){var f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;cbComprimir(f).then(function(u){S.cb.foto={u:u,n:f.name||'Comprobante'};cbFotoChip();var tx=$('#cbtx');if(tx)tx.focus()}).catch(function(){toast('No pude leer esa foto')})});
@@ -3097,6 +3100,29 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')cbDelCerrar(
  '#cbroot #cbclip{width:32px!important;height:32px!important;margin:0 0 0 6px!important}#cbroot #cbclip svg{width:19px;height:19px}'+
  '#cbroot #cbquick.qk2{padding:8px 10px 0!important}#cbroot #cbquick.qk2 .cbqk{height:32px}'+
  '@media(min-width:760px){#cbroot .cbbot{padding-bottom:12px!important}}';document.head.appendChild(st)})();
+
+/* ===== 20 dic (2): barra tipo WhatsApp: [+] [caja] [cámara] [micrófono]; notas de voz más estables ===== */
+function vzVocab(){try{var o={},add=function(t){t=String(t||'').trim();if(t&&t.length<60)o[t]=1};(SERV||[]).forEach(function(s){add(s.n)});Object.keys(typeof DUR!=='undefined'?DUR:{}).forEach(add);(CL||[]).slice(-180).forEach(function(c){add(c[0])});return Object.keys(o).join(', ').slice(0,3500)}catch(e){return ''}}
+(function(){var st=document.createElement('style');st.textContent=
+ '#cbroot .cbbot{background:var(--surface)!important;border-top:1px solid color-mix(in srgb,var(--line) 70%,transparent)!important;padding-top:4px!important}'+
+ '#cbroot .cbin{padding:6px 12px 4px!important;gap:8px!important;align-items:flex-end!important}'+
+ '#cbroot .cbcirc{all:unset;box-sizing:border-box;flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;cursor:pointer;color:var(--ink);background:var(--bg,#120b0f);border:1px solid color-mix(in srgb,var(--line) 90%,transparent);box-shadow:0 1px 2px rgba(0,0,0,.12);transition:transform .12s,background .15s}'+
+ ':root[data-theme="light"] #cbroot .cbcirc{background:#fff}'+
+ '#cbroot .cbcirc:active{transform:scale(.9)}#cbroot .cbcirc:hover{background:color-mix(in srgb,var(--brand) 12%,var(--surface))}'+
+ '#cbroot .cbcirc svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}#cbroot #cbclip svg{width:24px;height:24px;stroke-width:2}'+
+ '#cbroot #cbclip{margin:0!important;width:40px!important;height:40px!important;color:var(--ink)!important}'+
+ '#cbroot .cbpill{min-height:40px!important;border-radius:20px!important;background:var(--bg,#120b0f)!important;box-shadow:0 1px 2px rgba(0,0,0,.12)!important}:root[data-theme="light"] #cbroot .cbpill{background:#fff!important}'+
+ '#cbroot .cbin textarea{padding:9px 16px!important;min-width:0!important;width:100%}#cbroot .cbpill{flex:1 1 auto!important;min-width:0!important}#cbroot .cbin{box-sizing:border-box;width:100%}'+
+ '#cbroot #cbmic,#cbroot #cbsend{width:40px!important;height:40px!important;box-shadow:0 1px 3px rgba(0,0,0,.18)}'+
+ '#cbroot #cbin2.hastx #cbcam{display:none}#cbroot #cbin2.vzon #cbcam,#cbroot #cbin2.vzon #cbclip{visibility:hidden}'+
+ '#cbroot #cbmic{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}#cbroot #cbmic *{pointer-events:none}'+
+ '@media(min-width:760px){#cbroot .cbbot{padding-bottom:10px!important}}';document.head.appendChild(st)})();
+document.addEventListener('input',function(e){if(e.target&&e.target.id==='cbtx'){var b=$('#cbin2');if(b)b.classList.toggle('hastx',!!e.target.value.trim())}});
+setInterval(function(){var b=$('#cbin2'),t=$('#cbtx');if(b&&t)b.classList.toggle('hastx',!!t.value.trim());if(b)b.classList.toggle('vzon',!!(typeof VZ!=='undefined'&&(VZ.on||($('#cbrec')&&$('#cbrec').className))))},400);
+/* notas de voz: que no se queden pegadas */
+var _vzUIx=vzUI;vzUI=function(st){_vzUIx(st);clearTimeout(VZ.stuck);if(st==='sub')VZ.stuck=setTimeout(function(){if($('#cbrec')&&/sub/.test($('#cbrec').className)){_vzUIx('');toast('La nota de voz tardó demasiado. Intenta de nuevo')}},45000);if(st==='rec'||st==='lock'){VZ.stuck=setTimeout(function(){if(VZ.on&&!VZ.rec&&!VZ.st){VZ.on=false;_vzUIx('');toast('No pude abrir el micrófono, intenta de nuevo')}},6000)}};
+document.addEventListener('visibilitychange',function(){if(document.hidden&&typeof VZ!=='undefined'&&VZ.on){VZ.hold=false;vzFin(false)}});
+document.addEventListener('contextmenu',function(e){if(e.target.closest&&e.target.closest('#cbmic'))e.preventDefault()},true);
 
 window.FDP_SEL='#infd1,#infd2';
 
