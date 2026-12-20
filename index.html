@@ -1872,7 +1872,7 @@ document.addEventListener('click',function(e){var t=e.target;if(!t.closest)retur
  if($('#vstp')&&!t.closest('#vstp')){vstCerrar();e.stopPropagation()}},true);
 var _closeOver17=closeOver;closeOver=function(){vstCerrar();return _closeOver17.apply(this,arguments)};
 
-var APPV='106';var _viewAvisos41=viewAvisos;viewAvisos=function(){return _viewAvisos41.apply(this,arguments)+'<p class="note" style="text-align:center;margin:18px 0 0;opacity:.6">Versión de la app: '+APPV+'</p>'};
+var APPV='107';var _viewAvisos41=viewAvisos;viewAvisos=function(){return _viewAvisos41.apply(this,arguments)+'<p class="note" style="text-align:center;margin:18px 0 0;opacity:.6">Versión de la app: '+APPV+'</p>'};
 /* ===== 13 dic: pestaña Clientes (base de datos, cumpleaños, top 10, descarga); crear cliente con solo el nombre ===== */
 ICON.clientes='<svg viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.3"/><path d="M3 19.5a6 6 0 0 1 12 0"/><circle cx="17" cy="9.5" r="2.5"/><path d="M15.5 14.2A5 5 0 0 1 21 19"/></svg>';
 var _tabList18=tabList;tabList=function(){var l=_tabList18();if(isAdmin()){var i=-1;l.forEach(function(t,k){if(t[0]==='equipo')i=k});l.splice(i+1,0,['clientes','Clientes'])}return l};
@@ -2252,7 +2252,7 @@ function cbKey(id){return String(id||'').replace(/^M/,'')}
 function cbPropios(){return isAdmin()?S.cb.msgs.filter(cbMio):S.cb.msgs}
 function cbLista(){var out=cbPropios().slice(-80),ks={};out.forEach(function(m){ks[cbKey(m.id)]=1});
  Object.keys(S.cb.inflight).forEach(function(k){if(!ks[k]){var f=S.cb.inflight[k];out.push({id:'M'+k,fecha:f.fecha,u:f.u,texto:f.texto,estado:'pendiente',padre:f.padre})}});
- out=out.concat(S.cb.local);out=out.filter(function(m){return m.estado!=='sim'});var con=[],ult='';out.forEach(function(m){var d=String(m.fecha||'').slice(0,10);if(/^\d{4}-\d{2}-\d{2}$/.test(d)&&d!==ult){ult=d;con.push({id:'Mdia'+d,estado:'dia',fecha:d})}con.push(m)});out=con;if(S.cb.sugOn&&!cbVuelo())out.push({id:'Msug',estado:'sug'});return out}
+ out=out.concat(S.cb.local);out=out.filter(function(m){return m.estado!=='sim'});var con=[],ult='';out.forEach(function(m){var d=String(m.fecha||'').slice(0,10);if(/^\d{4}-\d{2}-\d{2}$/.test(d)&&d!==ult){ult=d;con.push({id:'Mdia'+d,estado:'dia',fecha:d})}con.push(m)});out=con;return out}
 /* ---------- datos de la agenda para la IA ---------- */
 var CB_ANALISIS=/informe|an[a\u00e1]lisis|analiza|compar|resum|estad[i\u00ed]stic|tendencia|por qu[e\u00e9]|recomien|cu[a\u00e1]nto (gan|vend|factur|llev|hic|ingres|gast)|ganancia|utilidad|semana|del mes|este mes|mes pasado|promedio|mejor|peor|ranking|qui[e\u00e9]n (vendi|atendi|hizo)/i;
 function cbCtx(an){try{var ws=isAdmin()?W.map(function(q){return q.n}):[S.user].concat(GEST()),ini=iso(addDays(TODAY,an?-62:-3)),fin=iso(addDays(TODAY,an?30:21)),L=[];
@@ -3049,6 +3049,44 @@ function noWaAplicar(){document.documentElement.classList.toggle('nowa',noWa())}
 var _renderNW=render;render=function(){var r=_renderNW.apply(this,arguments);try{noWaAplicar()}catch(e){}return r};
 (function(){var st=document.createElement('style');st.textContent='html.nowa a[href*="wa.me"],html.nowa .rmi,html.nowa .cbwa,html.nowa [data-act="rem"],html.nowa [data-act="cummsg"],html.nowa [data-rec]{display:none!important}';document.head.appendChild(st)})();
 document.addEventListener('click',function(e){if(!noWa())return;var a=e.target.closest&&e.target.closest('a[href*="wa.me"],[data-act="rem"],[data-act="cummsg"],[data-rec]');if(!a)return;e.preventDefault();e.stopPropagation()},true);
+
+/* ===== 20 dic: atajos de respuesta rápida: máx. 2, abajo junto a la caja de texto ===== */
+var _cbBitsQ=cbBits;cbBits=function(){_cbBitsQ.apply(this,arguments);try{var q=$('#cbquick'),tx=$('#cbtx');if(!q||!tx)return;var nm=$('#cbnames'),rp=$('#cbrep');
+ var on=!tx.value.trim()&&!cbVuelo()&&(!nm||nm.hidden)&&(!rp||rp.hidden);if(!on){q.hidden=true;return}
+ var L=cbSugs().slice(0,2),h=L.map(function(t){return '<button type="button" class="cbqk" data-cb="sug" data-t="'+esc(t)+'" title="'+esc(t)+'"><span>'+esc(t)+'</span></button>'}).join('');
+ if(q._h!==h){q.innerHTML=h;q._h=h}q.hidden=!L.length;q.classList.add('qk2')}catch(e){}};
+(function(){var st=document.createElement('style');st.textContent='#cbquick.qk2{display:flex;gap:8px;padding:8px 12px 2px;overflow:hidden}#cbquick.qk2[hidden]{display:none}#cbquick.qk2 .cbqk{flex:1 1 0;min-width:0;height:34px;padding:0 14px;border-radius:99px;border:1px solid color-mix(in srgb,var(--brand) 40%,var(--line));background:color-mix(in srgb,var(--brand) 10%,var(--surface));color:var(--ink);font:inherit;font-size:13px;font-weight:500;justify-content:center;transition:background .15s,transform .1s;box-shadow:0 1px 3px rgba(0,0,0,.08)}#cbquick.qk2 .cbqk span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#cbquick.qk2 .cbqk:hover{background:color-mix(in srgb,var(--brand) 20%,var(--surface))}#cbquick.qk2 .cbqk:active{transform:scale(.97)}';document.head.appendChild(st)})();
+document.addEventListener('input',function(e){if(e.target&&e.target.id==='cbtx'){try{cbBits()}catch(x){}}});
+
+/* ===== 20 dic: borrar mensajes del chat (mantener presionado o clic derecho): para mí / para todos (admin) ===== */
+var CBDEL={};
+function cbEsAdm(){return isAdmin()||(typeof ME!=='undefined'&&!!ME&&(ME.rol==='admin'||!!ME.adm))}
+function cbMsgDe(k){var all=(S.cb.msgs||[]).concat(S.cb.local||[]);return all.filter(function(m){return cbKey(m.id)===k})[0]}
+var _cbAplicarD=cbAplicar;cbAplicar=function(r){_cbAplicarD(r);if(S.cb.msgs)S.cb.msgs=S.cb.msgs.filter(function(m){return !CBDEL[cbKey(m.id)]})};
+function cbDelCerrar(){var m=document.getElementById('cbdelm');if(m)m.remove();var o=document.getElementById('cbdelo');if(o)o.remove();document.querySelectorAll('.cbm.cbsel').forEach(function(e){e.classList.remove('cbsel')})}
+function cbDelMenu(el,x,y){cbDelCerrar();var k=el.getAttribute('data-k'),m=cbMsgDe(k);if(!m||m.estado==='dia'||m.estado==='sug')return;
+ el.classList.add('cbsel');var adm=cbEsAdm(),txt=cbStrip(m.resp||'')||String(m.texto||'');if(/^\u27e6/.test(m.texto||''))txt=cbStrip(m.resp||'');
+ var o=document.createElement('div');o.id='cbdelo';o.addEventListener('click',cbDelCerrar);document.body.appendChild(o);
+ var d=document.createElement('div');d.id='cbdelm';d.setAttribute('role','menu');
+ d.innerHTML='<button type="button" data-cbd="copiar" role="menuitem"><span class="cbdi">⧉</span>Copiar</button><button type="button" data-cbd="mi" role="menuitem"><span class="cbdi">◌</span>Borrar para mí</button>'+(adm?'<button type="button" data-cbd="todos" class="dg" role="menuitem"><span class="cbdi">✕</span>Borrar para todos</button>':'');
+ document.body.appendChild(d);var w=d.offsetWidth,h=d.offsetHeight;var left=Math.min(innerWidth-w-10,Math.max(10,x-w/2)),top=y+10;if(top+h>innerHeight-10)top=Math.max(10,y-h-10);d.style.left=left+'px';d.style.top=top+'px';
+ d.addEventListener('click',function(e){var b=e.target.closest('[data-cbd]');if(!b)return;e.stopPropagation();var a=b.getAttribute('data-cbd');
+  if(a==='copiar'){try{navigator.clipboard.writeText(txt).catch(function(){copiarViejo(txt)})}catch(x){try{copiarViejo(txt)}catch(z){}}cbDelCerrar();toast('Copiado');return}
+  if(a==='todos'&&!b.classList.contains('conf')){b.classList.add('conf');b.innerHTML='<span class="cbdi">!</span>¿Seguro? Se borra para todos';return}
+  cbDelCerrar();cbBorrarMsg(m,a==='todos')})}
+function cbBorrarMsg(m,todos){var k=cbKey(m.id);CBDEL[k]=1;S.cb.msgs=(S.cb.msgs||[]).filter(function(q){return cbKey(q.id)!==k});S.cb.local=(S.cb.local||[]).filter(function(q){return cbKey(q.id)!==k});
+ var el=document.querySelector('#cbmsgs [data-k="'+k+'"]');if(el){el.style.transition='opacity .2s,transform .2s';el.style.opacity='0';el.style.transform='scale(.97)';setTimeout(function(){cbPintar()},200)}else cbPintar();
+ if(!/^M/.test(String(m.id))||m.estado==='pendiente')return;
+ apiT({accion:'chatExtra',op:'chatBorrar',id:String(m.id),todos:!!todos}).then(function(r){if(!r||!r.ok){delete CBDEL[k];toast('No se pudo borrar: '+((r&&r.error)||''));cbCargar()}else toast(todos?'Mensaje borrado para todos':'Mensaje borrado para ti')}).catch(function(e){delete CBDEL[k];toast('No se pudo borrar');cbCargar()})}
+var CBLP=null,CBLPX=0;
+document.addEventListener('pointerdown',function(e){if(e.pointerType==='mouse')return;var el=e.target.closest&&e.target.closest('#cbmsgs .cbm[data-k]');if(!el||e.target.closest('button,a,input,textarea'))return;
+ var x=e.clientX,y=e.clientY;CBLP={x:x,y:y,tm:setTimeout(function(){CBLP=null;CBLPX=Date.now();try{navigator.vibrate&&navigator.vibrate(12)}catch(z){}cbDelMenu(el,x,y)},520)}},true);
+document.addEventListener('pointermove',function(e){if(CBLP&&(Math.abs(e.clientX-CBLP.x)>10||Math.abs(e.clientY-CBLP.y)>10)){clearTimeout(CBLP.tm);CBLP=null}},true);
+['pointerup','pointercancel'].forEach(function(t){document.addEventListener(t,function(){if(CBLP){clearTimeout(CBLP.tm);CBLP=null}},true)});
+document.addEventListener('click',function(e){if(Date.now()-CBLPX<600&&e.target.closest&&e.target.closest('#cbmsgs')){e.stopPropagation();e.preventDefault()}},true);
+document.addEventListener('contextmenu',function(e){var el=e.target.closest&&e.target.closest('#cbmsgs .cbm[data-k]');if(!el)return;e.preventDefault();if(Date.now()-CBLPX<800)return;cbDelMenu(el,e.clientX,e.clientY)},true);
+document.addEventListener('keydown',function(e){if(e.key==='Escape')cbDelCerrar()});
+(function(){var st=document.createElement('style');st.textContent='#cbmsgs .cbm{-webkit-touch-callout:none}#cbmsgs .cbm.cbsel .cbb,#cbmsgs .cbm.cbsel .cbme>*{box-shadow:0 0 0 2px color-mix(in srgb,var(--brand) 60%,transparent);transition:box-shadow .15s}#cbdelo{position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.18)}#cbdelm{position:fixed;z-index:100001;min-width:210px;padding:6px;border-radius:16px;background:var(--surface);border:1px solid var(--line);box-shadow:0 16px 44px rgba(0,0,0,.35);display:flex;flex-direction:column;animation:cbdIn .16s ease both}#cbdelm button{all:unset;cursor:pointer;display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:11px;font-size:14.5px;color:var(--ink)}#cbdelm button:hover{background:var(--soft)}#cbdelm button.dg{color:var(--bad)}#cbdelm button.conf{background:color-mix(in srgb,var(--bad) 14%,transparent);font-weight:600}#cbdelm .cbdi{width:20px;text-align:center;opacity:.8}@keyframes cbdIn{from{opacity:0;transform:scale(.95)}}';document.head.appendChild(st)})();
 
 window.FDP_SEL='#infd1,#infd2';
 
