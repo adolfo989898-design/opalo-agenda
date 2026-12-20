@@ -1872,7 +1872,7 @@ document.addEventListener('click',function(e){var t=e.target;if(!t.closest)retur
  if($('#vstp')&&!t.closest('#vstp')){vstCerrar();e.stopPropagation()}},true);
 var _closeOver17=closeOver;closeOver=function(){vstCerrar();return _closeOver17.apply(this,arguments)};
 
-var APPV='109';var _viewAvisos41=viewAvisos;viewAvisos=function(){return _viewAvisos41.apply(this,arguments)+'<p class="note" style="text-align:center;margin:18px 0 0;opacity:.6">Versión de la app: '+APPV+'</p>'};
+var APPV='110';var _viewAvisos41=viewAvisos;viewAvisos=function(){return _viewAvisos41.apply(this,arguments)+'<p class="note" style="text-align:center;margin:18px 0 0;opacity:.6">Versión de la app: '+APPV+'</p>'};
 /* ===== 13 dic: pestaña Clientes (base de datos, cumpleaños, top 10, descarga); crear cliente con solo el nombre ===== */
 ICON.clientes='<svg viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.3"/><path d="M3 19.5a6 6 0 0 1 12 0"/><circle cx="17" cy="9.5" r="2.5"/><path d="M15.5 14.2A5 5 0 0 1 21 19"/></svg>';
 var _tabList18=tabList;tabList=function(){var l=_tabList18();if(isAdmin()){var i=-1;l.forEach(function(t,k){if(t[0]==='equipo')i=k});l.splice(i+1,0,['clientes','Clientes'])}return l};
@@ -2908,11 +2908,11 @@ function vzStart(){if(VZ.on)return;VZ.on=true;VZ.send=null;VZ.ch=[];VZ.t0=Date.n
  }).catch(function(e){VZ.on=false;clearInterval(VZ.tm);vzUI('');toast(e&&(e.name==='NotAllowedError'||e.name==='SecurityError')?'Permite el micrófono para grabar notas de voz (Ajustes del celular)':'No pude usar el micrófono')})}
 function vzFin(send){VZ.send=!!send;clearInterval(VZ.tm);clearTimeout(VZ.max);if(VZ.rec&&VZ.rec.state!=='inactive'){try{VZ.rec.requestData()}catch(e){}try{VZ.rec.stop()}catch(e){vzListo()}}else if(!VZ.rec){if(!send){VZ.on=false;vzUI('')}}}
 function vzListo(){var dur=Date.now()-(VZ.t0||Date.now()),send=VZ.send,ch=VZ.ch||[],mime=VZ.mime||'audio/webm';VZ.rec=null;VZ.on=false;vzSoltar();
- if(!send){vzUI('');return}clearInterval(VZ.lt);try{if(VZ.src)VZ.src.disconnect()}catch(e){}var oyo=!VZ.an||VZ.lv>=3;var blob=new Blob(ch,{type:mime});if(!oyo){vzUI('');toast('No se escuchó tu voz. Habla más cerca del celular e intenta de nuevo');return}
+ if(!send){vzUI('');return}clearInterval(VZ.lt);try{if(VZ.src)VZ.src.disconnect()}catch(e){}var blob=new Blob(ch,{type:mime});
  if(dur<800||blob.size<1200){vzUI('');toast('Mantén presionado el micrófono para grabar');return}
  vzUI('sub');var fr=new FileReader();fr.onload=function(){var b64=String(fr.result||'').split(',')[1]||'';
   apiT({accion:'chatExtra',op:'voz',audio:b64,mime:mime,vocab:vzVocab()}).then(function(r){vzUI('');if(!r||!r.ok){toast((r&&r.error)||'No pude entender la nota de voz');return}
-   if(!r.texto){toast('No se entendió la nota de voz, intenta de nuevo');return}var padre=S.cb.padre;S.cb.padre=null;var rp=$('#cbrep');if(rp)rp.hidden=true;cbEnviar(r.texto,padre)})
+   if(!r.texto){toast('No se entendió la nota de voz, intenta de nuevo');return}var padre=S.cb.padre;S.cb.padre=null;var rp=$('#cbrep');if(rp)rp.hidden=true;var k0=Object.keys(S.cb.inflight);cbEnviar(r.texto,padre);try{Object.keys(S.cb.inflight).forEach(function(k){if(k0.indexOf(k)<0)CBAUD[k]={u:URL.createObjectURL(blob),d:dur}});cbAudPintar()}catch(x){}})
   .catch(function(){vzUI('');toast('Sin conexión: no se pudo enviar la nota de voz')})};fr.onerror=function(){vzUI('');toast('No se pudo leer el audio')};fr.readAsDataURL(blob)}
 cbMic=function(){};
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('#cbmic,[data-vz="del"]');if(!b)return;e.stopPropagation();e.preventDefault()},true);
@@ -3123,6 +3123,19 @@ setInterval(function(){var b=$('#cbin2'),t=$('#cbtx');if(b&&t)b.classList.toggle
 var _vzUIx=vzUI;vzUI=function(st){_vzUIx(st);clearTimeout(VZ.stuck);if(st==='sub')VZ.stuck=setTimeout(function(){if($('#cbrec')&&/sub/.test($('#cbrec').className)){_vzUIx('');toast('La nota de voz tardó demasiado. Intenta de nuevo')}},45000);if(st==='rec'||st==='lock'){VZ.stuck=setTimeout(function(){if(VZ.on&&!VZ.rec&&!VZ.st){VZ.on=false;_vzUIx('');toast('No pude abrir el micrófono, intenta de nuevo')}},6000)}};
 document.addEventListener('visibilitychange',function(){if(document.hidden&&typeof VZ!=='undefined'&&VZ.on){VZ.hold=false;vzFin(false)}});
 document.addEventListener('contextmenu',function(e){if(e.target.closest&&e.target.closest('#cbmic'))e.preventDefault()},true);
+
+/* ===== 20 dic (3): la nota de voz queda en el chat como audio de verdad (se puede escuchar) + su texto ===== */
+var CBAUD={};
+function cbAudFmt(ms){var s=Math.max(1,Math.round(ms/1000));return Math.floor(s/60)+':'+('0'+s%60).slice(-2)}
+function cbAudPintar(){Object.keys(CBAUD).forEach(function(k){var row=document.querySelector('#cbmsgs [data-k="'+k+'"]');if(!row)return;var b=row.querySelector('.cbme .cbb');if(!b||b.querySelector('.cbaud'))return;var a=CBAUD[k];
+ var el=document.createElement('div');el.className='cbaud';el.innerHTML='<button type="button" class="cbaudp" aria-label="Escuchar nota de voz"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></button><div class="cbaudw"><i></i></div><span class="cbaudt">'+cbAudFmt(a.d)+'</span><span class="cbaudm">🎤</span>';b.insertBefore(el,b.firstChild);
+ var au=new Audio(a.u),bt=el.querySelector('.cbaudp'),bar=el.querySelector('.cbaudw i'),tt=el.querySelector('.cbaudt');au.preload='auto';
+ var ico=function(p){bt.innerHTML=p?'<svg viewBox="0 0 24 24"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>':'<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>'};
+ bt.addEventListener('click',function(e){e.stopPropagation();if(au.paused){au.play().catch(function(){});ico(1)}else{au.pause();ico(0)}});
+ au.addEventListener('timeupdate',function(){var D=isFinite(au.duration)&&au.duration>0?au.duration:a.d/1000;bar.style.width=Math.min(100,au.currentTime/D*100)+'%';tt.textContent=cbAudFmt(au.currentTime*1000)});
+ au.addEventListener('ended',function(){ico(0);bar.style.width='0%';tt.textContent=cbAudFmt(a.d)})})}
+var _cbPintarAud=cbPintar;cbPintar=function(){var r=_cbPintarAud.apply(this,arguments);try{cbAudPintar()}catch(e){}return r};
+(function(){var st=document.createElement('style');st.textContent='.cbaud{display:flex;align-items:center;gap:8px;min-width:190px;margin:2px 0 6px}.cbaudp{all:unset;cursor:pointer;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:rgba(42,20,24,.14);flex:none}.cbaudp svg{width:16px;height:16px;fill:#2a1418}.cbaudw{flex:1;height:4px;border-radius:2px;background:rgba(42,20,24,.2);overflow:hidden}.cbaudw i{display:block;height:100%;width:0;background:#2a1418;border-radius:2px;transition:width .2s linear}.cbaudt{font-size:12px;color:rgba(42,20,24,.75);font-variant-numeric:tabular-nums}.cbaudm{font-size:13px}';document.head.appendChild(st)})();
 
 window.FDP_SEL='#infd1,#infd2';
 
