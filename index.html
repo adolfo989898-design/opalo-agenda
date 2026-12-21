@@ -1872,7 +1872,7 @@ document.addEventListener('click',function(e){var t=e.target;if(!t.closest)retur
  if($('#vstp')&&!t.closest('#vstp')){vstCerrar();e.stopPropagation()}},true);
 var _closeOver17=closeOver;closeOver=function(){vstCerrar();return _closeOver17.apply(this,arguments)};
 
-var APPV='115';var _viewAvisos41=viewAvisos;viewAvisos=function(){return _viewAvisos41.apply(this,arguments)+'<p class="note" style="text-align:center;margin:18px 0 0;opacity:.6">Versión de la app: '+APPV+'</p>'};
+var APPV='116';var _viewAvisos41=viewAvisos;viewAvisos=function(){return _viewAvisos41.apply(this,arguments)+'<p class="note" style="text-align:center;margin:18px 0 0;opacity:.6">Versión de la app: '+APPV+'</p>'};
 /* ===== 13 dic: pestaña Clientes (base de datos, cumpleaños, top 10, descarga); crear cliente con solo el nombre ===== */
 ICON.clientes='<svg viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.3"/><path d="M3 19.5a6 6 0 0 1 12 0"/><circle cx="17" cy="9.5" r="2.5"/><path d="M15.5 14.2A5 5 0 0 1 21 19"/></svg>';
 var _tabList18=tabList;tabList=function(){var l=_tabList18();if(isAdmin()){var i=-1;l.forEach(function(t,k){if(t[0]==='equipo')i=k});l.splice(i+1,0,['clientes','Clientes'])}return l};
@@ -3272,7 +3272,7 @@ function saludPintar(){var o=$('#saludov');if(!o||!SALUD)return;var u=SALUD.ult,
  var h='<h3>Salud del sistema</h3>';
  if(!SALUD.activo)h+='<div class="salaviso">⚠️ La revisión automática no está activa. Avísale a quien te ayuda con la app.</div>';
  if(u){h+='<div class="salhead" style="--sc:'+col[u.st]+'"><span class="salsem"></span><div><b>'+txt[u.st]+'</b><small>Última revisión '+salHace(u.t)+' · tardó '+(u.ms/1000).toFixed(1)+' s</small></div></div>';
-  h+='<div class="sallist">'+u.items.map(function(x){return '<div class="salit" style="--sc:'+col[x.st]+'"><span class="saldot"></span><div><b>'+esc(x.n)+'</b><small>'+esc(x.msg||'')+'</small></div><em>'+(x.ms>=1000?(x.ms/1000).toFixed(1)+' s':x.ms+' ms')+'</em></div>'}).join('')+'</div>'}
+  h+='<div class="sallist">'+u.items.map(function(x){return '<div class="salit" style="--sc:'+col[x.st]+'"><span class="saldot"></span><div><b>'+esc(x.n)+'</b><small>'+esc(x.msg||'')+'</small>'+((x.det&&x.det.length)?'<ul class="saldet">'+x.det.map(function(t){return '<li>'+esc(t)+'</li>'}).join('')+'</ul>':'')+'</div><em>'+(x.ms>=1000?(x.ms/1000).toFixed(1)+' s':x.ms+' ms')+'</em></div>'}).join('')+'</div>'}
  else h+='<p class="webs">Todavía no hay revisiones guardadas.</p>';
  if(H.length){var dias=H.slice(0,7).reverse();h+='<h4 class="salh4">Últimos 7 días</h4><div class="salhist">'+dias.map(function(d){var t=d.ok+d.warn+d.err||1,p=function(v){return (v/t*100).toFixed(1)+'%'};var f=new Date(d.d+'T12:00:00');
    return '<div class="salday" title="'+d.ok+' bien · '+d.warn+' con avisos · '+d.err+' con falla"><div class="salbar"><i style="height:'+p(d.err)+';background:'+col.err+'"></i><i style="height:'+p(d.warn)+';background:'+col.warn+'"></i><i style="height:'+p(d.ok)+';background:'+col.ok+'"></i></div><small>'+['dom','lun','mar','mié','jue','vie','sáb'][f.getDay()]+' '+f.getDate()+'</small></div>'}).join('')+'</div>';
@@ -3287,7 +3287,7 @@ document.addEventListener('click',function(e){var b=e.target.closest&&e.target.c
  '.sallist{display:flex;flex-direction:column;gap:2px;margin-bottom:12px}.salit{display:flex;gap:10px;align-items:flex-start;padding:9px 4px;border-top:1px solid var(--line)}.salit:first-child{border-top:0}.salit>div{flex:1;min-width:0}.salit b{display:block;font-size:14px}.salit small{display:block;color:var(--muted);font-size:12.5px;line-height:1.35;overflow-wrap:anywhere}.salit em{font-style:normal;font-size:11.5px;color:var(--muted);white-space:nowrap;padding-top:2px}'+
  '.saldot{flex:none;width:10px;height:10px;border-radius:50%;background:var(--sc);margin-top:5px}'+
  '.salh4{margin:6px 0 8px;font-size:14px}.salhist{display:flex;gap:8px;align-items:flex-end;margin-bottom:12px}.salday{flex:1;text-align:center}.salbar{height:56px;border-radius:8px;overflow:hidden;display:flex;flex-direction:column;background:var(--soft)}.salbar i{display:block;width:100%}.salday small{font-size:11px;color:var(--muted)}'+
- '.salfal{font-size:12.5px;display:flex;flex-direction:column;gap:6px;margin-bottom:12px}.salfal small{color:var(--muted)}.salaviso{background:color-mix(in srgb,#d0453f 14%,transparent);border-radius:12px;padding:10px 12px;font-size:13.5px;margin-bottom:10px}.salnota{margin-top:4px}'+
+ '.saldet{margin:6px 0 2px;padding:0;list-style:none;display:flex;flex-direction:column;gap:5px}.saldet li{font-size:12.5px;line-height:1.4;background:var(--soft);border-radius:10px;padding:7px 9px;overflow-wrap:anywhere}.salfal{font-size:12.5px;display:flex;flex-direction:column;gap:6px;margin-bottom:12px}.salfal small{color:var(--muted)}.salaviso{background:color-mix(in srgb,#d0453f 14%,transparent);border-radius:12px;padding:10px 12px;font-size:13.5px;margin-bottom:10px}.salnota{margin-top:4px}'+
  '.salspin{display:inline-block;width:13px;height:13px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;vertical-align:-2px;animation:salS .8s linear infinite}@keyframes salS{to{transform:rotate(360deg)}}';document.head.appendChild(st)})();
 
 window.FDP_SEL='#infd1,#infd2';
