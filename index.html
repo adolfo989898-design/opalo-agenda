@@ -1872,7 +1872,7 @@ document.addEventListener('click',function(e){var t=e.target;if(!t.closest)retur
  if($('#vstp')&&!t.closest('#vstp')){vstCerrar();e.stopPropagation()}},true);
 var _closeOver17=closeOver;closeOver=function(){vstCerrar();return _closeOver17.apply(this,arguments)};
 
-var APPV='117';var _viewAvisos41=viewAvisos;viewAvisos=function(){return _viewAvisos41.apply(this,arguments)+'<p class="note" style="text-align:center;margin:18px 0 0;opacity:.6">Versión de la app: '+APPV+'</p>'};
+var APPV='118';var _viewAvisos41=viewAvisos;viewAvisos=function(){return _viewAvisos41.apply(this,arguments)+'<p class="note" style="text-align:center;margin:18px 0 0;opacity:.6">Versión de la app: '+APPV+'</p>'};
 /* ===== 13 dic: pestaña Clientes (base de datos, cumpleaños, top 10, descarga); crear cliente con solo el nombre ===== */
 ICON.clientes='<svg viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.3"/><path d="M3 19.5a6 6 0 0 1 12 0"/><circle cx="17" cy="9.5" r="2.5"/><path d="M15.5 14.2A5 5 0 0 1 21 19"/></svg>';
 var _tabList18=tabList;tabList=function(){var l=_tabList18();if(isAdmin()){var i=-1;l.forEach(function(t,k){if(t[0]==='equipo')i=k});l.splice(i+1,0,['clientes','Clientes'])}return l};
@@ -3332,6 +3332,72 @@ document.addEventListener('keydown',function(e){if(!$('#waov'))return;if(e.key==
  '.wapas{list-style:none;counter-reset:w;padding:0;margin:10px 0 16px;display:flex;flex-direction:column;gap:10px}.wapas li{counter-increment:w;display:flex;align-items:center;gap:10px;font-size:14.5px;line-height:1.4;flex-wrap:wrap}.wapas li:before{content:counter(w);flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:700;background:var(--soft);color:var(--brand)}.wapas li span{flex:1;min-width:170px}.wapas a.btn{text-decoration:none;width:auto;flex:none}'+
  '.wal{display:block;font-size:13px;color:var(--muted);margin:0 0 5px}.wabox .inp{width:100%;font-size:16px}.wanota{margin-top:8px}.wapr{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin:8px 0 10px}.wam{border-radius:12px;padding:10px 12px;font-size:13.5px;line-height:1.4;margin:8px 0;background:color-mix(in srgb,#d0453f 14%,transparent)}.wam.ok{background:color-mix(in srgb,#3fa66b 16%,transparent)}'+
  '.walk{all:unset;cursor:pointer;display:block;margin:12px auto 0;padding:8px 12px;font-size:13px;color:var(--muted);text-decoration:underline;text-underline-offset:3px}.walk:focus-visible{outline:2px solid var(--brand);border-radius:8px}';document.head.appendChild(st)})();
+
+/* 23 dic (2): enviar por WhatsApp desde la app, sin abrir WhatsApp (administradores) */
+var WAON=null,WAONT=0,WE=null,WEH={};
+var _serWe=ser;ser=function(a){return _serWe(a)+(a.rconf?'|cf':'')+(a.rrea?'|rea':'')};
+var _fromSrvWe=fromSrv;fromSrv=function(c){var a=_fromSrvWe(c),r=','+(c.rem||'')+',';a.rconf=r.indexOf(',conf,')>=0;a.rrea=r.indexOf(',rea,')>=0;a._di=a.d+'T'+a.t;return a};
+var _toSrvWe=toSrv;toSrv=function(a){if(a._di&&a._di!==a.d+'T'+a.t){a.rconf=false;a.rrea=false;a._di=a.d+'T'+a.t}var o=_toSrvWe(a);['rconf','rrea'].forEach(function(k){if(a[k])o.rem=(o.rem?o.rem+',':'')+(k==='rconf'?'conf':'rea')});return o};
+function weListo(){if(!isAdmin()||!TOK||WAON!==null&&Date.now()-WAONT<600000||WAONT&&Date.now()-WAONT<15000)return;WAONT=Date.now();apiT({accion:'chatExtra',op:'waListo'}).then(function(r){WAON=!!(r.ok&&r.hay===true)}).catch(function(){})}
+var _renderWe=render;render=function(){var r=_renderWe.apply(this,arguments);try{weListo()}catch(e){}return r};
+function weNom(c){var n=String(c||'').trim().split(/\s+/)[0]||'';return n?n.charAt(0).toUpperCase()+n.slice(1).toLowerCase():''}
+function weServ(s){s=s===NOSV?'':String(s||'');return s.replace(/\s*\$[\d.,]+\s*$/,'').replace(/\s+\d+\s*mil\s*$/i,'').replace(/\s+/g,' ').trim()||'belleza'}
+function weHora(m){var h=Math.floor(m/60),i=m%60;return (h%12||12)+':'+('0'+i).slice(-2)+(h<12?' am':' pm')}
+function weDia(d){var p=d.split('-').map(Number),x=new Date(p[0],p[1]-1,p[2],12);return ['domingo','lunes','martes','miércoles','jueves','viernes','sábado'][x.getDay()]+' '+p[2]+' de '+MESL[p[1]-1]}
+/* mismo texto que arma el servidor; null = para ese caso no hay mensaje aprobado (se usa WhatsApp como antes) */
+function weArma(a,k){var N=weNom(a.cl),S1=weServ(a.sv),F1=weDia(a.d),H=weHora(a.t),n=new Date(),mA=n.getHours()*60+n.getMinutes(),fut=a.d>TODAY_ISO||(a.d===TODAY_ISO&&a.t>mA);if(!N||!a.ph||!a.sid||String(a.ph).charAt(0)==='@')return null;
+ if(k==='nl')return a.st==='No llegó'&&a.d===TODAY_ISO?{b:['Reagendar'],x:'Hola '+N+' ♡ Hoy no pudimos atenderte en tu cita de '+S1+'. Si quieres, te ayudamos a buscar otro horario ★'}:null;
+ if((a.st!=='Agendado'&&a.st!=='Confirmado')||!fut)return null;
+ if(k==='conf')return {b:[],x:'Hola '+N+' ♡ Tu cita en Ópalo quedó agendada: '+S1+' con '+a.w+', el '+F1+' a las '+H+'. Te esperamos en la Cra 15 # 19B Sur – 33, 4.º piso, frente al Éxito ★'};
+ if(k!=='24h'&&k!=='1h')return null;
+ if(a.d===iso(addDays(TODAY,1)))return {b:['Confirmar','Reagendar'],x:'Hola '+N+' ♡ Te recordamos tu cita de '+S1+' con '+a.w+', mañana '+F1+' a las '+H+'. ¿Nos confirmas tu asistencia? ★'};
+ if(a.d===TODAY_ISO)return {b:[],x:'Hola '+N+' ♡ Tu cita de '+S1+' es hoy a las '+H+'. Te esperamos en Ópalo ★'};return null}
+function weAbrir(a,k){var m=weArma(a,k);if(!m)return false;weCerrar();WE={a:a,k:k,x:m.x,b:m.b,tel:a.ph,otra:false,env:false};
+ var o=document.createElement('div');o.className='webov';o.id='weov';o.innerHTML='<div class="webbox webx" role="dialog" aria-modal="true" aria-labelledby="wet"></div>';document.body.appendChild(o);
+ o.addEventListener('mousedown',function(e){o._d=e.target===o});o.addEventListener('click',function(e){if(e.target===o&&o._d&&!(WE&&WE.env))weCerrar()});wePintar();return true}
+function weCerrar(){var o=$('#weov');if(o)o.remove();WE=null}
+function wePintar(msg,tipo){var x=document.querySelector('#weov .webx');if(!x||!WE)return;var E=WE,t=E.k==='conf'?'Enviar confirmación':E.k==='nl'?'Mensaje para reagendar':'Enviar recordatorio';
+ x.innerHTML='<h3 id="wet">'+t+'</h3><p class="webs">Para <b>'+esc(E.a.cl)+'</b> · '+esc(waTel(E.tel))+'<br>Sale desde el WhatsApp de Ópalo.</p><div class="weburb"><div class="webur">'+esc(E.x)+(E.fin?'<i class="wevis">✓</i>':'')+'</div>'+E.b.map(function(b){return '<div class="webot">'+b+'</div>'}).join('')+'</div>'+(msg?'<div class="wam '+(tipo||'err')+'" role="alert">'+esc(msg)+'</div>':'')+
+ (E.fin?'':'<div class="webbt"><button type="button" class="btn ghost" data-we="x"'+(E.env?' disabled':'')+'>Cancelar</button><button type="button" class="btn" data-we="ok"'+(E.env?' disabled':'')+'>'+(E.env?'<span class="salspin"></span> Enviando…':E.otra?'Enviar otra vez':'Enviar')+'</button></div><button type="button" class="walk" data-we="wa"'+(E.env?' disabled':'')+'>Abrir WhatsApp y escribirlo yo</button>')}
+function weEnviar(){var E=WE,a=E&&E.a;if(!a||E.env)return;var act=APPS.filter(function(z){return z.sid===a.sid})[0];if(!act)return wePintar('La cita ya no existe');
+ if(BASE[act.sid]!==ser(act)||act._q)return wePintar('Todavía se está guardando un cambio de esta cita. Espera un momento y toca Enviar otra vez.','avis');
+ var m=weArma(act,E.k);if(!m)return wePintar('Ese mensaje ya no corresponde a esta cita');if(m.x!==E.x){E.x=m.x;E.b=m.b;E.tel=act.ph;E.a=act;return wePintar('La cita cambió. Revisa el mensaje y vuelve a enviarlo.','avis')}
+ E.env=true;wePintar();apiT({accion:'chatExtra',op:'waCita',id:act.sid,k:E.k,texto:E.x,tel:E.tel,otra:E.otra}).then(function(r){E.env=false;
+  if(!r.ok){if(WE!==E)return toast(r.error);if(r.ya){E.otra=true;return wePintar('Este mensaje ya se había enviado '+weCuando(r.t)+(r.quien?' ('+r.quien+')':'')+'. Si lo envías otra vez le llega repetido.','avis')}
+   if(r.cambio){E.x=r.texto;E.b=r.bot||[];E.tel=r.tel;sync(true).then(function(){render(true)})}return wePintar(r.error||'No se pudo enviar')}
+  weAplicar(r.cita);delete WEH[act.sid];if(WE===E){E.fin=true;wePintar('Enviado ✓','ok');setTimeout(function(){if(WE===E)weCerrar()},1300)}else toast('Mensaje enviado ✓');weFicha(act.id)
+ }).catch(function(){E.env=false;E.otra=false;if(WE===E)wePintar('Se perdió la conexión. Antes de repetirlo, revisa si le llegó.')})}
+function weAplicar(c){if(!c||!c.id)return;var a=APPS.filter(function(z){return z.sid===c.id})[0];if(!a)return;if(BASE[a.sid]!==ser(a))return;var n=fromSrv(c);['r24','r1','rnl','rexp','rconf','rrea','cf','v'].forEach(function(k){a[k]=n[k]});BASE[a.sid]=ser(a);render(true);if(ser(n)!==ser(a))sync(true).then(function(){render(true)})}
+function weCuando(t){var d=new Date(t),i=iso(d),h=weHora(d.getHours()*60+d.getMinutes());return i===TODAY_ISO?'hoy a las '+h:i===iso(addDays(TODAY,-1))?'ayer a las '+h:'el '+d.getDate()+' de '+MESL[d.getMonth()]+' a las '+h}
+/* ficha de la cita: enviar confirmación, estado de lo enviado y respuesta */
+var _verCitaWe=verCita;verCita=function(id){var r=_verCitaWe.apply(this,arguments);try{weFicha(id)}catch(e){}return r};sheet=verCita;
+function weFicha(id){var sh=document.querySelector('#over .sheet.vista'),a=find(id);if(!sh||!a||!isAdmin()||!WAON||!a.sid)return;var ed=sh.querySelector('.vedit[data-v="'+a.id+'"]');if(!ed)return;
+ [].forEach.call(sh.querySelectorAll('.wefi'),function(x){x.remove()});var h='';var rv=sh.querySelector('.vrem'),ri=remInfo(a);if(rv&&ri&&ri.sent&&!rv.classList.contains('sent')){rv.classList.add('sent');rv.innerHTML=SVG_MSG+(ri.k==='nl'?'Mensaje enviado · enviar otra vez':'Recordatorio enviado · enviar otra vez')}
+ if(a.rrea)h+='<div class="wefi werea"><b>Quiere reagendar</b><span>Lo pidió desde el mensaje de WhatsApp. La cita sigue igual hasta que la cambies.</span><button type="button" class="walk" data-we="visto" data-v="'+a.id+'">Ya la atendí</button></div>';
+ h+='<div class="wefi wehist" id="wehist" aria-live="polite">'+weHistH(a)+'</div>';
+ if(weArma(a,'conf'))h+='<button type="button" class="wefi vbtn weconf" data-we="conf" data-v="'+a.id+'">'+WA_IC+(a.rconf?'Confirmación enviada · enviar otra vez':'Enviar confirmación')+'</button>';
+ ed.insertAdjacentHTML('beforebegin',h);
+ if((a.r24||a.r1||a.rnl||a.rconf||a.rrea)&&!(WEH[a.sid]&&Date.now()-WEH[a.sid].t<20000)){WEH[a.sid]={t:Date.now(),L:(WEH[a.sid]||{}).L};apiT({accion:'chatExtra',op:'waHist',id:a.sid}).then(function(r){if(!r.ok||!r.L)return;WEH[a.sid]={t:Date.now(),L:r.L};var x=$('#wehist');if(x&&document.querySelector('#over .vedit[data-v="'+a.id+'"]'))x.innerHTML=weHistH(a)}).catch(function(){})}}
+var WE_TI={opalo_confirmacion_cita:'Confirmación',opalo_recordatorio_24h:'Recordatorio',opalo_recordatorio_1h:'Recordatorio de hoy',opalo_no_llego:'Mensaje para reagendar'},WE_ST={accepted:['✓','Enviado'],sent:['✓','Enviado'],delivered:['✓✓','Entregado'],read:['✓✓','Leído'],failed:['!','No se entregó']};
+function weHistH(a){var L=(WEH[a.sid]||{}).L;if(!L||!L.length)return '';return L.slice(-3).map(function(m){var s=WE_ST[m.st]||WE_ST.sent;return '<div class="wehl '+esc(m.st)+'"><i>'+s[0]+'</i><span><b>'+esc(WE_TI[m.tipo]||'Mensaje')+'</b> · '+s[1].toLowerCase()+' · '+weCuando(m.t)+(m.det?'<br>'+esc(m.det):'')+(m.resp?'<br>Respondió: <b>'+esc(m.resp)+'</b>':'')+'</span></div>'}).join('')}
+/* la tarjeta avisa cuando el cliente pidió reagendar */
+var _evCardWe=evCard;evCard=function(a){var h=_evCardWe.apply(this,arguments);if(!a.rrea||!isAdmin())return h;return h.replace(/^(\s*<div class="[^"]*")/,'$1 data-rea="1"').replace(/<\/div>\s*$/,'<span class="wetag" title="El cliente quiere reagendar">Reagendar</span></div>')};
+/* al tocar cualquier botón de mensaje: se envía desde aquí (si hay mensaje aprobado para ese caso) */
+window.addEventListener('click',function(e){var t=e.target.closest&&e.target.closest('[data-we],a[data-act="rem"],a.cbwa[data-rec]');if(!t)return;
+ var v=t.getAttribute('data-we');
+ if(v){e.preventDefault();e.stopImmediatePropagation();if(t.disabled)return;if(v==='x')weCerrar();else if(v==='ok')weEnviar();else if(v==='wa'){var E=WE,a0=E&&E.a;if(!a0)return;window.open(waLink(a0.ph,E.x),'_blank','noopener');weCerrar()}
+  else if(v==='conf'){var a1=find(+t.getAttribute('data-v'));if(a1&&!weAbrir(a1,'conf'))toast('Esa cita no necesita confirmación')}
+  else if(v==='visto'){var a2=find(+t.getAttribute('data-v'));if(a2){a2.rrea=false;render(true);if(TOK)setTimeout(encolar,0);weFicha(a2.id);toast('Listo ✓')}}return}
+ if(!WAON||!isAdmin()||e.button)return;var a=find(+(t.getAttribute('data-v')||t.getAttribute('data-rec'))),k=t.getAttribute('data-k')||'24h';if(!a)return;if(weAbrir(a,k)){e.preventDefault();e.stopImmediatePropagation()}},true);
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&$('#weov')&&!(WE&&WE.env)){e.stopPropagation();weCerrar()}},true);
+/* panel de WhatsApp: activar las respuestas */
+var _waPintarWe=waPintar;waPintar=function(){_waPintarWe();if(!WA||!WA.hay||WAC||!WA.pl)return;WAON=true;var x=document.querySelector('#waov .wabox .salhead');if(!x)return;
+ x.insertAdjacentHTML('afterend',WA.puerta?'<div class="salit wepu" style="--sc:#3fa66b"><span class="saldot"></span><div><b>Respuestas de clientes</b><small>Activas: «Confirmar» y «Reagendar» llegan a la agenda</small></div></div>':'<div class="wepub"><div><b>Respuestas de clientes</b><small>Falta activarlas para que «Confirmar» y «Reagendar» lleguen a la agenda. Solo se reciben esos botones y si el mensaje se entregó.</small></div><button type="button" class="btn sm" data-we2="pu">Activar</button></div>')};
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-we2="pu"]');if(!b)return;e.stopPropagation();waOcupa(b,'Activando…');waPide({op:'waPuerta'}).then(function(r){if(!r.ok||!r.puerta){waLibre(b);return waMsj(r.error||'No se pudieron activar')}WA=r;waPintar();toast('Respuestas activadas ✓')}).catch(function(){waLibre(b);waMsj('Sin conexión. Intenta otra vez.')})},true);
+(function(){var st=document.createElement('style');st.textContent='#weov{z-index:9600}.weburb{max-width:100%;margin:4px 0 14px}.webur{position:relative;background:color-mix(in srgb,#3fa66b 16%,var(--surface));border:1px solid color-mix(in srgb,#3fa66b 28%,var(--line));border-radius:16px 16px 4px 16px;padding:12px 14px;font-size:15px;line-height:1.45;overflow-wrap:anywhere}.wevis{font-style:normal;color:#3fa66b;font-weight:700;margin-left:6px}.webot{margin-top:5px;text-align:center;border:1px solid var(--line);border-radius:12px;padding:9px;font-size:14px;color:var(--muted);background:var(--soft)}.wam.avis{background:color-mix(in srgb,#d8a53a 20%,transparent)}'+
+ '.weconf{width:100%;box-sizing:border-box;border:1px solid color-mix(in srgb,#3fa66b 45%,var(--line));background:color-mix(in srgb,#3fa66b 9%,transparent);color:var(--ink);margin-bottom:10px}.weconf .waic{stroke:#3fa66b}.wehist:empty{display:none}.wehist{display:flex;flex-direction:column;gap:6px;margin:0 0 10px}.wehl{display:flex;gap:9px;font-size:13px;line-height:1.4;color:var(--muted);background:var(--soft);border-radius:12px;padding:8px 11px}.wehl b{color:var(--ink);font-weight:600}.wehl i{font-style:normal;font-weight:700;min-width:20px;color:var(--muted)}.wehl.read i{color:#2f9be0}.wehl.failed i{color:#d0453f}'+
+ '.werea{border-radius:14px;padding:11px 13px;margin-bottom:10px;background:color-mix(in srgb,#d8a53a 18%,transparent);border:1px solid color-mix(in srgb,#d8a53a 45%,transparent);font-size:13.5px;line-height:1.4}.werea b{display:block;font-size:14.5px}.werea .walk{margin:4px 0 0;padding:6px 0;color:var(--ink)}'+
+ '.wetag{position:absolute;right:6px;bottom:5px;font-size:10.5px;font-weight:700;line-height:1;padding:4px 7px;border-radius:99px;background:#d8a53a;color:#2a1c05;pointer-events:none}.wepub{display:flex;gap:12px;align-items:center;flex-wrap:wrap;border:1px solid color-mix(in srgb,#d8a53a 50%,var(--line));border-radius:14px;padding:11px 13px;margin-bottom:12px}.wepub>div{flex:1;min-width:190px}.wepub b,.wepub small{display:block}.wepub b{font-size:14px}.wepub small{color:var(--muted);font-size:12.5px;line-height:1.35}.wepub .btn{width:auto;flex:none}.wepu{margin-bottom:8px}';document.head.appendChild(st)})();
 
 window.FDP_SEL='#infd1,#infd2';
 
