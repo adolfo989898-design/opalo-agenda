@@ -1872,7 +1872,7 @@ document.addEventListener('click',function(e){var t=e.target;if(!t.closest)retur
  if($('#vstp')&&!t.closest('#vstp')){vstCerrar();e.stopPropagation()}},true);
 var _closeOver17=closeOver;closeOver=function(){vstCerrar();return _closeOver17.apply(this,arguments)};
 
-var APPV='122';var _viewAvisos41=viewAvisos;viewAvisos=function(){return _viewAvisos41.apply(this,arguments)+'<p class="note" style="text-align:center;margin:18px 0 0;opacity:.6">Versión de la app: '+APPV+'</p>'};
+var APPV='123';var _viewAvisos41=viewAvisos;viewAvisos=function(){return _viewAvisos41.apply(this,arguments)+'<p class="note" style="text-align:center;margin:18px 0 0;opacity:.6">Versión de la app: '+APPV+'</p>'};
 /* ===== 13 dic: pestaña Clientes (base de datos, cumpleaños, top 10, descarga); crear cliente con solo el nombre ===== */
 ICON.clientes='<svg viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.3"/><path d="M3 19.5a6 6 0 0 1 12 0"/><circle cx="17" cy="9.5" r="2.5"/><path d="M15.5 14.2A5 5 0 0 1 21 19"/></svg>';
 var _tabList18=tabList;tabList=function(){var l=_tabList18();if(isAdmin()){var i=-1;l.forEach(function(t,k){if(t[0]==='equipo')i=k});l.splice(i+1,0,['clientes','Clientes'])}return l};
@@ -3575,10 +3575,13 @@ window.addEventListener('click',function(e){var b=e.target.closest&&e.target.clo
  else if(v==='pl'){var z=find(WC.a.id)||WC.a;if(!weAbrir(z,b.getAttribute('data-k')))toast('Ese mensaje ya no corresponde a esta cita')}},true);
 window.addEventListener('keydown',function(e){if(e.key!=='Escape')return;var f=$('#wcfoto');if(f){e.stopImmediatePropagation();f.remove();return}if(WC&&!$('#weov')&&!document.querySelector('.webov')){e.stopImmediatePropagation();wcCerrar()}},true);
 /* ---- permiso: lo decide el servidor para cada persona y llega con la agenda ---- */
-var WCPERM=null;
-function wcPuede(si){if(si===WCON)return;WCON=si;if(si){WCST=0;setTimeout(wcSin,1200)}else{WCP=null;WCS={};if(WC){wcCerrar();toast('Ya no tienes acceso a los chats')}var b=document.querySelector('#over .wcab');if(b)b.remove()}}
+var WCPERM=null,WCP0=false;
+function wcGuarda(si){try{if(ME&&ME.usuario)ls('opalo_chat_'+ME.usuario,si?'1':null)}catch(e){}}
+function wcFichaYa(){var v=document.querySelector('#over .sheet.vista .vedit[data-v]');if(v&&WCON&&!document.querySelector('#over .wcab'))try{weFicha(+v.getAttribute('data-v'))}catch(e){}}
+function wcPuede(si){wcGuarda(si);if(si===WCON){if(si)wcFichaYa();return}WCON=si;if(si){WCST=0;setTimeout(wcSin,1200);wcFichaYa()}else{WCP=null;WCS={};if(WC){wcCerrar();toast('Ya no tienes acceso a los chats')}var b=document.querySelector('#over .wcab');if(b)b.remove()}}
 var _apiTWc=apiT;apiT=function(o){var q=o&&o.accion==='sync',p=_apiTWc.apply(this,arguments);return q?p.then(function(r){try{if(r&&r.ok&&r.yo){wcPuede(r.yo.chat===true);var k=JSON.stringify(r.chatPerm||null),v=JSON.stringify(WCPERM);if(k!==v){WCPERM=r.chatPerm||null;if(S.tab==='equipo'&&!enEdicion())setTimeout(function(){render(true)},0)}}}catch(e){}return r}):p};
-var _salirWc=salir;salir=function(){wcCerrar(true);WCON=false;WCP=null;WCS={};WCD={};WCPERM=null;return _salirWc.apply(this,arguments)};
+var _renderWcP=render;render=function(){try{if(!WCON&&!WCP0&&ME&&ME.usuario&&TOK){WCP0=true;if(ls('opalo_chat_'+ME.usuario)==='1')WCON=true}}catch(e){}return _renderWcP.apply(this,arguments)};
+var _salirWc=salir;salir=function(){wcCerrar(true);wcGuarda(false);WCP0=false;WCON=false;WCP=null;WCS={};WCD={};WCPERM=null;return _salirWc.apply(this,arguments)};
 function wcPermHtml(u,adm){if(!u||!WCPERM||!esCentral())return '';var si=Object.prototype.hasOwnProperty.call(WCPERM,u)?!!WCPERM[u]:adm;return '<label class="chk admchk"><input type="checkbox" class="wcperm" data-u="'+esc(u)+'"'+(si?' checked':'')+'> Ver y responder chats de clientes'+(adm?'':' <small>(desde las citas que puede ver; no le da ningún otro permiso)</small>')+'</label>'}
 document.addEventListener('change',function(e){var c=e.target.closest&&e.target.closest('input.wcperm');if(!c)return;var si=c.checked,u=c.getAttribute('data-u');c.disabled=true;var mal=function(t){c.disabled=false;c.checked=!si;toast(t)};
  apiT({accion:'chatExtra',op:'waChatPermiso',usuario:u,si:si}).then(function(r){if(!r.ok)return mal(r.error||'No se pudo cambiar');c.disabled=false;if(WCPERM)WCPERM[u]=si?1:0;toast(si?'Ya puede ver y responder chats ✓':'Ya no puede ver los chats')}).catch(function(){mal('Sin conexión')})});
