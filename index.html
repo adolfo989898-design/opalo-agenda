@@ -1872,7 +1872,7 @@ document.addEventListener('click',function(e){var t=e.target;if(!t.closest)retur
  if($('#vstp')&&!t.closest('#vstp')){vstCerrar();e.stopPropagation()}},true);
 var _closeOver17=closeOver;closeOver=function(){vstCerrar();return _closeOver17.apply(this,arguments)};
 
-var APPV='118';var _viewAvisos41=viewAvisos;viewAvisos=function(){return _viewAvisos41.apply(this,arguments)+'<p class="note" style="text-align:center;margin:18px 0 0;opacity:.6">Versión de la app: '+APPV+'</p>'};
+var APPV='119';var _viewAvisos41=viewAvisos;viewAvisos=function(){return _viewAvisos41.apply(this,arguments)+'<p class="note" style="text-align:center;margin:18px 0 0;opacity:.6">Versión de la app: '+APPV+'</p>'};
 /* ===== 13 dic: pestaña Clientes (base de datos, cumpleaños, top 10, descarga); crear cliente con solo el nombre ===== */
 ICON.clientes='<svg viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.3"/><path d="M3 19.5a6 6 0 0 1 12 0"/><circle cx="17" cy="9.5" r="2.5"/><path d="M15.5 14.2A5 5 0 0 1 21 19"/></svg>';
 var _tabList18=tabList;tabList=function(){var l=_tabList18();if(isAdmin()){var i=-1;l.forEach(function(t,k){if(t[0]==='equipo')i=k});l.splice(i+1,0,['clientes','Clientes'])}return l};
@@ -3388,7 +3388,17 @@ window.addEventListener('click',function(e){var t=e.target.closest&&e.target.clo
  if(v){e.preventDefault();e.stopImmediatePropagation();if(t.disabled)return;if(v==='x')weCerrar();else if(v==='ok')weEnviar();else if(v==='wa'){var E=WE,a0=E&&E.a;if(!a0)return;window.open(waLink(a0.ph,E.x),'_blank','noopener');weCerrar()}
   else if(v==='conf'){var a1=find(+t.getAttribute('data-v'));if(a1&&!weAbrir(a1,'conf'))toast('Esa cita no necesita confirmación')}
   else if(v==='visto'){var a2=find(+t.getAttribute('data-v'));if(a2){a2.rrea=false;render(true);if(TOK)setTimeout(encolar,0);weFicha(a2.id);toast('Listo ✓')}}return}
- if(!WAON||!isAdmin()||e.button)return;var a=find(+(t.getAttribute('data-v')||t.getAttribute('data-rec'))),k=t.getAttribute('data-k')||'24h';if(!a)return;if(weAbrir(a,k)){e.preventDefault();e.stopImmediatePropagation()}},true);
+ if(WAON===false||!isAdmin()||!TOK||e.button)return;var a=find(+(t.getAttribute('data-v')||t.getAttribute('data-rec'))),k=t.getAttribute('data-k')||'24h';if(!a)return;
+ if(WAON&&a.sid){if(weAbrir(a,k)){e.preventDefault();e.stopImmediatePropagation()}return}
+ if(k==='exp'||!a.ph||String(a.ph).charAt(0)==='@')return;
+ e.preventDefault();e.stopImmediatePropagation();if(WEW)return;WEW=true;toast(a.sid?'Conectando con WhatsApp…':'Guardando la cita…');weEsperar(a.id,k,0)},true);
+/* cita recién creada o app recién abierta: esperar en vez de abrir WhatsApp */
+var WEW=false;
+function weEsperar(id,k,n){var a=find(id);if(!a){WEW=false;return}
+ if(WAON===null&&n%6===0)apiT({accion:'chatExtra',op:'waListo'}).then(function(r){WAON=!!(r.ok&&r.hay===true);WAONT=Date.now()}).catch(function(){});
+ if(WAON!==null&&a.sid){WEW=false;if(WAON&&weAbrir(a,k))return;toast('Ese mensaje se escribe desde WhatsApp. Toca el botón otra vez.');return}
+ if(n>40){WEW=false;return toast(a.sid?'No pude conectar con WhatsApp. Revisa tu internet e intenta otra vez.':'La cita todavía no se guarda. Intenta otra vez en un momento.')}
+ setTimeout(function(){weEsperar(id,k,n+1)},400)}
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&$('#weov')&&!(WE&&WE.env)){e.stopPropagation();weCerrar()}},true);
 /* panel de WhatsApp: activar las respuestas */
 var _waPintarWe=waPintar;waPintar=function(){_waPintarWe();if(!WA||!WA.hay||WAC||!WA.pl)return;WAON=true;var x=document.querySelector('#waov .wabox .salhead');if(!x)return;
@@ -3398,6 +3408,12 @@ document.addEventListener('click',function(e){var b=e.target.closest&&e.target.c
  '.weconf{width:100%;box-sizing:border-box;border:1px solid color-mix(in srgb,#3fa66b 45%,var(--line));background:color-mix(in srgb,#3fa66b 9%,transparent);color:var(--ink);margin-bottom:10px}.weconf .waic{stroke:#3fa66b}.wehist:empty{display:none}.wehist{display:flex;flex-direction:column;gap:6px;margin:0 0 10px}.wehl{display:flex;gap:9px;font-size:13px;line-height:1.4;color:var(--muted);background:var(--soft);border-radius:12px;padding:8px 11px}.wehl b{color:var(--ink);font-weight:600}.wehl i{font-style:normal;font-weight:700;min-width:20px;color:var(--muted)}.wehl.read i{color:#2f9be0}.wehl.failed i{color:#d0453f}'+
  '.werea{border-radius:14px;padding:11px 13px;margin-bottom:10px;background:color-mix(in srgb,#d8a53a 18%,transparent);border:1px solid color-mix(in srgb,#d8a53a 45%,transparent);font-size:13.5px;line-height:1.4}.werea b{display:block;font-size:14.5px}.werea .walk{margin:4px 0 0;padding:6px 0;color:var(--ink)}'+
  '.wetag{position:absolute;right:6px;bottom:5px;font-size:10.5px;font-weight:700;line-height:1;padding:4px 7px;border-radius:99px;background:#d8a53a;color:#2a1c05;pointer-events:none}.wepub{display:flex;gap:12px;align-items:center;flex-wrap:wrap;border:1px solid color-mix(in srgb,#d8a53a 50%,var(--line));border-radius:14px;padding:11px 13px;margin-bottom:12px}.wepub>div{flex:1;min-width:190px}.wepub b,.wepub small{display:block}.wepub b{font-size:14px}.wepub small{color:var(--muted);font-size:12.5px;line-height:1.35}.wepub .btn{width:auto;flex:none}.wepu{margin-bottom:8px}';document.head.appendChild(st)})();
+
+/* 23 dic (3): avisa cuando hay una versión nueva y esta ventana sigue con la anterior */
+var NVT=0;function nvVer(){if(Date.now()-NVT<60000||$('#nvbar'))return;NVT=Date.now();fetch('sw.js?'+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){var m=/opalo-v(\d+)/.exec(t);if(!m||+m[1]<=+APPV||$('#nvbar'))return;
+ var d=document.createElement('div');d.id='nvbar';d.setAttribute('role','status');d.innerHTML='<span>Hay una versión nueva de la app</span><button type="button">Actualizar</button>';document.body.appendChild(d);d.querySelector('button').addEventListener('click',function(){if(Q.length||BUSY){toast('Guardando un cambio. Intenta otra vez en un momento.');return}location.reload()})}).catch(function(){})}
+setInterval(function(){if(!document.hidden)nvVer()},180000);document.addEventListener('visibilitychange',function(){if(!document.hidden)nvVer()});setTimeout(nvVer,20000);
+(function(){var st=document.createElement('style');st.textContent='#nvbar{position:fixed;z-index:9400;left:50%;transform:translateX(-50%);top:calc(10px + env(safe-area-inset-top));display:flex;align-items:center;gap:12px;width:max-content;max-width:calc(100vw - 24px);box-sizing:border-box;padding:8px 8px 8px 16px;border-radius:99px;background:var(--surface);color:var(--ink);border:1px solid var(--line);box-shadow:0 10px 34px rgba(0,0,0,.35);font-size:14px;line-height:1.25}#nvbar button{all:unset;cursor:pointer;flex:none;padding:9px 15px;border-radius:99px;background:var(--brand);color:var(--surface);font-weight:700;font-size:13.5px}#nvbar button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}';document.head.appendChild(st)})();
 
 window.FDP_SEL='#infd1,#infd2';
 
