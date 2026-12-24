@@ -1872,7 +1872,7 @@ document.addEventListener('click',function(e){var t=e.target;if(!t.closest)retur
  if($('#vstp')&&!t.closest('#vstp')){vstCerrar();e.stopPropagation()}},true);
 var _closeOver17=closeOver;closeOver=function(){vstCerrar();return _closeOver17.apply(this,arguments)};
 
-var APPV='126';var _viewAvisos41=viewAvisos;viewAvisos=function(){return _viewAvisos41.apply(this,arguments)+'<p class="note" style="text-align:center;margin:18px 0 0;opacity:.6">Versión de la app: '+APPV+'</p>'};
+var APPV='127';var _viewAvisos41=viewAvisos;viewAvisos=function(){return _viewAvisos41.apply(this,arguments)+'<p class="note" style="text-align:center;margin:18px 0 0;opacity:.6">Versión de la app: '+APPV+'</p>'};
 /* ===== 13 dic: pestaña Clientes (base de datos, cumpleaños, top 10, descarga); crear cliente con solo el nombre ===== */
 ICON.clientes='<svg viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.3"/><path d="M3 19.5a6 6 0 0 1 12 0"/><circle cx="17" cy="9.5" r="2.5"/><path d="M15.5 14.2A5 5 0 0 1 21 19"/></svg>';
 var _tabList18=tabList;tabList=function(){var l=_tabList18();if(isAdmin()){var i=-1;l.forEach(function(t,k){if(t[0]==='equipo')i=k});l.splice(i+1,0,['clientes','Clientes'])}return l};
@@ -3687,6 +3687,46 @@ window.addEventListener('click',function(e){var b=e.target.closest&&e.target.clo
  else if(v==='sw'){if(MT.on){b.disabled=true;mtPide({op:'metaPon',k:'on',on:false},'Apagado ✓')}else{MTQ=MTQ==='on'?'':'on';mtPintar()}}else if(v==='si'){waOcupa(b,'Prendiendo…');mtPide({op:'metaPon',k:'on',on:true},'Activado ✓')}else if(v==='no'){MTQ='';mtPintar()}else if(v==='q'){MTQ='quitar';mtPintar()}else if(v==='qsi'){waOcupa(b,'Quitando…');mtPide({op:'metaPon',k:'quitar'},'Llave quitada ✓')}},true);
 document.addEventListener('keydown',function(e){if(!$('#mtov'))return;if(e.key==='Escape')$('#mtov').remove();else if(e.key==='Enter'&&(e.target.id==='mtkey'||e.target.id==='mtnom')){e.preventDefault();var b=document.querySelector('#mtov [data-mt="'+(e.target.id==='mtkey'?'con':'gn')+'"]');if(b&&!b.disabled)b.click()}});
 (function(){var st=document.createElement('style');st.textContent='.mtb{border-color:color-mix(in srgb,#2f7df0 60%,var(--line))!important}.mtic{stroke:#2f7df0}.mth{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.mth>b{font-size:16px;flex:1}.mth .walk{margin:0}.mth .inp{flex:1;min-width:150px;width:auto}.mth .btn{width:auto}.mtd{display:flex;gap:26px;margin:8px 0 10px}.mtd small{display:block;color:var(--muted);font-size:13px}.mtd b{font-size:21px;font-weight:600}.mtk{padding:14px}.mtk>b{font-size:15.5px}.mtk .btn[data-mt=con]{margin-top:4px}.mtq{margin:0 0 10px;padding-left:0}';document.head.appendChild(st)})();
+/* 24 dic: pegar imágenes en el chat de IA y soporte que sigue toda la conversación */
+var CF=[],CF_K='opalo_soporte_pend';
+try{CF=(JSON.parse(localStorage.getItem(CF_K)||'[]')||[]).filter(function(x){return x&&x.f&&Date.now()-x.at<86400000})}catch(e){CF=[]}
+function cfGuarda(){try{var l=CF.filter(function(x){return x.ids.length}).slice(-3);if(l.length)localStorage.setItem(CF_K,JSON.stringify(l));else localStorage.removeItem(CF_K)}catch(e){}}
+function cfPon(f,n){if(!f)return;if(f.size>25e6)return toast('Esa imagen es muy pesada');cbComprimir(f).then(function(u){S.cb.foto={u:u,n:n||f.name||'Imagen'};cbFotoChip();var t=$('#cbtx');if(t)t.focus()}).catch(function(){toast('No pude leer esa imagen')})}
+function cfMovs(m){return ((m&&m.regs)||[]).filter(function(g){return g&&g.hoja&&!g.borrado&&cbClaveMov(g)})}
+function cfNombre(gs){return gs.length>1?gs.length+' movimientos':'«'+String(gs[0].concepto).trim()+'» '+money(gs[0].precio)}
+function cfSube(gs,foto,fin){var ks=gs.map(cbClaveMov).filter(function(k,i,a){return a.indexOf(k)===i});apiT({accion:'chatExtra',op:'finComp',clave:ks[0],claves:ks,data:foto.u,n:foto.n}).then(function(r){if(!r.ok)throw new Error(r.error||'');toast('Soporte guardado en '+cfNombre(gs)+' ✓');finRecargar(800);if(fin)fin(true)}).catch(function(e){if(!S.cb.foto){S.cb.foto=foto;cbFotoChip()}toast('No se guardó el soporte'+(e&&e.message&&!/fetch|network|load/i.test(e.message)?': '+e.message:' (sin conexión)')+'. La foto sigue lista: vuelve a enviarla.');if(fin)fin(false)})}
+/* usa la nueva subida (varios movimientos, un solo archivo) también cuando se manda la foto sola */
+cbSubirFoto=function(m,foto){var gs=cfMovs(m);if(!gs.length)return false;cfSube(gs,foto);return true};
+/* «adjunta este soporte a la recarga de 36 mil»: busca el movimiento ya anotado en vez de anotar otro */
+var CF_RE=/^\s*(?:por favor\s+)?(?:adjunt|anex|agreg|pon|sub|guard|a[ñn]ad|met)[a-záéíóú]*\s+(?:l[ea]\s+)?(?:est[ea]\s+|la\s+|el\s+|esa\s+|ese\s+)?(?:foto|imagen|soporte|comprobante|recibo|factura|pantallazo|captura)\b/i;
+function cfBusca(t){if(!CF_RE.test(t))return null;var n=nrm(t),v=0,q=/(\d[\d.,]*)\s*(mil|k)?\b/i.exec(t);if(q){v=q[2]?parseFloat(q[1].replace(',','.'))*1000:+q[1].replace(/\D/g,'')||0}
+ var pal=n.split(/[^a-z0-9]+/).filter(function(w){return w.length>3&&['adjunta','agrega','soporte','comprobante','foto','imagen','recibo','factura','para','este','esta','como','egreso','gasto','ingreso','movimiento','pantallazo','captura'].indexOf(w)<0}),L=[];
+ S.cb.msgs.forEach(function(m){if(!cbMio(m)||m.estado!=='procesado')return;cfMovs(m).forEach(function(g){var c=nrm(g.concepto),p=0;if(v&&Math.round(+g.precio)===Math.round(v))p+=3;else if(v)return;pal.forEach(function(w){if(c.indexOf(w)>-1)p+=2});if(p)L.push({g:g,p:p})})});
+ if(!L.length)return null;var mx=Math.max.apply(null,L.map(function(x){return x.p}));return L.filter(function(x){return x.p===mx}).pop().g}
+var _cbEnvCf=cbEnviar;cbEnviar=function(texto,padre){var foto=S.cb.foto;texto=String(texto||'').trim();
+ if(foto&&texto&&!padre){var g=cfBusca(texto);if(g){S.cb.foto=null;cbFotoChip();var cid=cbCid();S.cb.bajar=true;S.cb.inflight[cid]={texto:texto,padre:'',fecha:cbAhora(),u:cbYo()};S.cb.t0[cid]=Date.now();cbPintar();
+  cfSube([g],foto,function(ok){delete S.cb.inflight[cid];var resp=ok?'Listo, guardé la imagen como soporte de «'+String(g.concepto).trim()+'» '+money(g.precio)+'.':'No pude guardar la imagen. Sigue lista abajo para que la envíes otra vez.';S.cb.msgs.push({id:'M'+cid,fecha:cbAhora(),u:cbYo(),texto:texto,estado:'procesado',resp:resp,regs:[],padre:''});cbPintar();if(ok)apiT({accion:'chatLocal',texto:texto,resp:resp,cid:cid,padre:''}).catch(function(){})});return}}
+ var r=_cbEnvCf(texto,padre);while(CBFOTOS.length){var x=CBFOTOS.shift();CF.push({t:x.t,f:x.f,at:x.at,ids:padre?[padre]:[]})}return r};
+function cfDe(m){var t=String(m.texto||'').trim(),L=S.cb.msgs,ids=[m.id],p=m.padre,n=0;while(p&&n++<12){ids.push(p);var q=L.filter(function(z){return z.id===p})[0];p=q&&q.padre}
+ var mi=L.filter(function(z){return cbMio(z)&&String(z.texto||'').indexOf('⟦aviso')!==0}),k=mi.map(function(z){return z.id}).indexOf(m.id);if(k>0)ids.push(mi[k-1].id);
+ for(var i=CF.length-1;i>=0;i--)if(CF[i].t===t||CF[i].ids.some(function(z){return ids.indexOf(z)>-1}))return i;return -1}
+var _cbResCf=cbResultado;cbResultado=function(m){_cbResCf(m);try{CF=CF.filter(function(x){return Date.now()-x.at<86400000});if(!m||!CF.length)return;
+ if(m.estado==='error'&&!m.id){var u=CF[CF.length-1];if(u&&!u.ids.length&&!S.cb.foto){CF.pop();S.cb.foto=u.f;cbFotoChip()}return}
+ var i=cfDe(m);if(i<0)return;var it=CF[i],gs=m.estado==='procesado'?cfMovs(m):[];
+ if(gs.length){CF.splice(i,1);cfGuarda();cfSube(gs,it.f)}
+ else if(m.estado==='procesado'){CF.splice(i,1);cfGuarda();if(!S.cb.foto){S.cb.foto=it.f;cbFotoChip()}toast('No se anotó ningún movimiento. La foto sigue lista para tu próximo mensaje.')}
+ else{if(it.ids.indexOf(m.id)<0)it.ids.push(m.id);cfGuarda();if(m.estado==='duda')toast('La foto se guarda como soporte cuando respondas')}}catch(e){}};
+/* pegar: ⌘V o Ctrl+V con el chat abierto */
+document.addEventListener('paste',function(e){if(!S.cb||!S.cb.open||!e.clipboardData)return;var r=$('#cbroot'),t=e.target;if(!r||$('#wchat')&&$('#wchat').contains(t))return;if(!r.contains(t)&&t&&t.closest&&t.closest('input,textarea,[contenteditable]'))return;if(t&&t.id==='cbkey')return;
+ var f=null,I=e.clipboardData.items||[];for(var i=0;i<I.length;i++)if(I[i].kind==='file'&&/^image\//.test(I[i].type)){f=I[i].getAsFile();break}if(!f&&e.clipboardData.files&&e.clipboardData.files[0]&&/^image\//.test(e.clipboardData.files[0].type))f=e.clipboardData.files[0];
+ if(!f||e.clipboardData.getData('text/plain').trim())return;e.preventDefault();cfPon(f,'Imagen pegada')});
+/* en el celular el botón + deja elegir o pegar */
+function cfPega(){if(!navigator.clipboard||!navigator.clipboard.read)return toast('Este celular no permite pegar imágenes aquí. Usa «Elegir foto».');navigator.clipboard.read().then(function(L){for(var i=0;i<L.length;i++){var t=L[i].types.filter(function(x){return /^image\//.test(x)})[0];if(t)return L[i].getType(t).then(function(b){cfPon(b,'Imagen pegada')})}toast('No hay ninguna imagen copiada')}).catch(function(e){toast(e&&e.name==='NotAllowedError'?'Toca «Pegar» cuando el celular lo pregunte':'No hay ninguna imagen copiada')})}
+function cfMenuX(){var m=$('#cfmenu');if(m)m.remove()}
+window.addEventListener('click',function(e){var t=e.target.closest?e.target:null;if(!t)return;var a=t.closest('#cfmenu button');if(a){e.preventDefault();e.stopImmediatePropagation();var v=a.getAttribute('data-cf');cfMenuX();if(v==='p')cfPega();else{var f=$('#cbfile');if(f)f.click()}return}
+ var c=t.closest('#cbclip');if($('#cfmenu')){cfMenuX();if(c){e.preventDefault();e.stopImmediatePropagation();return}}
+ if(c&&matchMedia('(pointer:coarse)').matches&&navigator.clipboard&&navigator.clipboard.read){e.preventDefault();e.stopImmediatePropagation();var d=document.createElement('div');d.id='cfmenu';d.setAttribute('role','menu');d.innerHTML='<button type="button" role="menuitem" data-cf="f">Elegir foto</button><button type="button" role="menuitem" data-cf="p">Pegar imagen copiada</button>';var h=c.closest('.cbbot')||c.parentNode;h.appendChild(d)}},true);
+(function(){var st=document.createElement('style');st.textContent='.cbbot{position:relative}#cfmenu{position:absolute;left:10px;bottom:calc(100% + 6px);z-index:9;display:flex;flex-direction:column;min-width:210px;padding:6px;border-radius:16px;background:var(--surface);border:1px solid var(--line);box-shadow:0 10px 30px rgba(0,0,0,.28)}#cfmenu button{all:unset;box-sizing:border-box;cursor:pointer;padding:12px 14px;border-radius:11px;font-size:15px;color:var(--ink)}#cfmenu button:active,#cfmenu button:focus-visible{background:var(--soft)}';document.head.appendChild(st)})();
 
 window.FDP_SEL='#infd1,#infd2';
 
