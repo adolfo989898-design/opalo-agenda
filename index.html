@@ -1872,7 +1872,7 @@ document.addEventListener('click',function(e){var t=e.target;if(!t.closest)retur
  if($('#vstp')&&!t.closest('#vstp')){vstCerrar();e.stopPropagation()}},true);
 var _closeOver17=closeOver;closeOver=function(){vstCerrar();return _closeOver17.apply(this,arguments)};
 
-var APPV='129';var _viewAvisos41=viewAvisos;viewAvisos=function(){return _viewAvisos41.apply(this,arguments)+'<p class="note" style="text-align:center;margin:18px 0 0;opacity:.6">Versión de la app: '+APPV+'</p>'};
+var APPV='130';var _viewAvisos41=viewAvisos;viewAvisos=function(){return _viewAvisos41.apply(this,arguments)+'<p class="note" style="text-align:center;margin:18px 0 0;opacity:.6">Versión de la app: '+APPV+'</p>'};
 /* ===== 13 dic: pestaña Clientes (base de datos, cumpleaños, top 10, descarga); crear cliente con solo el nombre ===== */
 ICON.clientes='<svg viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.3"/><path d="M3 19.5a6 6 0 0 1 12 0"/><circle cx="17" cy="9.5" r="2.5"/><path d="M15.5 14.2A5 5 0 0 1 21 19"/></svg>';
 var _tabList18=tabList;tabList=function(){var l=_tabList18();if(isAdmin()){var i=-1;l.forEach(function(t,k){if(t[0]==='equipo')i=k});l.splice(i+1,0,['clientes','Clientes'])}return l};
@@ -3748,15 +3748,15 @@ function rcChat(o){if(!WCON)return toast('No tienes activado el chat con cliente
 function rcAbrir(o){rcCerrar();RC=o;o.carg=true;var d=document.createElement('div');d.className='webov';d.id='rcov';d.innerHTML='<div class="webbox webx" role="dialog" aria-modal="true" aria-labelledby="rct"></div>';document.body.appendChild(d);
  d.addEventListener('mousedown',function(e){d._d=e.target===d});d.addEventListener('click',function(e){if(e.target===d&&d._d&&!(RC&&RC.env))rcCerrar()});rcVer()}
 function rcCerrar(){var d=$('#rcov');if(d)d.remove();RC=null}
-function rcVer(){var o=RC;if(!o)return;o.carg=true;o.err='';if(o.d===undefined)o.d=rcDia(o);rcPinta();apiT({accion:'chatExtra',op:'waRet',ver:true,tel:o.ph,n:o.n,sv:o.sv,d:o.d}).then(function(r){if(RC!==o)return;o.carg=false;if(!r.ok)o.err=r.error||'No se pudo preparar el mensaje';else o.r=r;rcPinta()}).catch(function(){if(RC!==o)return;o.carg=false;o.err='Sin conexión.';o.red=true;rcPinta()})}
+function rcVer(){var o=RC;if(!o)return;o.carg=true;o.err='';if(o.d===undefined)o.d=rcDia(o);rcPinta();apiT({accion:'chatExtra',op:'waRet',ver:true,tel:o.ph,que:o.tipo==='cum'?'cum':'ret',n:o.n,sv:o.sv,d:o.d}).then(function(r){if(RC!==o)return;o.carg=false;if(!r.ok)o.err=r.error||'No se pudo preparar el mensaje';else o.r=r;rcPinta()}).catch(function(){if(RC!==o)return;o.carg=false;o.err='Sin conexión.';o.red=true;rcPinta()})}
 function rcPinta(msg,tipo){var x=document.querySelector('#rcov .webx'),o=RC;if(!x||!o)return;var r=o.r,no=r&&r.no;
- x.innerHTML='<h3 id="rct">Recordatorio de retoque</h3><p class="webs">Para <b>'+esc(o.n)+'</b> · '+esc(waTel(o.ph))+'<br>Sale desde el WhatsApp de Ópalo.</p>'+
+ x.innerHTML='<h3 id="rct">'+(o.tipo==='cum'?'Mensaje de cumpleaños':'Recordatorio de retoque')+'</h3><p class="webs">Para <b>'+esc(o.n)+'</b> · '+esc(waTel(o.ph))+'<br>Sale desde el WhatsApp de Ópalo.</p>'+
  (o.carg?'<p class="webs"><span class="salspin"></span> Preparando el mensaje…</p>':r?'<div class="weburb"><div class="webur">'+esc(r.texto)+(o.fin?'<i class="wevis">✓</i>':'')+'</div>'+r.bot.map(function(b){return '<div class="webot">'+esc(b)+'</div>'}).join('')+'</div>':'')+
  (msg||o.err||no?'<div class="wam '+(msg?tipo||'err':'avis')+'" role="alert">'+esc(msg||o.err||no)+'</div>':'')+
  (o.fin||o.carg?'':(r&&!no?'<p class="webs">Es un mensaje de promoción: cuesta unos '+sgCop(r.p)+'.</p>':'')+'<div class="webbt"><button type="button" class="btn ghost" data-rc="x"'+(o.env?' disabled':'')+'>'+(r&&!no?'Cancelar':'Cerrar')+'</button>'+(r&&!no?'<button type="button" class="btn" data-rc="ok"'+(o.env?' disabled':'')+'>'+(o.env?'<span class="salspin"></span> Enviando…':o.otra?'Enviar otra vez':'Enviar')+'</button>':o.red?'<button type="button" class="btn" data-rc="re">Intentar otra vez</button>':'')+'</div>'+(WCON&&!o.env?'<button type="button" class="walk" data-rc="ch">Abrir el chat</button>':''))}
-function rcEnviar(){var o=RC;if(!o||o.env||!o.r||o.fin)return;o.env=true;rcPinta();apiT({accion:'chatExtra',op:'waRet',tel:o.ph,n:o.n,sv:o.sv,d:o.d,texto:o.r.texto,otra:!!o.otra}).then(function(r){o.env=false;
-  if(!r.ok){if(RC!==o)return toast(r.error||'No se pudo enviar');if(r.ya){o.otra=true;return rcPinta('Ya se le había enviado '+weCuando(r.t)+'. Si lo envías otra vez le llega repetido.','avis')}if(r.cambio){o.r=r;return rcPinta('El mensaje cambió. Revísalo y vuelve a enviarlo.','avis')}return rcPinta(r.error||'No se pudo enviar')}
-  RCOK[wcTel(o.ph)]=1;rcMarca();if(RC===o){o.fin=true;rcPinta('Enviado ✓','ok');setTimeout(function(){if(RC===o)rcCerrar()},1300)}else toast('Mensaje enviado ✓')
+function rcEnviar(){var o=RC;if(!o||o.env||!o.r||o.fin)return;o.env=true;rcPinta();apiT({accion:'chatExtra',op:'waRet',tel:o.ph,que:o.tipo==='cum'?'cum':'ret',n:o.n,sv:o.sv,d:o.d,texto:o.r.texto,otra:!!o.otra}).then(function(r){o.env=false;
+  if(!r.ok){if(RC!==o)return toast(r.error||'No se pudo enviar');if(r.ya){o.otra=true;if(o.tipo==='cum')wbCumOk(o.c);return rcPinta('Ya se le había enviado '+weCuando(r.t)+'. Si lo envías otra vez le llega repetido.','avis')}if(r.cambio){o.r=r;return rcPinta('El mensaje cambió. Revísalo y vuelve a enviarlo.','avis')}return rcPinta(r.error||'No se pudo enviar')}
+  if(o.tipo==='cum')wbCumOk(o.c);else{RCOK[wcTel(o.ph)]=1;rcMarca()}if(RC===o){o.fin=true;rcPinta('Enviado ✓','ok');setTimeout(function(){if(RC===o)rcCerrar()},1300)}else toast('Mensaje enviado ✓')
  }).catch(function(){o.env=false;if(RC===o)rcPinta('Se perdió la conexión. Antes de repetirlo, revisa en el chat si le llegó.')})}
 /* los botones quedan en «Enviado ✓» solo cuando de verdad salió */
 var RCOK={};
@@ -3764,6 +3764,25 @@ function rcMarca(){[].forEach.call(document.querySelectorAll('#cbmsgs [data-rc="
 var _cbPintarRc=cbPintar;cbPintar=function(){var r=_cbPintarRc.apply(this,arguments);try{rcMarca()}catch(e){}return r};
 var _weAplicarRc=weAplicar;weAplicar=function(){var r=_weAplicarRc.apply(this,arguments);try{if(S.cb&&S.cb.open)cbPintar()}catch(e){}return r};
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&$('#rcov')&&!(RC&&RC.env)){e.stopPropagation();rcCerrar()}},true);
+/* 24 dic (3): cumpleaños y citas de la página web salen desde el WhatsApp de Ópalo, sin abrir WhatsApp */
+var NVO={};WE_TI.opalo_cita_aprobada='Cita aprobada';WE_TI.opalo_cita_no_disponible='Horario no disponible';
+var _apiTWb=apiT;apiT=function(o){var p=_apiTWb.apply(this,arguments);return o&&o.op==='waListo'?p.then(function(r){if(r&&r.ok)NVO=r.nvo||{};return r}):p};
+/* citas de la página: mismo texto que arma el servidor */
+function wbCel(a){var m=/^Desde la página web[\s\S]*?cel\s*(3\d{9})/.exec(String(a.notas||''));return m?'57'+m[1]:''}
+var _weArmaWb=weArma;weArma=function(a,k){if(k!=='apr'&&k!=='rec')return _weArmaWb(a,k);var n=new Date(),N=a&&weNom(a.cl);if(!N||!a.d||!a.sid||!wbCel(a)||!NVO[k]||!(a.d>TODAY_ISO||(a.d===TODAY_ISO&&a.t>n.getHours()*60+n.getMinutes())))return null;
+ if(k==='apr')return a.st==='Agendado'||a.st==='Confirmado'?{b:[],x:'Hola '+N+' ♡ Tu cita en Ópalo quedó agendada: '+weServ(a.sv)+' con '+a.w+', el '+weDia(a.d)+' a las '+weHora(a.t)+'. Para separar tu espacio te pedimos un anticipo; te compartimos los datos por aquí. Te esperamos ★'}:null;
+ return a.st==='Cancelado'?{b:['Reagendar'],x:'Hola '+N+' ♡ Gracias por agendar con Ópalo. El horario que pediste para '+weServ(a.sv)+', el '+weDia(a.d)+' a las '+weHora(a.t)+', ya no está disponible. ¿Te ayudamos a buscar otro? ★'}:null};
+var _webModalWb=webModal;webModal=function(a,ok){if(TOK)setTimeout(encolar,0);var k=ok?'apr':'rec';if(rcApp()&&WAON&&weArma(a,k)&&weAbrir(a,k)){WE.tel='+'+wbCel(a);wePintar();return}return _webModalWb.apply(this,arguments)};
+var _wePintarWb=wePintar;wePintar=function(){_wePintarWb.apply(this,arguments);if(!WE||WE.k!=='apr'&&WE.k!=='rec')return;var x=document.querySelector('#weov .webx');if(!x)return;var ok=WE.k==='apr',h=x.querySelector('#wet'),p=x.querySelector('.webs'),c=x.querySelector('[data-we=x]');
+ if(h)h.textContent=ok?'Cita aprobada ✓':'Cita rechazada';if(p)p.insertAdjacentHTML('beforebegin','<p class="webs">'+(ok?'Quedó como <b>Agendado</b>. Avísale:':'El espacio quedó libre. Avísale:')+'</p>');if(c)c.textContent='No avisar'};
+/* recién aprobada: espera a que la cita se guarde y envía, sin pedir otro toque */
+var _weEnviarWb=weEnviar;weEnviar=function(){var E=WE;if(!E||E.env||E.k!=='apr'&&E.k!=='rec')return _weEnviarWb.apply(this,arguments);var n=0,ya=function(){var z=APPS.filter(function(q){return q.sid===E.a.sid})[0];return !z||BASE[z.sid]===ser(z)&&!z._q};
+ if(ya()){wbTel(E);return _weEnviarWb()}E.env=true;wePintar();(function otra(){if(WE!==E)return;if(ya()||++n>50){E.env=false;wbTel(E);_weEnviarWb();return}setTimeout(otra,300)})()};
+function wbTel(E){E.tel='+'+wbCel(E.a)}
+/* cumpleaños: mismo cuadro del retoque */
+window.addEventListener('click',function(e){var t=e.target.closest&&e.target.closest('a[data-act="cummsg"]');if(!t||e.button||!rcApp()||!NVO.cum)return;var c=S.cdat&&S.cdat.clientes[+t.getAttribute('data-i')];if(!c||!wcTel(c.c)||!weNom(c.n))return;
+ e.preventDefault();e.stopImmediatePropagation();rcAbrir({ph:c.c,tipo:'cum',n:c.n,sv:'',d:'',x:'Hola '+weNom(c.n)+' ♡ ',c:c})},true);
+function wbCumOk(c){cumMarcar(c);try{render(true)}catch(e){}}
 
 window.FDP_SEL='#infd1,#infd2';
 
