@@ -1872,7 +1872,7 @@ document.addEventListener('click',function(e){var t=e.target;if(!t.closest)retur
  if($('#vstp')&&!t.closest('#vstp')){vstCerrar();e.stopPropagation()}},true);
 var _closeOver17=closeOver;closeOver=function(){vstCerrar();return _closeOver17.apply(this,arguments)};
 
-var APPV='128';var _viewAvisos41=viewAvisos;viewAvisos=function(){return _viewAvisos41.apply(this,arguments)+'<p class="note" style="text-align:center;margin:18px 0 0;opacity:.6">Versión de la app: '+APPV+'</p>'};
+var APPV='129';var _viewAvisos41=viewAvisos;viewAvisos=function(){return _viewAvisos41.apply(this,arguments)+'<p class="note" style="text-align:center;margin:18px 0 0;opacity:.6">Versión de la app: '+APPV+'</p>'};
 /* ===== 13 dic: pestaña Clientes (base de datos, cumpleaños, top 10, descarga); crear cliente con solo el nombre ===== */
 ICON.clientes='<svg viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.3"/><path d="M3 19.5a6 6 0 0 1 12 0"/><circle cx="17" cy="9.5" r="2.5"/><path d="M15.5 14.2A5 5 0 0 1 21 19"/></svg>';
 var _tabList18=tabList;tabList=function(){var l=_tabList18();if(isAdmin()){var i=-1;l.forEach(function(t,k){if(t[0]==='equipo')i=k});l.splice(i+1,0,['clientes','Clientes'])}return l};
@@ -3742,17 +3742,19 @@ window.addEventListener('click',function(e){var t=e.target.closest&&e.target.clo
  if(v==='cita'){var a=find(+t.getAttribute('data-v'));if(a)wcAbrir(a)}
  else if(v==='ret'||v==='chat'){var p=t.getAttribute('data-q').split('|'),o={ph:p[0],tipo:p[1],n:p[2]||'',sv:p[3]||'',x:cbWaMsg(p[1],p[2],p[3],p[4])};if(v==='ret')rcAbrir(o);else rcChat(o)}
  else if(!RC)return;else if(v==='x')rcCerrar();else if(v==='ok')rcEnviar();else if(v==='re')rcVer();else if(v==='ch'){var q=RC;rcCerrar();rcChat(q)}},true);
+/* última visita del mismo tipo de servicio, para que el servidor no tenga que leer todo el historial */
+function rcDia(o){try{var H=cbHist(),k=cbCat(o.sv),d='';Object.keys(H).forEach(function(i){var h=H[i];if(nrm(h.n)!==nrm(o.n))return;h.vis.forEach(function(v){var c=cbCat(v.sv);if(c&&k&&c.k===k.k&&v.d>d)d=v.d})});return d}catch(e){return ''}}
 function rcChat(o){if(!WCON)return toast('No tienes activado el chat con clientes');wcAbrir({cl:o.n,ph:o.ph},o.x)}
 function rcAbrir(o){rcCerrar();RC=o;o.carg=true;var d=document.createElement('div');d.className='webov';d.id='rcov';d.innerHTML='<div class="webbox webx" role="dialog" aria-modal="true" aria-labelledby="rct"></div>';document.body.appendChild(d);
  d.addEventListener('mousedown',function(e){d._d=e.target===d});d.addEventListener('click',function(e){if(e.target===d&&d._d&&!(RC&&RC.env))rcCerrar()});rcVer()}
 function rcCerrar(){var d=$('#rcov');if(d)d.remove();RC=null}
-function rcVer(){var o=RC;if(!o)return;o.carg=true;o.err='';rcPinta();apiT({accion:'chatExtra',op:'waRet',ver:true,tel:o.ph,n:o.n,sv:o.sv}).then(function(r){if(RC!==o)return;o.carg=false;if(!r.ok)o.err=r.error||'No se pudo preparar el mensaje';else o.r=r;rcPinta()}).catch(function(){if(RC!==o)return;o.carg=false;o.err='Sin conexión.';o.red=true;rcPinta()})}
+function rcVer(){var o=RC;if(!o)return;o.carg=true;o.err='';if(o.d===undefined)o.d=rcDia(o);rcPinta();apiT({accion:'chatExtra',op:'waRet',ver:true,tel:o.ph,n:o.n,sv:o.sv,d:o.d}).then(function(r){if(RC!==o)return;o.carg=false;if(!r.ok)o.err=r.error||'No se pudo preparar el mensaje';else o.r=r;rcPinta()}).catch(function(){if(RC!==o)return;o.carg=false;o.err='Sin conexión.';o.red=true;rcPinta()})}
 function rcPinta(msg,tipo){var x=document.querySelector('#rcov .webx'),o=RC;if(!x||!o)return;var r=o.r,no=r&&r.no;
  x.innerHTML='<h3 id="rct">Recordatorio de retoque</h3><p class="webs">Para <b>'+esc(o.n)+'</b> · '+esc(waTel(o.ph))+'<br>Sale desde el WhatsApp de Ópalo.</p>'+
  (o.carg?'<p class="webs"><span class="salspin"></span> Preparando el mensaje…</p>':r?'<div class="weburb"><div class="webur">'+esc(r.texto)+(o.fin?'<i class="wevis">✓</i>':'')+'</div>'+r.bot.map(function(b){return '<div class="webot">'+esc(b)+'</div>'}).join('')+'</div>':'')+
  (msg||o.err||no?'<div class="wam '+(msg?tipo||'err':'avis')+'" role="alert">'+esc(msg||o.err||no)+'</div>':'')+
  (o.fin||o.carg?'':(r&&!no?'<p class="webs">Es un mensaje de promoción: cuesta unos '+sgCop(r.p)+'.</p>':'')+'<div class="webbt"><button type="button" class="btn ghost" data-rc="x"'+(o.env?' disabled':'')+'>'+(r&&!no?'Cancelar':'Cerrar')+'</button>'+(r&&!no?'<button type="button" class="btn" data-rc="ok"'+(o.env?' disabled':'')+'>'+(o.env?'<span class="salspin"></span> Enviando…':o.otra?'Enviar otra vez':'Enviar')+'</button>':o.red?'<button type="button" class="btn" data-rc="re">Intentar otra vez</button>':'')+'</div>'+(WCON&&!o.env?'<button type="button" class="walk" data-rc="ch">Abrir el chat</button>':''))}
-function rcEnviar(){var o=RC;if(!o||o.env||!o.r||o.fin)return;o.env=true;rcPinta();apiT({accion:'chatExtra',op:'waRet',tel:o.ph,n:o.n,sv:o.sv,texto:o.r.texto,otra:!!o.otra}).then(function(r){o.env=false;
+function rcEnviar(){var o=RC;if(!o||o.env||!o.r||o.fin)return;o.env=true;rcPinta();apiT({accion:'chatExtra',op:'waRet',tel:o.ph,n:o.n,sv:o.sv,d:o.d,texto:o.r.texto,otra:!!o.otra}).then(function(r){o.env=false;
   if(!r.ok){if(RC!==o)return toast(r.error||'No se pudo enviar');if(r.ya){o.otra=true;return rcPinta('Ya se le había enviado '+weCuando(r.t)+'. Si lo envías otra vez le llega repetido.','avis')}if(r.cambio){o.r=r;return rcPinta('El mensaje cambió. Revísalo y vuelve a enviarlo.','avis')}return rcPinta(r.error||'No se pudo enviar')}
   RCOK[wcTel(o.ph)]=1;rcMarca();if(RC===o){o.fin=true;rcPinta('Enviado ✓','ok');setTimeout(function(){if(RC===o)rcCerrar()},1300)}else toast('Mensaje enviado ✓')
  }).catch(function(){o.env=false;if(RC===o)rcPinta('Se perdió la conexión. Antes de repetirlo, revisa en el chat si le llegó.')})}
