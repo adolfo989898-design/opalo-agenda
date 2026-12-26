@@ -1873,7 +1873,7 @@ document.addEventListener('click',function(e){var t=e.target;if(!t.closest)retur
  if($('#vstp')&&!t.closest('#vstp')){vstCerrar();e.stopPropagation()}},true);
 var _closeOver17=closeOver;closeOver=function(){vstCerrar();return _closeOver17.apply(this,arguments)};
 
-var APPV='141';var _viewAvisos41=viewAvisos;viewAvisos=function(){return _viewAvisos41.apply(this,arguments)+'<p class="note" style="text-align:center;margin:18px 0 0;opacity:.6">Versión de la app: '+APPV+'</p>'};
+var APPV='142';var _viewAvisos41=viewAvisos;viewAvisos=function(){return _viewAvisos41.apply(this,arguments)+'<p class="note" style="text-align:center;margin:18px 0 0;opacity:.6">Versión de la app: '+APPV+'</p>'};
 /* ===== 13 dic: pestaña Clientes (base de datos, cumpleaños, top 10, descarga); crear cliente con solo el nombre ===== */
 ICON.clientes='<svg viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.3"/><path d="M3 19.5a6 6 0 0 1 12 0"/><circle cx="17" cy="9.5" r="2.5"/><path d="M15.5 14.2A5 5 0 0 1 21 19"/></svg>';
 var _tabList18=tabList;tabList=function(){var l=_tabList18();if(isAdmin()){var i=-1;l.forEach(function(t,k){if(t[0]==='equipo')i=k});l.splice(i+1,0,['clientes','Clientes'])}return l};
@@ -4048,10 +4048,10 @@ function nvTags(x,max){const l=nvTagL(x);return l.length?`<span class="v-et">${l
 const nvFil={t:'t',p:'p',n:'n',arc:'arc',blo:'blo'};
 function nvTrae(mas){if(!CHON)return;const k=NV.f+'|'+NV.q,ah=Date.now();if(NV.pid&&!mas&&ah-NV.pid<15000&&NV.k===k)return;NV.pid=ah;NV.k=k;const o={op:'chats',v2:1,f:NV.q?'t':nvFil[NV.f]||'t',q:NV.q,tels:chTels(NV.q)};
  if(!NV.q){if(NV.f==='c')o.solo=[...new Set(nvPend().map(nvTelA))];else if(NV.f==='e')o.solo=[...new Set(NV.A.map(a=>a.tel).concat(nvSugL().map(o=>o.t)))].slice(0,90);else if(NVA[NV.f]){o.n=300;o.f='a'}else if(nvEti(NV.f)){o.e=NV.f;o.n=300}}
- if(mas===true&&NV.L&&NV.L.length)o.antes=Math.min(...NV.L.filter(x=>x.ult).map(x=>x.ult));else if(!NV.tf||ah-NV.tf>80000||NV.full){o.full=1;NV.full=0}
+ if(mas===true&&NV.L&&NV.L.length)o.antes=Math.min(...(NV.L.some(x=>x.ult&&!x.pin)?NV.L.filter(x=>x.ult&&!x.pin):NV.L.filter(x=>x.ult)).map(x=>x.ult));else if(!NV.tf||ah-NV.tf>80000||NV.full){o.full=1;NV.full=0}
  return wcPide(o).then(r=>{if(k!==NV.f+'|'+NV.q)return;NV.pid=0;if(!r.ok)throw new Error(r.error||'');NV.err='';r.L.forEach(x=>NV.M[x.tel]=x);const v={};if(o.antes){NV.L.forEach(x=>v[x.tel]=1);NV.L=NV.L.concat(r.L.filter(x=>!v[x.tel]));NV.mas=r.mas}else{const lar=NV.L&&NV.kl===k&&NV.L.length>r.L.length&&r.mas;r.L.forEach(x=>v[x.tel]=1);NV.L=lar?r.L.concat(NV.L.filter(x=>!v[x.tel])):r.L;if(!lar)NV.mas=r.mas}NV.kl=k;
-  if(r.E){NV.tf=ah;NV.E=r.E;NV.EN=r.EN;NV.ETn=r.ET;NV.A=r.A;NV.arc=r.arc;NV.nl=r.nl;NV.bl=r.bl}if(r.X!==undefined)NV.X=r.X;if(r.n!==undefined&&CHN!==r.n){CHN=r.n;tabsHtml()}
-  if(NVA[NV.f]&&!NV.q&&NV.mas&&NV.L.length<1500)setTimeout(()=>{if(k===NV.f+'|'+NV.q)nvTrae(true)},0);nvPinta()}).catch(e=>{if(k!==NV.f+'|'+NV.q)return;NV.pid=0;NV.err=/permiso/.test(String(e.message))?e.message:'Sin conexión con los chats';nvPinta()})}
+  if(r.E){NV.tf=ah;NV.E=r.E;NV.EN=r.EN;NV.ETn=r.ET;NV.A=r.A;NV.arc=r.arc;NV.nl=r.nl;NV.bl=r.bl}if(r.nl!==undefined)NV.nl=r.nl;if(r.X!==undefined)NV.X=r.X;if(r.n!==undefined&&CHN!==r.n){CHN=r.n;tabsHtml()}
+  if(NVA[NV.f]&&!NV.q&&NV.mas&&NV.L.length<1500)setTimeout(()=>{if(k===NV.f+'|'+NV.q)nvTrae(true)},0);nvPinta()}).catch(e=>{if(k!==NV.f+'|'+NV.q)return;NV.pid=0;NV.err=/permiso|límite gratis/.test(String(e.message))?e.message:'Sin conexión con los chats';nvPinta()})}
 chTrae=function(m){return nvTrae(m)};
 /* ---- pintar ---- */
 const nvLapso=t=>{const d=Math.floor((Date.now()-t)/864e5);return d<1?'hoy':d===1?'ayer':'hace '+d+' días'};
