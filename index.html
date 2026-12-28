@@ -1876,7 +1876,7 @@ document.addEventListener('click',function(e){var t=e.target;if(!t.closest)retur
  if($('#vstp')&&!t.closest('#vstp')){vstCerrar();e.stopPropagation()}},true);
 var _closeOver17=closeOver;closeOver=function(){vstCerrar();return _closeOver17.apply(this,arguments)};
 
-var APPV='155';var _viewAvisos41=viewAvisos;viewAvisos=function(){return _viewAvisos41.apply(this,arguments)+'<p class="note" style="text-align:center;margin:18px 0 0;opacity:.6">Versión de la app: '+APPV+'</p>'};
+var APPV='156';var _viewAvisos41=viewAvisos;viewAvisos=function(){return _viewAvisos41.apply(this,arguments)+'<p class="note" style="text-align:center;margin:18px 0 0;opacity:.6">Versión de la app: '+APPV+'</p>'};
 /* ===== 13 dic: pestaña Clientes (base de datos, cumpleaños, top 10, descarga); crear cliente con solo el nombre ===== */
 ICON.clientes='<svg viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.3"/><path d="M3 19.5a6 6 0 0 1 12 0"/><circle cx="17" cy="9.5" r="2.5"/><path d="M15.5 14.2A5 5 0 0 1 21 19"/></svg>';
 var _tabList18=tabList;tabList=function(){var l=_tabList18();if(isAdmin()){var i=-1;l.forEach(function(t,k){if(t[0]==='equipo')i=k});l.splice(i+1,0,['clientes','Clientes'])}return l};
@@ -5260,6 +5260,31 @@ window.FDP_SEL='#infd1,#infd2';
  window.FDP={barrer:barrer};
 })();
 
+/* 28 dic (3): «Próxima cita». Invitación automática por WhatsApp después de atender; se prende, se programa por fechas y se apaga en Seguimiento */
+WE_TI.opalo_proxima_cita='Invitación a la próxima cita';
+var PXF=null;
+function pxFin(y,m){return iso(new Date(y,m+1,0))}
+function pxOps(){var y=TODAY.getFullYear(),m=TODAY.getMonth(),s=new Date(y,m+1,1),M=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];return [['Solo este mes',TODAY_ISO,pxFin(y,m)],['Solo '+M[s.getMonth()],iso(s),pxFin(s.getFullYear(),s.getMonth())],['Hasta fin de '+M[s.getMonth()],TODAY_ISO,pxFin(s.getFullYear(),s.getMonth())],['Hasta que lo apague',TODAY_ISO,'']]}
+function pxIni(){var U=SG.prox,o=pxOps()[2];if(!PXF)PXF=U.on?[U.d1,U.d2]:[o[1],o[2]];return PXF}
+function pxTx(a,b){return b?(a===b?'el '+dlabel(a):'del '+dlabel(a)+' al '+dlabel(b)):'desde el '+dlabel(a)+', sin fecha final'}
+function pxMal(F){return !F[0]?'Elige desde qué día.':F[1]&&F[1]<F[0]?'La fecha final va antes que la inicial.':F[1]&&F[1]<TODAY_ISO?'Esas fechas ya pasaron.':''}
+function pxMsg(){var U=SG.prox,p=sgPl('opalo_proxima_cita'),e=sgEst(p);return '<div class="sgm"><p>'+esc(p.x+U.fin)+'</p><small><i style="background:#3fa66b"></i>Gratis, no necesita aprobación</small></div><div class="sgm"><p>'+esc(p.x)+'<br><b>Quiero agendar · No más mensajes</b></p><small><i style="background:'+e[0]+'"></i>'+e[1]+' · '+sgCop(p.p)+' cada uno</small></div>'}
+function pxCuerpo(){var U=SG.prox,F=pxIni(),mal=pxMal(F),cam=U.on&&(F[0]!==U.d1||F[1]!==U.d2),h='';
+ if(U.c.env)h+='<p class="webs"><b>'+U.c.gra+'</b> salieron gratis'+(U.c.env>U.c.gra?' y <b>'+(U.c.env-U.c.gra)+'</b> con costo':'')+'. Las respuestas llegan a Chats.</p>';
+ if(!U.ok)h+='<p class="webs">Primero activa el chat con clientes, arriba.</p>';
+ h+='<p class="pxl" id="pxl">¿Cuáles citas llevan este mensaje?</p><div class="pxc" role="group" aria-labelledby="pxl">'+pxOps().map(function(o,i){return '<button type="button" class="etc" data-px="op" data-i="'+i+'" aria-pressed="'+(o[1]===F[0]&&o[2]===F[1])+'">'+o[0]+'</button>'}).join('')+'</div>';
+ h+='<div class="pxd"><label>Desde<input type="date" class="inp" id="pxd1" value="'+F[0]+'"></label><label>Hasta<input type="date" class="inp" id="pxd2" value="'+F[1]+'"></label></div>';
+ if(mal)h+='<p class="webs pxm">'+mal+'</p>';else if(cam)h+='<div class="webbt"><button type="button" class="btn ghost" data-px="no">Dejar como estaba</button><button type="button" class="btn" data-px="ok">Guardar fechas</button></div>';
+ return h+'<p class="webs">Sale 1 hora después de cada cita en Atendido, o un poco antes si se le van a cerrar las 24 horas. No le llega a quien ya tiene otra cita, pidió no recibir más o la recibió hace menos de 7 días. Micropigmentación no la lleva.</p><div class="wauh pxg"><div><b id="pxgt">Enviarla también con las 24 horas cerradas</b><small>'+(U.pago?U.st==='APPROVED'?'Prendido':'Prendido · sale cuando Meta apruebe el texto':'Apagado')+' · '+sgCop(U.p)+' cada una</small></div><button type="button" role="switch" class="wasw" data-px="pago" aria-checked="'+!!U.pago+'" aria-labelledby="pxgt"'+(!U.pago&&(!U.st||U.st==='REJECTED')?' disabled':'')+'><i></i></button></div><p class="webs">Es <b>gratis</b> para quien escribió o tocó un botón en las últimas 24 horas, como «Confirmar». A los demás no les llega, a menos que prendas esta opción.</p><details class="waplan"><summary>Mensaje</summary>'+pxMsg()+'<p class="webs sgn">El nombre, el servicio y la fecha cambian solos con cada cliente.</p></details>'+(U.on&&U.L.length?'<details class="waplan"><summary>En espera ('+U.n+')</summary><ul>'+U.L.map(function(p){var q=p.due.split('T'),b=q[1].split(':');return '<li><b>'+(q[0]===TODAY_ISO?'Hoy ':q[0]===iso(addDays(TODAY,1))?'Mañana ':dlabel(q[0])+' ')+weHora((+b[0])*60+(+b[1]))+'</b><span>'+esc(p.cl)+'<small>'+esc(p.sv)+' · '+(p.g?'gratis':U.pago?'con costo':'solo si vuelve a escribir')+'</small></span></li>'}).join('')+'</ul></details>':'')}
+var _sgPintarPx=sgPintar;sgPintar=function(){_sgPintarPx();var x=$('#wsg'),U=SG&&SG.prox;if(!x||!U)return;var F=pxIni(),mal=pxMal(F),u=x.lastElementChild;
+ if(mal&&SGQ==='prox')SGQ='';
+ var h='<div class="pxw">'+sgCard('prox','Próxima cita con 5 % de descuento',U.on?(U.d2&&U.hoy>U.d2?'terminó el '+dlabel(U.d2):'citas '+pxTx(U.d1,U.d2)):'por fechas',{conf:'Le llega a las citas atendidas <b>'+pxTx(F[0],F[1])+'</b>. Son mensajes reales a tus clientes y lo puedes apagar cuando quieras.',cuerpo:pxCuerpo()})+'</div>';
+ var t=document.createElement('div');t.innerHTML=h;x.insertBefore(t.firstChild,x.querySelector('.sgc'));if(u)u.textContent='Todos salen de lunes a viernes de 7:00 am a 7:00 pm y los sábados de 8:00 am a 3:00 pm. Nunca domingos ni festivos.'};
+var _sgPidePx=sgPide;sgPide=function(o,ok){if(o.op==='waSegPon'&&o.k==='prox'&&o.pago===undefined){if(o.on){o.d1=PXF[0];o.d2=PXF[1]}else PXF=null} return _sgPidePx(o,ok)};
+window.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-px]');if(!b)return;e.preventDefault();e.stopImmediatePropagation();if(b.disabled)return;var v=b.getAttribute('data-px');
+ if(v==='op'){var o=pxOps()[+b.getAttribute('data-i')];PXF=[o[1],o[2]];sgPintar()}else if(v==='no'){PXF=null;sgPintar()}else if(v==='pago'){b.disabled=true;var si=!SG.prox.pago;sgPide({op:'waSegPon',k:'prox',pago:si},si?'Prendido con costo ✓':'Apagado ✓')}else if(v==='ok'){waOcupa(b,'Guardando…');sgPide({op:'waSegPon',k:'prox',on:true},'Fechas guardadas ✓')}},true);
+document.addEventListener('change',function(e){var i=e.target.id;if(i!=='pxd1'&&i!=='pxd2'||!PXF)return;PXF=[$('#pxd1').value,$('#pxd2').value];setTimeout(sgPintar,0)});
+(function(){var st=document.createElement('style');st.textContent='.pxl{font-size:14px;font-weight:600;margin:4px 0 8px}.pxc{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}.pxd{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 12px}.pxd label{font-size:13px;color:var(--muted);min-width:0}.pxd .inp{width:100%;box-sizing:border-box;margin-top:4px}.sgc .pxm{color:var(--bad)}.pxw .wauh b{line-height:1.3}.sgc .pxg{border-top:1px solid var(--line);padding-top:12px}.pxg b{font-size:14px}';document.head.appendChild(st)})();
 /* inicio */
 tick();festivos(TODAY.getFullYear());festivos(TODAY.getFullYear()+1);
 if(LW()>=900||LW()>700&&matchMedia('(pointer:fine)').matches)setView(true);
