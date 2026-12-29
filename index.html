@@ -1876,7 +1876,7 @@ document.addEventListener('click',function(e){var t=e.target;if(!t.closest)retur
  if($('#vstp')&&!t.closest('#vstp')){vstCerrar();e.stopPropagation()}},true);
 var _closeOver17=closeOver;closeOver=function(){vstCerrar();return _closeOver17.apply(this,arguments)};
 
-var APPV='156';var _viewAvisos41=viewAvisos;viewAvisos=function(){return _viewAvisos41.apply(this,arguments)+'<p class="note" style="text-align:center;margin:18px 0 0;opacity:.6">Versión de la app: '+APPV+'</p>'};
+var APPV='157';var _viewAvisos41=viewAvisos;viewAvisos=function(){return _viewAvisos41.apply(this,arguments)+'<p class="note" style="text-align:center;margin:18px 0 0;opacity:.6">Versión de la app: '+APPV+'</p>'};
 /* ===== 13 dic: pestaña Clientes (base de datos, cumpleaños, top 10, descarga); crear cliente con solo el nombre ===== */
 ICON.clientes='<svg viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.3"/><path d="M3 19.5a6 6 0 0 1 12 0"/><circle cx="17" cy="9.5" r="2.5"/><path d="M15.5 14.2A5 5 0 0 1 21 19"/></svg>';
 var _tabList18=tabList;tabList=function(){var l=_tabList18();if(isAdmin()){var i=-1;l.forEach(function(t,k){if(t[0]==='equipo')i=k});l.splice(i+1,0,['clientes','Clientes'])}return l};
@@ -5268,7 +5268,7 @@ function pxOps(){var y=TODAY.getFullYear(),m=TODAY.getMonth(),s=new Date(y,m+1,1
 function pxIni(){var U=SG.prox,o=pxOps()[2];if(!PXF)PXF=U.on?[U.d1,U.d2]:[o[1],o[2]];return PXF}
 function pxTx(a,b){return b?(a===b?'el '+dlabel(a):'del '+dlabel(a)+' al '+dlabel(b)):'desde el '+dlabel(a)+', sin fecha final'}
 function pxMal(F){return !F[0]?'Elige desde qué día.':F[1]&&F[1]<F[0]?'La fecha final va antes que la inicial.':F[1]&&F[1]<TODAY_ISO?'Esas fechas ya pasaron.':''}
-function pxMsg(){var U=SG.prox,p=sgPl('opalo_proxima_cita'),e=sgEst(p);return '<div class="sgm"><p>'+esc(p.x+U.fin)+'</p><small><i style="background:#3fa66b"></i>Gratis, no necesita aprobación</small></div><div class="sgm"><p>'+esc(p.x)+'<br><b>Quiero agendar · No más mensajes</b></p><small><i style="background:'+e[0]+'"></i>'+e[1]+' · '+sgCop(p.p)+' cada uno</small></div>'}
+function pxMsg(){var U=SG.prox,p=sgPl('opalo_proxima_cita'),e=sgEst(p);var V=U.vars||[p.x+U.fin];return '<p class="webs pxg2"><b>Gratis</b> · '+(V.length>1?'son '+V.length+' mensajes y se turnan solos':'no necesita aprobación')+'</p><div class="pxv" tabindex="0" role="group" aria-label="Mensajes gratis">'+V.map(function(t,i){return '<div class="sgm"><p>'+esc(t)+'</p>'+(V.length>1?'<small>'+(i+1)+' de '+V.length+'</small>':'')+'</div>'}).join('')+'</div><p class="webs pxg2"><b>Con costo</b> · texto fijo, lo aprueba Meta</p><div class="sgm"><p>'+esc(p.x)+'<br><b>Quiero agendar · No más mensajes</b></p><small><i style="background:'+e[0]+'"></i>'+e[1]+' · '+sgCop(p.p)+' cada uno</small></div>'}
 function pxCuerpo(){var U=SG.prox,F=pxIni(),mal=pxMal(F),cam=U.on&&(F[0]!==U.d1||F[1]!==U.d2),h='';
  if(U.c.env)h+='<p class="webs"><b>'+U.c.gra+'</b> salieron gratis'+(U.c.env>U.c.gra?' y <b>'+(U.c.env-U.c.gra)+'</b> con costo':'')+'. Las respuestas llegan a Chats.</p>';
  if(!U.ok)h+='<p class="webs">Primero activa el chat con clientes, arriba.</p>';
@@ -5284,7 +5284,7 @@ var _sgPidePx=sgPide;sgPide=function(o,ok){if(o.op==='waSegPon'&&o.k==='prox'&&o
 window.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-px]');if(!b)return;e.preventDefault();e.stopImmediatePropagation();if(b.disabled)return;var v=b.getAttribute('data-px');
  if(v==='op'){var o=pxOps()[+b.getAttribute('data-i')];PXF=[o[1],o[2]];sgPintar()}else if(v==='no'){PXF=null;sgPintar()}else if(v==='pago'){b.disabled=true;var si=!SG.prox.pago;sgPide({op:'waSegPon',k:'prox',pago:si},si?'Prendido con costo ✓':'Apagado ✓')}else if(v==='ok'){waOcupa(b,'Guardando…');sgPide({op:'waSegPon',k:'prox',on:true},'Fechas guardadas ✓')}},true);
 document.addEventListener('change',function(e){var i=e.target.id;if(i!=='pxd1'&&i!=='pxd2'||!PXF)return;PXF=[$('#pxd1').value,$('#pxd2').value];setTimeout(sgPintar,0)});
-(function(){var st=document.createElement('style');st.textContent='.pxl{font-size:14px;font-weight:600;margin:4px 0 8px}.pxc{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}.pxd{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 12px}.pxd label{font-size:13px;color:var(--muted);min-width:0}.pxd .inp{width:100%;box-sizing:border-box;margin-top:4px}.sgc .pxm{color:var(--bad)}.pxw .wauh b{line-height:1.3}.sgc .pxg{border-top:1px solid var(--line);padding-top:12px}.pxg b{font-size:14px}';document.head.appendChild(st)})();
+(function(){var st=document.createElement('style');st.textContent='.sgc .waplan .pxg2{padding:0 14px;margin:8px 0}.pxv{max-height:340px;overflow-y:auto;overscroll-behavior:contain;margin:0 0 12px}.pxl{font-size:14px;font-weight:600;margin:4px 0 8px}.pxc{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}.pxd{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 12px}.pxd label{font-size:13px;color:var(--muted);min-width:0}.pxd .inp{width:100%;box-sizing:border-box;margin-top:4px}.sgc .pxm{color:var(--bad)}.pxw .wauh b{line-height:1.3}.sgc .pxg{border-top:1px solid var(--line);padding-top:12px}.pxg b{font-size:14px}';document.head.appendChild(st)})();
 /* inicio */
 tick();festivos(TODAY.getFullYear());festivos(TODAY.getFullYear()+1);
 if(LW()>=900||LW()>700&&matchMedia('(pointer:fine)').matches)setView(true);
