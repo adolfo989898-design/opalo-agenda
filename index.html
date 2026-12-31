@@ -1876,7 +1876,7 @@ document.addEventListener('click',function(e){var t=e.target;if(!t.closest)retur
  if($('#vstp')&&!t.closest('#vstp')){vstCerrar();e.stopPropagation()}},true);
 var _closeOver17=closeOver;closeOver=function(){vstCerrar();return _closeOver17.apply(this,arguments)};
 
-var APPV='158';var _viewAvisos41=viewAvisos;viewAvisos=function(){return _viewAvisos41.apply(this,arguments)+'<p class="note" style="text-align:center;margin:18px 0 0;opacity:.6">Versión de la app: '+APPV+'</p>'};
+var APPV='159';var _viewAvisos41=viewAvisos;viewAvisos=function(){return _viewAvisos41.apply(this,arguments)+'<p class="note" style="text-align:center;margin:18px 0 0;opacity:.6">Versión de la app: '+APPV+'</p>'};
 /* ===== 13 dic: pestaña Clientes (base de datos, cumpleaños, top 10, descarga); crear cliente con solo el nombre ===== */
 ICON.clientes='<svg viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.3"/><path d="M3 19.5a6 6 0 0 1 12 0"/><circle cx="17" cy="9.5" r="2.5"/><path d="M15.5 14.2A5 5 0 0 1 21 19"/></svg>';
 var _tabList18=tabList;tabList=function(){var l=_tabList18();if(isAdmin()){var i=-1;l.forEach(function(t,k){if(t[0]==='equipo')i=k});l.splice(i+1,0,['clientes','Clientes'])}return l};
@@ -2827,9 +2827,9 @@ document.addEventListener('click',function(e){var t=e.target;
   if(loc){S.cb.local=S.cb.local.filter(function(m){return m.id!==v});cbEnviar(loc.texto,loc.padre);return}
   var m=S.cb.msgs.filter(function(x){return x.id===v})[0];if(m){m.estado='pendiente';S.cb.rt++;cbPintar();
    apiT({accion:'chatReintentar',id:v,ctx:cbCtx(CB_ANALISIS.test(m.texto||''))}).then(function(r){S.cb.rt=Math.max(0,S.cb.rt-1);if(r.ok){cbAplicar(r);var mm=S.cb.msgs.filter(function(x){return x.id===v})[0];cbResultado(mm);cbRevisar(mm)}else{toast(r.error==='LIMITE'?'Llegaste al límite de hoy':(r.error||'No se pudo'));cbCargar()}cbPintar()}).catch(function(){S.cb.rt=Math.max(0,S.cb.rt-1);setTimeout(cbCargar,4000)})}}
- else if(a==='desh'){var md=S.cb.msgs.filter(function(x){return x.id===v})[0];if(!md)return;
-  modal('<h3>¿Deshacer este registro?</h3><p class="note">Se borrará del Excel de contabilidad:</p><ul class="cbregs">'+(md.regs||[]).filter(function(g){return !g.borrado}).map(cbReg).join('')+'</ul><div class="row2 foot"><button class="btn ghost" data-act="close">No</button><button class="btn" data-cb="deshok" data-v="'+esc(v)+'">Sí, deshacer</button></div>')}
- else if(a==='deshok'){b.disabled=true;b.textContent='Deshaciendo…';apiT({accion:'chatDeshacer',id:v}).then(function(r){closeOver();if(r.ok){cbAplicar(r);toast(r.borradas?'Se quitó del Excel ✓':'No encontré filas para quitar')}else toast(r.error||'No se pudo deshacer');cbPintar()}).catch(function(){closeOver();toast('Sin conexión')})}
+ else if(a==='desh'){var md=cbDeM(v);if(!md||CBDSH[v])return;var rg=(md.regs||[]).filter(function(g){return !g.borrado}),hayJ=rg.some(function(g){return g.tipo==='j'});document.documentElement.classList.add('cbsobre');
+  modal('<h3>¿Seguro que quieres deshacer?</h3><p class="note">'+(hayJ?'Las cuentas y los movimientos quedan como estaban antes.':'Se borrará del Excel de contabilidad:')+'</p><ul class="cbregs">'+rg.map(cbReg).join('')+'</ul><div class="row2 foot"><button class="btn ghost" data-act="close">No</button><button class="btn" data-cb="deshok" data-v="'+esc(v)+'">Sí, deshacer</button></div>')}
+ else if(a==='deshok')cbDeshacer(v);
  else if(a==='key'){var k=($('#cbkey')||{}).value||'';if(k.trim().length<20){toast('Pega la llave completa');return}b.disabled=true;b.textContent='Probando…';
   apiT({accion:S.cb.cambiar==='claude'?'chatLlaveClaude':'chatLlave',llave:k.trim()}).then(function(r){if(r.ok){toast(S.cb.cambiar==='claude'?'Claude Haiku conectado \u2713':'IA conectada \u2713');S.cb.llave=true;S.cb.cambiar=false;cbCargar()}else{b.disabled=false;b.textContent='Conectar';toast(r.error||'La llave no funcionó')}}).catch(function(){b.disabled=false;b.textContent='Conectar';toast('Sin conexión')})}},true);
 var _render29=render;render=function(){var r=_render29.apply(this,arguments);try{cbSync()}catch(e){}return r};
@@ -4499,7 +4499,7 @@ function coTrae(mas){if(CO.trae&&!mas)return CO.trae;CO.err='';const a=mas&&CO.L
 /* ---- pintar ---- */
 const coHora=t=>{const d=new Date(t);return weHora(d.getHours()*60+d.getMinutes())},coLapso=t=>{const m=(Date.now()-t)/6e4;return m<1?'ahora':m<60?'hace '+Math.round(m)+' min':m<1440&&iso(new Date(t))===iso(new Date())?coHora(t):nvLapso(t)};
 const COAC={mas:'Aprendido',cam:'Regla cambiada',menos:'Regla quitada',fijo:'Mensaje fijo cambiado'};
-function coAcc(m,a,i){const d=`data-i="${esc(m.id)}" data-n="${i}"`,oc=CO.oc===m.id+i?'disabled':'';if(a.k==='prop'){const ed=CO.ed===m.id+i;if(a.v!==undefined)return `<div class="v-coc ${a.v?'v-si':'v-no2'}"><b>${a.v?nI('ok')+'Aprobada':nI('x')+'Rechazada'}</b><p>${esc(a.t)}</p></div>`;
+function coAcc(m,a,i){if(CODSH[m.id+'|'+i])a={...a,des:1};const d=`data-i="${esc(m.id)}" data-n="${i}"`,oc=CO.oc===m.id+i?'disabled':'';if(a.k==='prop'){const ed=CO.ed===m.id+i;if(a.v!==undefined)return `<div class="v-coc ${a.v?'v-si':'v-no2'}"><b>${a.v?nI('ok')+'Aprobada':nI('x')+'Rechazada'}</b><p>${esc(a.t)}</p></div>`;
 return `<div class="v-coc v-pr"><b>${nI('est')}¿Lo aprendo?</b>${ed?`<textarea id="coed" rows="3" maxlength="300" aria-label="Regla">${esc(a.t)}</textarea>`:`<p>${esc(a.t)}</p>`}${a.mo?`<small>${esc(a.mo)}</small>`:''}<div class="v-bs"><button type="button" class="v-b v-p" data-nv="cos" ${d} ${oc}>${ed?'Guardar y aprobar':'Sí, apréndelo'}</button><button type="button" class="v-b" data-nv="con" ${d} ${oc}>No</button>${ed?'':`<button type="button" class="v-lk" data-nv="cod" ${d}>Corregir</button>`}</div></div>`}
 return `<div class="v-coc ${a.des?'v-no2':'v-si'}"><b>${nI(a.des?'x':'ok')}${a.des?'Deshecho':COAC[a.k]||'Listo'}</b><p>${esc(a.t).replace(/\n/g,'<br>')}</p>${a.k==='cam'&&!a.des?`<small>Antes: ${esc(a.a)}</small>`:''}${a.des?'':`<button type="button" class="v-lk" data-nv="coz" ${d} ${oc}>Deshacer</button>`}</div>`}
 const coBorr=p=>p.b.replace(/\s*\[nombre\]/g,/\d{4}/.test(p.n)?'':' '+weNom(p.n)).trim();
@@ -4533,7 +4533,7 @@ iwAbrir=function(){coAbre(true)};
 /* ---- botones ---- */
 function coChat(i,n,b){const m=CO.L.find(x=>x.id===i),p=m&&m.x.p[+n];if(!p)return;CO.vu=true;if(!NV.M[p.t])NV.M[p.t]={...nvRow(p.t),k:p.n};if(b){const t=coBorr(p);if(!(WCD[p.t]||'').trim()||WCD[p.t]===t)WCD[p.t]=t;else toast('Ahí ya tenías algo escrito, no lo cambié')}CO.ab=false;const o=$('#coa');if(o)o.remove();wcAbrir(((c)=>c&&nrm(c.cl)===nrm(p.n)?c:{cl:p.n,ph:'+'+p.t})(chCita(p.t)));const x=nvRow(p.t);if(x.sin){x.sin=0;NV.nl=Math.max(0,NV.nl-1)}nvPinta()}
 Object.assign(X,{coa(){CO.ab&&nvPc()?$('#cotx').focus():coAbre()},cox(){coCierra()},cof(){coFicha()},coe(){coEnvia()},cot(){coTrae().catch(()=>{})},coq(b){coEnvia(b.textContent)},cor(b,i){const m=CO.L.find(x=>x.id===i);if(m&&!CO.pens)coPide(m)},coab(b,i){coChat(i,b.dataset.n)},coes(b,i){coChat(i,b.dataset.n,true)},cott(b,i){CO.todo=i;coPinta()},
-cos(b,i){const e=$('#coed');if(e&&!e.value.trim())return toast('Escribe la regla');coHace(b,i,{v:true,...(e?{t:e.value.trim()}:{})})},con(b,i){coHace(b,i,{v:false})},coz(b,i){coHace(b,i,{})},cod(b,i){CO.ed=i+b.dataset.n;coPinta();const e=$('#coed');e.focus();e.setSelectionRange(e.value.length,e.value.length)},
+cos(b,i){const e=$('#coed');if(e&&!e.value.trim())return toast('Escribe la regla');coHace(b,i,{v:true,...(e?{t:e.value.trim()}:{})})},con(b,i){coHace(b,i,{v:false})},coz(b,i){const m=CO.L.find(x=>x.id===i),a=m&&m.x.ac[+b.dataset.n];if(a&&!a.des)nvPre('¿Seguro que quieres deshacer?',esc(a.t).replace(/\n/g,'<br>'),'cozs','Sí, deshacer',esc(i+'|'+b.dataset.n))},cozs(b,i){nvCie();const n=i.lastIndexOf('|');coDesh(i.slice(0,n),+i.slice(n+1))},cod(b,i){CO.ed=i+b.dataset.n;coPinta();const e=$('#coed');e.focus();e.setSelectionRange(e.value.length,e.value.length)},
 cose(b){iwOp({op:'iawPon',k:'sem',v:IWR.sem===false},b,IWR.sem===false?'Activado ✓':'Apagado ✓')}});
 /* abrir una conversación ocupa su lugar; al volver de una que abriste desde aquí, regresas a la asistente */
 {const a0=wcAbrir;wcAbrir=function(){const o=$('#coa');if(o){CO.ab=false;o.remove()}const r=a0.apply(this,arguments);if(o)nvPinta();return r}}
@@ -5303,6 +5303,20 @@ Object.assign(X,{avta(){const O=avtOtros();if(O.some(avtNo))avtPon([],'Te llegan
 avt1(b,i){const O=avtOtros(),w=O[+i];if(!w)return;const M=O.filter(avtNo),no=avtNo(w),v=no?M.filter(x=>x!==w):M.concat(w);avtPon(v,no?`Te llegan los avisos de ${w} ✓`:`Ya no te llegan los avisos de ${w}`)}});
 {const v0=viewAvisos;viewAvisos=function(){const h=v0.apply(this,arguments);if(!isAdmin())return h;const c=`<section class="v-r avtc" aria-labelledby="avtt"><h3 id="avtt">De quién te llegan avisos</h3><p>Citas nuevas, medio agendadas y clientes que ya llegaron. Solo cambia lo que recibes tú: a cada trabajador le siguen llegando los suyos.</p><div id="avtl">${avtH()}</div><p class="avtn">Siempre te llegan las citas por aprobar, quien quiere reagendar, el resumen del día y las alertas del sistema.</p></section>`,m='<label class="chk"',i=h.indexOf(m),j=i<0?-1:h.indexOf('</label>',i);return j<0?c+h:h.slice(0,j+8)+c+h.slice(j+8)}}
 (function(){const s=document.createElement('style');s.textContent='.avtc{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px 16px 14px;margin:0 0 16px;max-width:760px}.avtc h3{margin:0 0 4px;font-size:17px}.avtc p{margin:0 0 6px;font-size:13.5px;line-height:1.45;color:var(--mut,var(--muted))}.avtc .avtn{margin:12px 0 0}.avtc .avt1{padding:8px 2px}.avtc .avt1 b{font-weight:500;overflow-wrap:anywhere}';document.head.appendChild(s)})();
+/* 31 dic: «Deshacer» en los chats de la IA responde al toque y se guarda por detrás; si falla, vuelve como estaba */
+var CBDSH={},CODSH={},coDeshF=Promise.resolve();
+function cbDeM(v){return (S.cb.msgs||[]).filter(function(x){return x.id===v})[0]}
+{const a0=cbAplicar;cbAplicar=function(){const r=a0.apply(this,arguments);(S.cb.msgs||[]).forEach(m=>{if(CBDSH[m.id])m.estado='deshecho'});return r}}
+function cbDeshacer(v){const m=cbDeM(v);closeOver();if(!m||CBDSH[v])return;const an=m.estado;CBDSH[v]=1;m.estado='deshecho';cbPintar();toast('Deshecho ✓');
+const mal=t=>{delete CBDSH[v];if(!TOK)return;const x=cbDeM(v);if(x&&x.estado==='deshecho')x.estado=an;cbPintar();toast(t)};
+apiT({accion:'chatDeshacer',id:v}).then(r=>{if(!r.ok)return mal(r.error||'No se pudo deshacer');cbAplicar(r);cbPintar();setTimeout(()=>{delete CBDSH[v]},8000);if(!r.borradas)toast('No encontré filas para quitar')},
+/* se cayó la conexión: puede que sí haya alcanzado a deshacerse, así que se pregunta antes de devolverlo */
+()=>TOK?apiT({accion:'chatLista'}).then(r=>{if(!r.ok)throw 0;delete CBDSH[v];cbAplicar(r);cbPintar();const x=cbDeM(v);if(x&&x.estado!=='deshecho')toast('No se pudo deshacer. Intenta otra vez.')}):0).catch(()=>mal('Sin conexión. No se deshizo.'))}
+function coDesh(i,n){const k=i+'|'+n,b=()=>CO.L&&CO.L.find(x=>x.id===i);if(!b()||CODSH[k])return;CODSH[k]=1;coPinta();toast('Deshecho ✓');
+const fin=t=>{delete CODSH[k];if(!TOK)return;coPinta();if(t)toast(t)};
+coDeshF=coDeshF.then(()=>waPide({op:'coaAcc',id:i,i:n})).then(r=>{if(!r.ok)return fin(r.error||'No se pudo deshacer');const m=b();if(m)Object.assign(m,r.m);IWR=null;if($('#iwov'))iwCarga();fin()},
+()=>TOK?coTrae().then(()=>{const m=b();fin(m&&m.x.ac[n].des?'':'No se pudo deshacer. Intenta otra vez.')}):0).catch(()=>fin('Sin conexión. No se deshizo.'))}
+
 /* inicio */
 tick();festivos(TODAY.getFullYear());festivos(TODAY.getFullYear()+1);
 if(LW()>=900||LW()>700&&matchMedia('(pointer:fine)').matches)setView(true);
