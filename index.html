@@ -1876,7 +1876,7 @@ document.addEventListener('click',function(e){var t=e.target;if(!t.closest)retur
  if($('#vstp')&&!t.closest('#vstp')){vstCerrar();e.stopPropagation()}},true);
 var _closeOver17=closeOver;closeOver=function(){vstCerrar();return _closeOver17.apply(this,arguments)};
 
-var APPV='159';var _viewAvisos41=viewAvisos;viewAvisos=function(){return _viewAvisos41.apply(this,arguments)+'<p class="note" style="text-align:center;margin:18px 0 0;opacity:.6">Versión de la app: '+APPV+'</p>'};
+var APPV='160';var _viewAvisos41=viewAvisos;viewAvisos=function(){return _viewAvisos41.apply(this,arguments)+'<p class="note" style="text-align:center;margin:18px 0 0;opacity:.6">Versión de la app: '+APPV+'</p>'};
 /* ===== 13 dic: pestaña Clientes (base de datos, cumpleaños, top 10, descarga); crear cliente con solo el nombre ===== */
 ICON.clientes='<svg viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.3"/><path d="M3 19.5a6 6 0 0 1 12 0"/><circle cx="17" cy="9.5" r="2.5"/><path d="M15.5 14.2A5 5 0 0 1 21 19"/></svg>';
 var _tabList18=tabList;tabList=function(){var l=_tabList18();if(isAdmin()){var i=-1;l.forEach(function(t,k){if(t[0]==='equipo')i=k});l.splice(i+1,0,['clientes','Clientes'])}return l};
@@ -3802,7 +3802,7 @@ function iwMira(){if(!WC||!IWON||wcAbierta()===0)return;var u=iwUlt();if(!u){if(
  IW={tel:WC.tel,k:u.m.id,st:'pedir',r:null};iwPinta();var w=IW,e=IWON===2?9000:2500,f=Math.max(300,Math.min(e,e-(Date.now()-u.m.ts)));w.t=setTimeout(function(){if(IW===w&&w.st==='pedir')iwPide(false)},f)}
 function iwCitas(){var h=iso(new Date());return APPS.filter(function(a){return a.ph&&wcTel(a.ph)===WC.tel&&a.d>=h&&['Cancelado','Re agendó','No disponible','Atendido','No llegó'].indexOf(a.st)<0}).sort(function(a,b){return a.d+a.t<b.d+b.t?-1:1}).slice(0,4).map(function(a){return {i:a.d+'T'+('0'+Math.floor(a.t/60)).slice(-2)+':'+('0'+a.t%60).slice(-2),s:weServ(a.sv),w:a.w,e:a.st,p:+a.pre||0}})}
 function iwPide(ya,otra,n){var w=IW,u=iwUlt();if(!w||!u||!WC)return;if(ya){w.st='carg';iwPinta()}
- apiT({accion:'chatExtra',op:'iawSug',tel:WC.tel,k:u.m.id,pide:!!ya,otra:!!otra,mas:!!WC.mas,nom:WC.a.cl,c:iwCitas(),h:u.L.slice(-14).map(function(m){return {d:m.dir?1:0,t:m.tipo,x:m.txt||''}})}).then(function(r){if(IW!==w)return;
+ apiT({accion:'chatExtra',op:'iawSug',tel:WC.tel,k:u.m.id,pide:!!ya,otra:!!otra,mas:!!WC.mas,cur:/(^|,)ecursoanuncio01(,|$)/.test((WC.C&&WC.C.e)||''),nom:WC.a.cl,c:iwCitas(),h:u.L.slice(-14).map(function(m){return {d:m.dir?1:0,t:m.tipo,x:m.txt||''}})}).then(function(r){if(IW!==w)return;
   if(!r.ok)throw new Error(r.error||'');if(r.off){IW=null;IWON=0;iwSlot();return}
   if(r.pend&&(n||0)<12){w.st='carg';iwPinta();setTimeout(function(){if(IW===w)iwPide(true,false,(n||0)+1)},2500);return}
   if(r.pend)throw new Error('La IA está tardando mucho. Intenta otra vez.');if(r.tope)w.st='tope';else if(r.a==='pedir'||r.a==='nada'){if(w.st!=='carg')w.st=r.a}else{w.st='ok';w.r=r;w.x=(r.m||[]).join('\n').replace(/\[nombre\]/g,weNom(WC.a.cl)).replace(/ +([♡,.!?])/g,function(q,c){return c==='♡'?' ♡':c})}iwPinta()
